@@ -22,6 +22,6 @@ As a developer, I want one command to start the whole application, so that every
 - PostgreSQL, Redis and SeaweedFS on the internal network only
 - Development and production image targets, both running without root
 
-Known limits: frontend lint comes with FEAT-006; API types are handwritten until FEAT-003.
+Known limits: frontend lint comes with FEAT-006.
 
 **Commit message:** `feat(infra): add docker compose stack with api, worker and frontend (FEAT-001)`

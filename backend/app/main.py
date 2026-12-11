@@ -3,13 +3,14 @@ import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI
 
 from app.config import get_settings
+from app.dependencies import check_origin
 from app.errors import install_error_handlers
 from app.logs import configure_logging
 from app.middleware import RequestLogMiddleware
-from app.routers import health
+from app.routers import auth, health
 from app.storage import ensure_bucket
 
 logger = logging.getLogger(__name__)
@@ -35,7 +36,8 @@ def create_app() -> FastAPI:
     )
     app.add_middleware(RequestLogMiddleware)
     install_error_handlers(app)
-    app.include_router(health.router, prefix="/api/v1")
+    for router in (auth.router, health.router):
+        app.include_router(router, prefix="/api/v1", dependencies=[Depends(check_origin)])
     return app
 
 

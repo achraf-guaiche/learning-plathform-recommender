@@ -82,7 +82,7 @@ def test_log_line_is_json() -> None:
     assert entry["status"] == 200
 
 
-def _settings(environment: str, password: str) -> Settings:
+def _settings(environment: str, password: str, **changes: object) -> Settings:
     return Settings.model_validate(
         {
             "environment": environment,
@@ -94,6 +94,8 @@ def _settings(environment: str, password: str) -> Settings:
             "s3_endpoint_url": "http://s",
             "s3_access_key": "real-access",
             "s3_secret_key": "real-secret",
+            "public_url": "https://learn.example.com",
+            **changes,
         }
     )
 
@@ -107,6 +109,18 @@ def test_production_refuses_placeholder_secrets() -> None:
 
 def test_production_accepts_real_secrets() -> None:
     assert _settings("production", "p@ss/word").database_url.password == "p@ss/word"
+
+
+def test_production_refuses_http_and_insecure_cookies() -> None:
+    with pytest.raises(ValidationError, match="https"):
+        _settings("production", "real", public_url="http://learn.example.com")
+    with pytest.raises(ValidationError, match="cookie_secure"):
+        _settings("production", "real", cookie_secure=False)
+
+
+def test_job_arguments_are_not_logged() -> None:
+    record = logging.makeLogRecord({"msg": "x", "arguments": ("a@b.c",), "kwargs": {"e": "a@b.c"}})
+    assert "a@b.c" not in JsonFormatter().format(record)
 
 
 def test_development_accepts_placeholder_secrets() -> None:
