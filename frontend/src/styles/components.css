@@ -50,7 +50,7 @@
   color: var(--color-text);
 }
 
-.header nav a[aria-current='page'] {
+.header nav a[aria-current="page"] {
   border-bottom-color: var(--color-accent);
   color: var(--color-text);
   font-weight: 650;
@@ -209,7 +209,7 @@ form {
   color: inherit;
 }
 
-.field input:is([type='password'], :has(+ .field__toggle)) {
+.field input:is([type="password"], :has(+ .field__toggle)) {
   padding-right: 4.5rem;
 }
 

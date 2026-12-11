@@ -5,7 +5,7 @@ import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { App } from './App'
 import { setSessionEndHandler } from './api/client'
-import { setAccount, type Account } from './auth/account'
+import { type Account, setAccount } from './auth/account'
 
 const LEARNER: Account = {
   id: '589ac6a7-603d-4f73-b905-cc52167c5c64',

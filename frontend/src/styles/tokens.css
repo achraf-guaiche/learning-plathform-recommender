@@ -13,7 +13,7 @@
   --color-ok: light-dark(#14683a, #6fd79b);
   --color-error: light-dark(#a3261f, #ff9d96);
 
-  --font: 'Atkinson Hyperlegible Next Variable', system-ui, sans-serif;
+  --font: "Atkinson Hyperlegible Next Variable", system-ui, sans-serif;
   --text-small: 0.9375rem;
   --text-body: 1.0625rem;
   --text-heading: 1.25rem;

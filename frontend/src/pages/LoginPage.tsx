@@ -26,7 +26,13 @@ export function LoginPage() {
           <Message kind="success">Your password has been changed. Log in with the new one.</Message>
         )}
         {formError && <Message kind="error">{formError}</Message>}
-        <Field label="Email" name="email" type="email" autoComplete="username" error={errors.email} />
+        <Field
+          label="Email"
+          name="email"
+          type="email"
+          autoComplete="username"
+          error={errors.email}
+        />
         <Field
           label="Password"
           name="password"
@@ -41,7 +47,10 @@ export function LoginPage() {
       <p className="links">
         <Link to="/forgot-password">Forgot your password?</Link>
         <span>
-          New here? <Link to="/register" state={location.state}>Create an account</Link>
+          New here?{' '}
+          <Link to="/register" state={location.state}>
+            Create an account
+          </Link>
         </span>
       </p>
     </Page>

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router'
 import { ApiError } from '../api/client'
-import { logOut, needsTopics, useAccount, type Account } from '../auth/account'
+import { type Account, logOut, needsTopics, useAccount } from '../auth/account'
 import { Button } from './Button'
 import { Message } from './Message'
 

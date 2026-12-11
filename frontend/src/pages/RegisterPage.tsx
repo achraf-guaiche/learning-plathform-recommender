@@ -32,7 +32,13 @@ export function RegisterPage() {
     <Page title="Create an account">
       <form {...formProps}>
         {formError && <Message kind="error">{formError}</Message>}
-        <Field label="Email" name="email" type="email" autoComplete="username" error={errors.email} />
+        <Field
+          label="Email"
+          name="email"
+          type="email"
+          autoComplete="username"
+          error={errors.email}
+        />
         <Field
           label="Password"
           name="password"

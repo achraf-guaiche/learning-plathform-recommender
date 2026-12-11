@@ -37,4 +37,4 @@ description: Project UI/UX and React conventions. Use when creating or changing 
 
 ## Checks
 
-Component tests for logic, Playwright for main journeys. Look at the real screen before reporting it as done.
+Component tests for logic (`src/**/*.test.tsx`), Playwright for main journeys (`e2e/tests/`). Every screen is in `e2e/tests/screens.spec.ts`, which checks overflow and axe rules at 3 widths and 2 themes: add new screens there. Look at the real screen before reporting it as done.

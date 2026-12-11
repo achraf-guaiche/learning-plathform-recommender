@@ -3,7 +3,7 @@ import { Navigate, Outlet, useLocation } from 'react-router'
 import { Button } from '../components/Button'
 import { Message } from '../components/Message'
 import { Page } from '../components/Page'
-import { needsTopics, useAccount, type Account } from './account'
+import { type Account, needsTopics, useAccount } from './account'
 
 function Waiting() {
   const { isError, isFetching, refetch } = useAccount()
@@ -51,7 +51,13 @@ export function GuestOnly() {
 }
 
 /** Hides a page. The server checks the role again for the data itself. */
-export function RequireRole({ roles, children }: { roles: Account['role'][]; children: ReactNode }) {
+export function RequireRole({
+  roles,
+  children,
+}: {
+  roles: Account['role'][]
+  children: ReactNode
+}) {
   const { data: account } = useAccount()
   if (account && roles.includes(account.role)) return children
   return (

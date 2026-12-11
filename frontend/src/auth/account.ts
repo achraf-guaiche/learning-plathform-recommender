@@ -1,4 +1,4 @@
-import { useQuery, type QueryClient } from '@tanstack/react-query'
+import { type QueryClient, useQuery } from '@tanstack/react-query'
 import { ApiError, request, setCsrfToken } from '../api/client'
 import type { components } from '../api/schema'
 

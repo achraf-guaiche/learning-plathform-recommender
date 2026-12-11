@@ -1,4 +1,4 @@
-import { useId, useState, type InputHTMLAttributes } from 'react'
+import { type InputHTMLAttributes, useId, useState } from 'react'
 
 type Props = InputHTMLAttributes<HTMLInputElement> & {
   label: string

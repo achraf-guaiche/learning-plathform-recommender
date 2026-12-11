@@ -41,7 +41,10 @@ export function ActivityPage() {
       )}
       {log.data && entries.length === 0 && <p className="empty">Nothing recorded yet.</p>}
       {entries.length > 0 && (
-        <div className="table-scroll" tabIndex={0} role="region" aria-label="Activity log">
+        // A table that scrolls sideways must be reachable with the keyboard (axe rule
+        // scrollable-region-focusable).
+        // biome-ignore lint/a11y/noNoninteractiveTabindex: see above
+        <section className="table-scroll" tabIndex={0} aria-label="Activity log">
           <table>
             <thead>
               <tr>
@@ -73,7 +76,7 @@ export function ActivityPage() {
               ))}
             </tbody>
           </table>
-        </div>
+        </section>
       )}
       {log.hasNextPage && (
         <Button

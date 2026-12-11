@@ -10,7 +10,7 @@ A learning platform for videos and PDFs whose team can switch, compare and tune 
 
 1. Read `scrum/board.md`, then present a short plan for **one** item: goal, files, acceptance criteria, tests.
 2. **Wait for "go".** Do not implement before it. One "go" covers one item.
-3. Create the branch (`feature/…`, `fix/…`, `chore/…`), implement, and run the tests.
+3. Create the branch (`feature/…`, `fix/…`, `chore/…`), implement, and run `scripts/check.sh`.
 4. Update the item file, `scrum/board.md` and `scrum/backlog.md`.
 5. Report the test results honestly and give the commit message, such as `feat(auth): add login (FEAT-003)`.
 
