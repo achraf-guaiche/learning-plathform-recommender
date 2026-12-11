@@ -15,6 +15,7 @@ RUN uv sync --locked --no-dev
 FROM deps AS dev
 RUN uv sync --locked
 ENV COVERAGE_FILE=/tmp/.coverage MYPY_CACHE_DIR=/tmp/mypy RUFF_CACHE_DIR=/tmp/ruff
+COPY alembic.ini ./
 COPY app app
 COPY tests tests
 USER app
@@ -22,6 +23,7 @@ CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--no-acc
 
 FROM base AS prod
 COPY --from=deps /opt/venv /opt/venv
+COPY alembic.ini ./
 COPY app app
 USER app
 CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--no-access-log"]

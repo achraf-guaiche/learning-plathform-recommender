@@ -1,0 +1,6 @@
+"""Every model is imported here, so that Alembic sees all tables."""
+
+from app.models.base import Base
+from app.models.user import Role, User
+
+__all__ = ["Base", "Role", "User"]

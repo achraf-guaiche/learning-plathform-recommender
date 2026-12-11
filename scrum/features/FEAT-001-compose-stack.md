@@ -1,6 +1,6 @@
 # FEAT-001: Docker Compose stack
 
-**Status:** Review · **Sprint:** 1 · **Points:** 5 · **Branch:** `feature/FEAT-001-compose-stack`
+**Status:** Done · **Sprint:** 1 · **Points:** 5 · **Branch:** `feature/FEAT-001-compose-stack`
 **Specification section:** Architecture; Delivery plan, phase 1
 
 ## User story
