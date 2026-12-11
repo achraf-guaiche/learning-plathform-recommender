@@ -9,7 +9,7 @@ whose velocity was 31 points: sprints are planned at about 34.
 | ID | Item | Priority | Points | Sprint | Status |
 | --- | --- | --- | --- | --- | --- |
 | SETUP-001 | Scrum workspace, git and project conventions | Must | 2 | 1 | Done |
-| SETUP-002 | Git hook refusing commits on `main` (sprint 1 retrospective) | Should | 1 | 2 | To do |
+| SETUP-002 | Git hook refusing commits on `main` (sprint 1 retrospective) | Should | 1 | 2 | Review |
 | FEAT-001 | Compose stack: frontend, API, worker, PostgreSQL, Redis, SeaweedFS, health checks, JSON logs | Must | 5 | 1 | Done |
 | FEAT-002 | Database models, Alembic migrations, seed users for three roles | Must | 3 | 1 | Done |
 | FEAT-003 | Register, login, logout, password reset **(gap: reset endpoints, session and token tables)** | Must | 8 | 1 | Done |

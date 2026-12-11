@@ -59,6 +59,15 @@ To follow one request, paste its id (the `X-Request-Id` response header) in the 
 Stop it with `docker compose --profile observability stop`. Edit the dashboard in
 `infra/observability/grafana/build_dashboard.py`, then run it.
 
+## Git hook (once per clone)
+
+```bash
+git config core.hooksPath .githooks
+```
+
+It refuses commits on `main`: work on a branch, then merge. Merges still work. Test it with
+`scripts/test-githooks.sh`; bypass it once with `git commit --no-verify`.
+
 ## Check it
 
 Before pushing, run the same checks as GitHub:
