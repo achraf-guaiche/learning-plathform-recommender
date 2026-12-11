@@ -1,6 +1,6 @@
 # BUG-003: Catalog check constraints have doubled names
 
-**Status:** Review · **Severity:** Minor · **Found in:** FEAT-008 (found during FEAT-009) · **Branch:** `fix/BUG-003-constraint-names`
+**Status:** Done · **Severity:** Minor · **Found in:** FEAT-008 (found during FEAT-009) · **Branch:** `fix/BUG-003-constraint-names`
 
 ## Steps to reproduce
 

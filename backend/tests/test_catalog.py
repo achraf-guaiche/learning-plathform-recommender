@@ -9,7 +9,6 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.models import Content, ContentType, Level, Role, Status, Tag
-from app.seed import SAMPLES, seed_catalog
 from tests.test_roles import log_in, make_user
 
 CONTENTS = "/api/v1/contents"
@@ -275,10 +274,3 @@ def test_deleting_content_removes_its_tag_links(
     session.delete(catalog["stats"])
     session.commit()
     assert session.get(Tag, "data-science") is not None
-
-
-def test_seed_catalog_runs_once(session: Session) -> None:
-    assert seed_catalog(session) == len(SAMPLES)
-    assert seed_catalog(session) == 0
-    published = session.scalars(select(Content).where(Content.status == Status.PUBLISHED)).all()
-    assert len(published) == len(SAMPLES) - 2

@@ -12,6 +12,8 @@ description: Project conventions for Docker, Docker Compose, GitHub Actions, log
 - Every service has a health check; dependents wait for `service_healthy`.
 - Only the ports needed in development are published, bound to `127.0.0.1`.
 - Monitoring lives in the `observability` profile.
+- Tools used only by scripts, such as FFmpeg for `scripts/demo-catalog.sh`, are pinned by digest and are not
+  Compose services.
 
 ## Configuration
 

@@ -29,7 +29,7 @@ whose velocity was 31 points: sprints are planned at about 34.
 | FEAT-012 | PDF viewer | Must | 3 | 2 | To do |
 | FEAT-013 | Feedback: rating, favorite, like, dislike, not interested | Must | 3 | 2 | To do |
 | FEAT-014 | Admin management of users and roles **(gap: endpoints)** | Must | 3 | 5 | To do |
-| FEAT-057 | Demo catalog: openly licensed videos and PDFs, labelled as demo content | Should | 3 | 2 | To do |
+| FEAT-057 | Demo catalog: openly licensed videos and PDFs, labelled as demo content | Should | 3 | 2 | Review |
 
 ## Epic 3: Data (sprint 3)
 
@@ -124,7 +124,7 @@ whose velocity was 31 points: sprints are planned at about 34.
 | --- | --- | --- | --- | --- |
 | BUG-001 | Worker stays unhealthy after the computer sleeps | Minor | FEAT-001 | Done |
 | BUG-002 | PostgreSQL logs the email of a refused duplicate registration | Major | FEAT-003 | Done |
-| BUG-003 | Catalog check constraints have doubled names | Minor | FEAT-008 | Review |
+| BUG-003 | Catalog check constraints have doubled names | Minor | FEAT-008 | Done |
 
 ## Traceability
 
