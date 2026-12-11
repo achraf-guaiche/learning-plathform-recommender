@@ -1,0 +1,46 @@
+[project]
+name = "learning-recommender-backend"
+version = "0.1.0"
+requires-python = "==3.12.*"
+dependencies = [
+  "boto3>=1.44,<2",
+  "fastapi>=0.167,<0.168",
+  "psycopg[binary]>=3.3,<4",
+  "pydantic-settings>=2.16,<3",
+  "redis>=8.2,<9",
+  "rq>=3.1,<4",
+  "sqlalchemy>=2.1,<2.2",
+  "uvicorn[standard]>=0.56,<0.57",
+]
+
+[dependency-groups]
+dev = ["httpx", "mypy", "pytest", "pytest-cov", "ruff"]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-p no:cacheprovider --cov=app --cov-report=term-missing --cov-fail-under=80"
+
+[tool.coverage.run]
+# Process entry points, exercised by running the stack.
+omit = ["app/worker.py", "app/worker_health.py", "app/enqueue_ping.py"]
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "S", "RUF"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S101", "S105", "S106"]
+
+[tool.mypy]
+strict = true
+plugins = ["pydantic.mypy"]
+files = ["app", "tests"]
+
+[[tool.mypy.overrides]]
+module = ["boto3.*", "botocore.*", "rq.*"]
+ignore_missing_imports = true

@@ -1,0 +1,138 @@
+# Explicit name: the folder path contains spaces.
+name: learning-recommender
+
+x-logging: &logging
+  driver: json-file
+  options: { max-size: 10m, max-file: "3" }
+
+x-backend: &backend
+  build:
+    context: ./backend
+    target: dev
+  image: learning-recommender-backend:dev
+  init: true
+  logging: *logging
+  environment: &backend-env
+    ENVIRONMENT: ${ENVIRONMENT:-development}
+    LOG_LEVEL: ${LOG_LEVEL:-INFO}
+    POSTGRES_HOST: postgres
+    POSTGRES_DB: ${POSTGRES_DB:?copy .env.example to .env}
+    POSTGRES_USER: ${POSTGRES_USER:?copy .env.example to .env}
+    POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?copy .env.example to .env}
+    REDIS_URL: redis://redis:6379/0
+    S3_ENDPOINT_URL: http://storage:8333
+    S3_ACCESS_KEY: ${S3_ACCESS_KEY:?copy .env.example to .env}
+    S3_SECRET_KEY: ${S3_SECRET_KEY:?copy .env.example to .env}
+    S3_BUCKET: ${S3_BUCKET:-contents}
+  volumes:
+    - ./backend/app:/app/app:ro
+    - ./backend/tests:/app/tests:ro
+  depends_on:
+    postgres: { condition: service_healthy }
+    redis: { condition: service_healthy }
+    storage: { condition: service_healthy }
+
+services:
+  frontend:
+    build:
+      context: ./frontend
+      target: dev
+    image: learning-recommender-frontend:dev
+    init: true
+    logging: *logging
+    environment:
+      API_URL: http://api:8000
+    ports:
+      - "127.0.0.1:${WEB_PORT:-5173}:5173"
+    volumes:
+      - ./frontend/src:/app/src:ro
+      - ./frontend/index.html:/app/index.html:ro
+    healthcheck:
+      test: [CMD, wget, -q, -O, /dev/null, "http://127.0.0.1:5173/"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    depends_on:
+      api: { condition: service_healthy }
+
+  api:
+    <<: *backend
+    command: [uvicorn, "app.main:app", --host, 0.0.0.0, --port, "8000", --no-access-log, --reload, --reload-dir, app]
+    ports:
+      - "127.0.0.1:${API_PORT:-8000}:8000"
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/api/v1/health/live', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+
+  worker:
+    <<: *backend
+    command: [python, -m, app.worker]
+    healthcheck:
+      test: [CMD, python, -m, app.worker_health]
+      interval: 20s
+      timeout: 10s
+      retries: 3
+      start_period: 20s
+
+  postgres:
+    image: postgres:17.12-alpine3.24
+    logging: *logging
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:?copy .env.example to .env}
+      POSTGRES_USER: ${POSTGRES_USER:?copy .env.example to .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?copy .env.example to .env}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      # Over TCP: the first-start setup phase only listens on the local socket.
+      test: [CMD-SHELL, 'pg_isready -h 127.0.0.1 -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+  redis:
+    image: redis:8.6.10-alpine
+    logging: *logging
+    command: [redis-server, --appendonly, "yes"]
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: [CMD, redis-cli, ping]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # S3-compatible storage; see scrum/decisions/002-file-storage.md.
+  storage:
+    image: chrislusf/seaweedfs:4.57
+    logging: *logging
+    command: [server, -s3, -s3.config=/etc/seaweedfs/s3.json, -ip=storage, -ip.bind=0.0.0.0]
+    configs:
+      - source: s3-identities
+        target: /etc/seaweedfs/s3.json
+    volumes:
+      - storage-data:/data
+    healthcheck:
+      test: [CMD, wget, -q, -O, /dev/null, "http://127.0.0.1:8333/healthz"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 15s
+
+configs:
+  # Without identities, SeaweedFS accepts any access key.
+  s3-identities:
+    content: |
+      {"identities": [{"name": "app",
+        "credentials": [{"accessKey": "${S3_ACCESS_KEY:?copy .env.example to .env}", "secretKey": "${S3_SECRET_KEY:?copy .env.example to .env}"}],
+        "actions": ["Admin", "Read", "List", "Tagging", "Write"]}]}
+
+volumes:
+  postgres-data:
+  redis-data:
+  storage-data:

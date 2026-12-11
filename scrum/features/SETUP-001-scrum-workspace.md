@@ -1,6 +1,6 @@
 # SETUP-001: Scrum workspace and git
 
-**Status:** Review · **Sprint:** 1 · **Points:** 2 · **Branch:** `main` (first commit)
+**Status:** Done · **Sprint:** 1 · **Points:** 2 · **Branch:** `main` (first commit)
 
 ## User story
 

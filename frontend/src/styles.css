@@ -1,0 +1,96 @@
+:root {
+  color-scheme: light dark;
+  --color-bg: light-dark(#f6f7f9, #14161a);
+  --color-surface: light-dark(#ffffff, #1e2127);
+  --color-text: light-dark(#1b1e24, #eceef2);
+  --color-border: light-dark(#d5d9e0, #363b45);
+  --color-ok: light-dark(#14683a, #6fd79b);
+  --color-error: light-dark(#a3261f, #ff9d96);
+  --color-focus: light-dark(#1d4fd7, #8fb0ff);
+  --space-2: 0.5rem;
+  --space-4: 1rem;
+  --space-6: 1.5rem;
+  --radius: 0.5rem;
+  --width-page: 40rem;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--color-bg);
+  color: var(--color-text);
+  font: 1rem/1.5 system-ui, sans-serif;
+}
+
+.page {
+  max-width: var(--width-page);
+  margin: 0 auto;
+  padding: var(--space-6) var(--space-4);
+}
+
+.card {
+  padding: var(--space-4) var(--space-6);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+}
+
+.card ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.card li {
+  display: flex;
+  justify-content: space-between;
+  padding: var(--space-2) 0;
+  border-top: 1px solid var(--color-border);
+}
+
+.status {
+  margin: 0 0 var(--space-4);
+  font-weight: 600;
+}
+
+.status--ok {
+  color: var(--color-ok);
+}
+
+.status--error {
+  color: var(--color-error);
+}
+
+button {
+  padding: var(--space-2) var(--space-4);
+  background: transparent;
+  border: 1px solid currentColor;
+  border-radius: var(--radius);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: progress;
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .skeleton {
+    animation: pulse 1.5s ease-in-out infinite alternate;
+  }
+}
+
+@keyframes pulse {
+  to {
+    opacity: 0.5;
+  }
+}
