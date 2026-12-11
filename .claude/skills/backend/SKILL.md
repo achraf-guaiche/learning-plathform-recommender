@@ -13,7 +13,10 @@ description: Project conventions for the FastAPI backend and RQ worker. Use when
 - Admin routes go on the router in `routers/admin.py` (developers and admins by default; add `require_admin` to restrict). List each in `ALLOWED_ROLES` in `tests/test_roles.py`.
 - Record sensitive actions with `services/audit.py`: ids only, never emails.
 - After changing a route or schema, run `scripts/generate-api-types.sh`.
-- Paginate every list. Avoid N+1 queries: load relations explicitly.
+- Paginate every list. Avoid N+1 queries: load relations explicitly (catalog relations are `lazy="raise"`).
+- The sign-up topics are the catalog's `tags`; `users.interests` holds tag ids. Learners only ever see
+  published content: go through `services/catalog.py`, where drafts and hidden items look missing (404).
+- Text search uses `catalog_fold()` (lower case, no accents) with a trigram index; escape `%` and `_`.
 
 ## Data
 

@@ -1,4 +1,5 @@
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
+from fastapi.exceptions import RequestValidationError
 from rq import Retry
 
 from app.config import get_settings
@@ -15,7 +16,7 @@ from app.schemas.auth import (
     ResetConfirmRequest,
     ResetRequest,
 )
-from app.services import auth, rate_limit
+from app.services import auth, catalog, rate_limit
 
 router = APIRouter(prefix="/auth", tags=["auth"], dependencies=[Depends(no_store)])
 
@@ -99,6 +100,9 @@ def me(current: Auth) -> Account:
 @router.put("/me/interests")
 def choose_interests(body: InterestsRequest, current: Auth, db: Db) -> Account:
     """Save the learner's topics. An empty list means they skipped the question."""
+    if catalog.unknown_tags(db, body.interests):
+        error = {"type": "value_error", "loc": ("body", "interests"), "msg": "unknown topic"}
+        raise RequestValidationError([error])
     auth.choose_interests(db, current.user, body.interests)
     return _account(current.user, current.session_token)
 

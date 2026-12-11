@@ -1,6 +1,6 @@
 # SETUP-002: Git hook refusing commits on `main`
 
-**Status:** Review · **Sprint:** 2 · **Points:** 1 · **Branch:** `chore/SETUP-002-main-guard`
+**Status:** Done · **Sprint:** 2 · **Points:** 1 · **Branch:** `chore/SETUP-002-main-guard`
 **Origin:** sprint 1 retrospective (FEAT-005 was committed directly on `main`)
 
 ## Acceptance criteria

@@ -8,7 +8,7 @@ import { Button } from '../components/Button'
 import { Message } from '../components/Message'
 import { Page } from '../components/Page'
 
-type Topic = components['schemas']['Topic']
+type Topic = components['schemas']['Label']
 
 export function useTopics() {
   return useQuery({
