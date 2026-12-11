@@ -16,7 +16,11 @@ Requires Docker with Compose.
 ```bash
 cp .env.example .env      # first time only
 docker compose up --build --wait
+docker compose exec api python -m app.seed   # test accounts, first time only
 ```
+
+Database migrations run automatically at each start. The test accounts are `learner@example.com`,
+`admin@example.com` and `developer@example.com`; their passwords are in `.env`.
 
 | Address | What |
 | --- | --- |
@@ -30,7 +34,14 @@ docker compose down                                  # stop and keep the data
 ```
 
 Python and frontend source changes reload automatically, except in the worker: run
-`docker compose restart worker`. After a dependency change, run the first command with `--build` again.
+`docker compose restart worker`. After a dependency change, run `docker compose up --build --wait` again.
+If containers become unhealthy after switching branches, run `docker compose up -d --force-recreate --wait`.
+
+Create a migration after changing a model, then review the file:
+
+```bash
+docker compose run --rm --user "$(id -u):$(id -g)" -v ./backend:/work -w /work api alembic revision --autogenerate --rev-id 0002 -m "short name"
+```
 
 ## Check it
 

@@ -13,7 +13,7 @@ description: Project conventions for the FastAPI backend and RQ worker. Use when
 
 ## Data
 
-- Every schema change is an Alembic migration that has been tested up and down. Never edit a merged migration.
+- Every schema change is an Alembic migration that has been tested up and down. Never edit a merged migration. They live in `backend/app/migrations/versions/`, numbered `0001`, `0002`, …
 - Store times in UTC, with time zone.
 - Put uniqueness in database constraints, not only in code: event ids, feedback per user and item, experiment assignments.
 
