@@ -2,12 +2,12 @@ import hmac
 from dataclasses import dataclass
 from typing import Annotated
 
-from fastapi import Depends, HTTPException, Request
+from fastapi import Depends, HTTPException, Request, Response
 from sqlalchemy.orm import Session
 
 from app.config import get_settings
 from app.database import get_db
-from app.models import User
+from app.models import Role, User
 from app.services import auth
 
 SAFE_METHODS = {"GET", "HEAD", "OPTIONS"}
@@ -18,6 +18,10 @@ Db = Annotated[Session, Depends(get_db)]
 def cookie_name() -> str:
     # The __Host- prefix makes browsers refuse a cookie set by another subdomain.
     return "__Host-session" if get_settings().cookie_secure else "session"
+
+
+def no_store(response: Response) -> None:
+    response.headers["Cache-Control"] = "no-store"
 
 
 def check_origin(request: Request) -> None:
@@ -53,3 +57,23 @@ def current_auth(request: Request, db: Db) -> CurrentAuth:
 
 
 Auth = Annotated[CurrentAuth, Depends(current_auth)]
+
+
+def _require(current: CurrentAuth, *roles: Role) -> CurrentAuth:
+    # The role is read from the database at each request, so a change applies at once.
+    if current.user.role not in roles:
+        raise HTTPException(403, "Your role does not allow this")
+    return current
+
+
+def require_developer(current: Auth) -> CurrentAuth:
+    """Admins have all developer rights."""
+    return _require(current, Role.DEVELOPER, Role.ADMIN)
+
+
+def require_admin(current: Auth) -> CurrentAuth:
+    return _require(current, Role.ADMIN)
+
+
+DeveloperAuth = Annotated[CurrentAuth, Depends(require_developer)]
+AdminAuth = Annotated[CurrentAuth, Depends(require_admin)]

@@ -1,6 +1,6 @@
 # FEAT-003: Authentication API
 
-**Status:** Review · **Sprint:** 1 · **Points:** 8 · **Branch:** `feature/FEAT-003-auth`
+**Status:** Done · **Sprint:** 1 · **Points:** 8 · **Branch:** `feature/FEAT-003-auth`
 **Specification section:** Learner 1; API endpoints; Security
 
 ## User story

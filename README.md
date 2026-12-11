@@ -31,6 +31,7 @@ Database migrations run automatically at each start. The test accounts are `lear
 ```bash
 docker compose logs -f api worker                    # logs
 docker compose exec worker python -m app.enqueue_ping  # test the worker
+docker compose exec api python -m app.set_role person@example.com admin  # change a role
 docker compose down                                  # stop and keep the data
 ```
 
@@ -43,7 +44,7 @@ After changing a route or a schema, run `scripts/generate-api-types.sh` to updat
 Create a migration after changing a model, then review the file:
 
 ```bash
-docker compose run --rm --user "$(id -u):$(id -g)" -v ./backend:/work -w /work api alembic revision --autogenerate --rev-id 0003 -m "short name"
+docker compose run --rm --user "$(id -u):$(id -g)" -v ./backend:/work -w /work api alembic revision --autogenerate --rev-id 0004 -m "short name"
 ```
 
 ## Check it

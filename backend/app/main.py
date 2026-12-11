@@ -10,7 +10,7 @@ from app.dependencies import check_origin
 from app.errors import install_error_handlers
 from app.logs import configure_logging
 from app.middleware import RequestLogMiddleware
-from app.routers import auth, health
+from app.routers import admin, auth, health
 from app.storage import ensure_bucket
 
 logger = logging.getLogger(__name__)
@@ -36,7 +36,7 @@ def create_app() -> FastAPI:
     )
     app.add_middleware(RequestLogMiddleware)
     install_error_handlers(app)
-    for router in (auth.router, health.router):
+    for router in (admin.router, auth.router, health.router):
         app.include_router(router, prefix="/api/v1", dependencies=[Depends(check_origin)])
     return app
 
