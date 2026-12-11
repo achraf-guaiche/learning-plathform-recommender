@@ -1,0 +1,19 @@
+#!/bin/sh
+# Refuses commits on main: work goes on a branch, then is merged (sprint 1 retrospective).
+# Turn on once per clone: git config core.hooksPath .githooks
+# Bypass when you really mean it: git commit --no-verify
+
+branch=$(git symbolic-ref --quiet --short HEAD 2>/dev/null) || exit 0  # detached HEAD
+[ "$branch" = "main" ] || exit 0
+
+# Finishing a merge after fixing a conflict is allowed.
+[ -f "$(git rev-parse --git-path MERGE_HEAD)" ] && exit 0
+
+cat >&2 <<'MSG'
+Refused: you are on main. Move your changes to a branch, then commit there:
+
+  git switch -c feature/FEAT-000-short-name    (or fix/... or chore/...)
+
+Your staged and unstaged changes come with you. To commit on main anyway: git commit --no-verify
+MSG
+exit 1

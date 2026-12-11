@@ -2,9 +2,8 @@
 
 | To do | In progress | Review | Done |
 | --- | --- | --- | --- |
-| SETUP-002 Git hook on `main` | | FEAT-006 CI (from sprint 1, waiting for GitHub) | |
-| FEAT-008 Catalog API | | | |
-| FEAT-009 Admin content and uploads | | | |
+| FEAT-008 Catalog API | | FEAT-006 CI (from sprint 1, waiting for GitHub) | |
+| FEAT-009 Admin content and uploads | | SETUP-002 Git hook on `main` | |
 | FEAT-057 Demo catalog | | | |
 | FEAT-010 Catalog and item pages | | | |
 | FEAT-011 Video player | | | |
