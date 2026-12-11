@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { fetchReadiness, type Readiness } from '../api/health'
+import { Button } from './Button'
 
 const SERVICE_NAMES: Record<keyof Readiness['checks'], string> = {
   database: 'Database',
@@ -20,9 +21,9 @@ export function ApiStatus() {
       <section className="card" role="alert">
         <p className="status status--error">✕ API unreachable</p>
         <p>Check that the API container is running.</p>
-        <button type="button" onClick={() => void refetch()} disabled={isFetching}>
+        <Button variant="secondary" onClick={() => void refetch()} disabled={isFetching}>
           {isFetching ? 'Checking…' : 'Check again'}
-        </button>
+        </Button>
       </section>
     )
   }

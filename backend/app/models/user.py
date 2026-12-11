@@ -39,6 +39,8 @@ class User(Base):
         server_default=Role.LEARNER.value,
     )
     interests: Mapped[list[str]] = mapped_column(ARRAY(String(100)), server_default="{}")
+    # When the learner chose topics or skipped them.
+    onboarded_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     consent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(

@@ -108,6 +108,12 @@ def log_out(db: Session, token: str, *, commit: bool = True) -> None:
         db.commit()
 
 
+def choose_interests(db: Session, user: User, interests: list[str]) -> None:
+    user.interests = interests
+    user.onboarded_at = user.onboarded_at or datetime.now(UTC)
+    db.commit()
+
+
 def send_reset_link(db: Session, email: str) -> None:
     """Runs in the worker for known and unknown emails alike, so timing reveals nothing."""
     user = _find_user(db, email)

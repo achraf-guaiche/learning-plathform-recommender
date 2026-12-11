@@ -7,6 +7,7 @@ description: Project UI/UX and React conventions. Use when creating or changing 
 
 ## Design
 
+- Reuse `src/styles/tokens.css` and the components `Page`, `Button`, `Field`, `Message` and `useForm`. One accent color; the highlighter tint marks what is selected.
 - Content comes first: thumbnails, titles and progress stand out; decoration does not.
 - Use design tokens (CSS variables) for color, spacing, type and radius. No one-off values in components.
 - Light and dark themes. Build mobile first, then check at 375, 768 and 1280 px.
@@ -28,6 +29,8 @@ description: Project UI/UX and React conventions. Use when creating or changing 
 ## Code
 
 - Strict TypeScript, no `any`. API types are generated from the OpenAPI schema.
+- Call the API through `src/api/client.ts` (CSRF token, errors, expired session).
+- A page limited to a role needs `RequireRole` in `App.tsx` and an entry in `NAVIGATION`.
 - Server data goes through a query library; avoid copying it into local state.
 - Algorithm settings forms are generated from `params_model`; never hard-code one.
 - Load the `dataviz` skill before writing any chart.

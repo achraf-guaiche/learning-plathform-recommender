@@ -2,7 +2,7 @@
 
 A learning platform for videos and PDFs where a team can switch recommendation algorithms, compare them and tune them.
 
-**Status:** sprint 1, foundation. The stack runs; it has no features yet.
+**Status:** sprint 1, foundation. accounts, roles and topic selection work; courses arrive in sprint 2.
 
 - [Specification](Learning%20platform%20recommender%20specification.md)
 - [Scrum guide](scrum/README.md)
@@ -44,7 +44,7 @@ After changing a route or a schema, run `scripts/generate-api-types.sh` to updat
 Create a migration after changing a model, then review the file:
 
 ```bash
-docker compose run --rm --user "$(id -u):$(id -g)" -v ./backend:/work -w /work api alembic revision --autogenerate --rev-id 0004 -m "short name"
+docker compose run --rm --user "$(id -u):$(id -g)" -v ./backend:/work -w /work api alembic revision --autogenerate --rev-id 0005 -m "short name"
 ```
 
 ## Check it

@@ -1,6 +1,6 @@
 # FEAT-004: Roles and audit log
 
-**Status:** Review · **Sprint:** 1 · **Points:** 3 · **Branch:** `feature/FEAT-004-roles`
+**Status:** Done · **Sprint:** 1 · **Points:** 3 · **Branch:** `feature/FEAT-004-roles`
 **Specification section:** Goals and scope; API endpoints; Security
 
 ## User story

@@ -8,6 +8,7 @@ from app.models import User
 from app.queueing import get_queue
 from app.schemas.auth import (
     Account,
+    InterestsRequest,
     LoginRequest,
     Message,
     RegisterRequest,
@@ -29,6 +30,7 @@ def _account(user: User, token: str) -> Account:
         email=user.email,
         role=user.role,
         interests=user.interests,
+        onboarded=user.onboarded_at is not None,
         csrf_token=auth.csrf_token(token),
     )
 
@@ -91,6 +93,13 @@ def logout(current: Auth, response: Response, db: Db) -> None:
 
 @router.get("/me")
 def me(current: Auth) -> Account:
+    return _account(current.user, current.session_token)
+
+
+@router.put("/me/interests")
+def choose_interests(body: InterestsRequest, current: Auth, db: Db) -> Account:
+    """Save the learner's topics. An empty list means they skipped the question."""
+    auth.choose_interests(db, current.user, body.interests)
     return _account(current.user, current.session_token)
 
 
