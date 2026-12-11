@@ -47,6 +47,18 @@ Create a migration after changing a model, then review the file:
 docker compose run --rm --user "$(id -u):$(id -g)" -v ./backend:/work -w /work api alembic revision --autogenerate --rev-id 0005 -m "short name"
 ```
 
+## Logs and metrics (optional)
+
+```bash
+docker compose --profile observability up -d --wait
+```
+
+Grafana opens at http://localhost:3000 (user `admin`, password `GRAFANA_ADMIN_PASSWORD` in `.env`) on the
+*Learning platform* dashboard: response time against the 300 ms target, traffic, errors, workers, queue, logs.
+To follow one request, paste its id (the `X-Request-Id` response header) in the *Request id* box.
+Stop it with `docker compose --profile observability stop`. Edit the dashboard in
+`infra/observability/grafana/build_dashboard.py`, then run it.
+
 ## Check it
 
 Before pushing, run the same checks as GitHub:

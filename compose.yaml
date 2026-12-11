@@ -89,6 +89,10 @@ services:
   worker:
     <<: *backend
     command: [python, -m, app.worker]
+    environment:
+      <<: *backend-env
+      # Collects the metrics of the processes forked for each job.
+      PROMETHEUS_MULTIPROC_DIR: /tmp/metrics
     healthcheck:
       test: [CMD, python, -m, app.worker_health]
       interval: 20s
@@ -99,6 +103,8 @@ services:
   postgres:
     image: postgres:17.12-alpine3.24
     logging: *logging
+    # Errors without DETAIL or statement: a refused duplicate would otherwise log the email.
+    command: [postgres, -c, log_error_verbosity=terse, -c, log_min_error_statement=panic]
     environment:
       POSTGRES_DB: ${POSTGRES_DB:?copy .env.example to .env}
       POSTGRES_USER: ${POSTGRES_USER:?copy .env.example to .env}
@@ -154,6 +160,92 @@ services:
       retries: 12
       start_period: 15s
 
+  # Optional, for logs and metrics: docker compose --profile observability up -d
+  # Grafana: http://localhost:3000 (user admin, password GRAFANA_ADMIN_PASSWORD in .env)
+  grafana:
+    image: grafana/grafana:13.3.3
+    profiles: [observability]
+    logging: *logging
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?copy .env.example to .env}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_AUTH_ANONYMOUS_ENABLED: "false"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES: "false"
+      GF_NEWS_NEWS_FEED_ENABLED: "false"
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/platform.json
+    ports:
+      - "127.0.0.1:${GRAFANA_PORT:-3000}:3000"
+    volumes:
+      - ./infra/observability/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./infra/observability/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana-data:/var/lib/grafana
+    healthcheck:
+      test: [CMD, wget, -q, -O, /dev/null, "http://127.0.0.1:3000/api/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    depends_on:
+      prometheus: { condition: service_healthy }
+      loki: { condition: service_started }
+
+  prometheus:
+    image: prom/prometheus:v3.17.0
+    profiles: [observability]
+    logging: *logging
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=7d
+    volumes:
+      - ./infra/observability/prometheus:/etc/prometheus:ro
+      - prometheus-data:/prometheus
+    healthcheck:
+      test: [CMD, wget, -q, -O, /dev/null, "http://127.0.0.1:9090/-/ready"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  loki:
+    image: grafana/loki:3.7.11
+    profiles: [observability]
+    logging: *logging
+    command: [-config.file=/etc/loki/loki.yml]
+    volumes:
+      - ./infra/observability/loki.yml:/etc/loki/loki.yml:ro
+      - loki-data:/loki
+    # No health check: the image has no shell or HTTP client. Alloy and Grafana retry.
+
+  # Reads the containers' logs and sends them to Loki.
+  alloy:
+    image: grafana/alloy:v1.22.1
+    profiles: [observability]
+    logging: *logging
+    command: [run, /etc/alloy/config.alloy, --storage.path=/var/lib/alloy, --server.http.listen-addr=0.0.0.0:12345]
+    environment:
+      COMPOSE_PROJECT: learning-recommender
+    volumes:
+      - ./infra/observability/config.alloy:/etc/alloy/config.alloy:ro
+      - alloy-data:/var/lib/alloy
+    depends_on:
+      loki: { condition: service_started }
+      docker-proxy: { condition: service_started }
+
+  # Alloy needs container logs. This proxy lets it read them and nothing else:
+  # the Docker socket itself would give full control of this computer.
+  docker-proxy:
+    image: tecnativa/docker-socket-proxy:v0.5.0
+    profiles: [observability]
+    logging: *logging
+    environment:
+      CONTAINERS: 1
+      EVENTS: 1
+      NETWORKS: 1
+      POST: 0
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+
 configs:
   # Without identities, SeaweedFS accepts any access key.
   s3-identities:
@@ -166,3 +258,7 @@ volumes:
   postgres-data:
   redis-data:
   storage-data:
+  grafana-data:
+  prometheus-data:
+  loki-data:
+  alloy-data:
