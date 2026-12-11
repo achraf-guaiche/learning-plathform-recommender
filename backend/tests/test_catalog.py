@@ -252,14 +252,14 @@ def test_search_text_is_not_logged(client: TestClient, caplog: pytest.LogCapture
 
 
 def test_database_refuses_inconsistent_rows(session: Session) -> None:
-    with pytest.raises(IntegrityError, match="ck_contents_published_at"):
+    with pytest.raises(IntegrityError, match='constraint "ck_contents_published_at"'):
         add(session, "No date", status=Status.PUBLISHED).published_at = None
         session.commit()
     session.rollback()
-    with pytest.raises(IntegrityError, match="ck_contents_language"):
+    with pytest.raises(IntegrityError, match='constraint "ck_contents_language"'):
         add(session, "Bad language", language="FR")
     session.rollback()
-    with pytest.raises(IntegrityError, match="fk_contents_category_id_categories"):
+    with pytest.raises(IntegrityError, match='constraint "fk_contents_category_id_categories"'):
         add(session, "Bad category", category="invented")
 
 

@@ -23,7 +23,7 @@ whose velocity was 31 points: sprints are planned at about 34.
 | ID | Item | Priority | Points | Sprint | Status |
 | --- | --- | --- | --- | --- | --- |
 | FEAT-008 | Catalog API: search by title, tag, category, level, language, type **(gap: no category field; topics of FEAT-005 become tags)** | Must | 5 | 2 | Done |
-| FEAT-009 | Admin content: create, edit, hide, delete; upload MP4 and PDF; tags, transcripts | Must | 8 | 2 | Review |
+| FEAT-009 | Admin content: create, edit, hide, delete; upload MP4 and PDF; tags, transcripts | Must | 8 | 2 | Done |
 | FEAT-010 | Catalog and item pages | Must | 5 | 2 | To do |
 | FEAT-011 | Video player with resume, signed links **(gap: progress endpoint; storage not reachable by browsers)** | Must | 8 | 2 | To do |
 | FEAT-012 | PDF viewer | Must | 3 | 2 | To do |
@@ -124,7 +124,7 @@ whose velocity was 31 points: sprints are planned at about 34.
 | --- | --- | --- | --- | --- |
 | BUG-001 | Worker stays unhealthy after the computer sleeps | Minor | FEAT-001 | Done |
 | BUG-002 | PostgreSQL logs the email of a refused duplicate registration | Major | FEAT-003 | Done |
-| BUG-003 | Catalog check constraints have doubled names | Minor | FEAT-008 | To do |
+| BUG-003 | Catalog check constraints have doubled names | Minor | FEAT-008 | Review |
 
 ## Traceability
 
