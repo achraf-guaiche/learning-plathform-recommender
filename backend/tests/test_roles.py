@@ -21,8 +21,18 @@ AUDIT_LOG = "/api/v1/admin/audit-log"
 ADMIN = {Role.ADMIN}
 
 # Who may call each admin route. A new route must be added here, or the test below fails.
+CONTENTS = "/api/v1/admin/contents"
+CONTENT = f"{CONTENTS}/{{content_id}}"
 ALLOWED_ROLES: dict[tuple[str, str], set[Role]] = {
     ("get", AUDIT_LOG): ADMIN,
+    ("get", CONTENTS): ADMIN,
+    ("post", CONTENTS): ADMIN,
+    ("get", CONTENT): ADMIN,
+    ("put", CONTENT): ADMIN,
+    ("delete", CONTENT): ADMIN,
+    ("put", f"{CONTENT}/file"): ADMIN,
+    ("post", f"{CONTENT}/publish"): ADMIN,
+    ("post", f"{CONTENT}/hide"): ADMIN,
 }
 
 

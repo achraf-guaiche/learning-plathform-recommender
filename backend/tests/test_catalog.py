@@ -38,6 +38,7 @@ def add(
         status=status,
         published_at=None if status == Status.DRAFT else NOW - timedelta(days=age_days),
         file_key="contents/secret-key.mp4",
+        file_size_bytes=10,
         transcript="Hello",
     )
     session.add(content)

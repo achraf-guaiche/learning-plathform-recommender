@@ -88,7 +88,7 @@ test('a visitor is sent to the login page, then back after logging in', async ()
 test.each([
   ['learner', ['Home', 'Your topics']],
   ['developer', ['Home', 'System status']],
-  ['admin', ['Home', 'System status', 'Activity log']],
+  ['admin', ['Home', 'System status', 'Contents', 'Activity log']],
 ] as const)('%s sees only their navigation', async (role, expected) => {
   open('/', { ...LEARNER, role })
   await heading('Welcome')
@@ -270,4 +270,125 @@ test('the activity log loads older entries', async () => {
   await user.click(await screen.findByRole('button', { name: 'Show older entries' }))
   await waitFor(() => expect(screen.getAllByText('learner → admin')).toHaveLength(2))
   expect(screen.queryByRole('button', { name: 'Show older entries' })).toBeNull()
+})
+
+// Admin contents
+
+const CONTENT = {
+  id: '0b9d1f8e-2f61-4c39-9a37-8d1b7f1f3a10',
+  type: 'video',
+  title: 'Introduction to Python',
+  description: '',
+  transcript: null,
+  level: 'beginner',
+  language: 'en',
+  category: { id: 'computer-science', label: 'Computer science' },
+  tags: [{ id: 'design', label: 'Design' }],
+  duration_s: 754,
+  status: 'draft',
+  has_file: false,
+  file_size_bytes: null,
+  published_at: null,
+  created_at: '2026-12-11T10:00:00Z',
+  updated_at: '2026-12-11T10:00:00Z',
+}
+const ADMIN: Account = { ...LEARNER, role: 'admin' }
+const EDIT = `/admin/contents/${CONTENT.id}`
+
+function adminAnswers() {
+  answers['GET /categories'] = {
+    body: [
+      { id: 'business', label: 'Business' },
+      { id: 'computer-science', label: 'Computer science' },
+    ],
+  }
+  answers[`GET ${EDIT}`] = { body: CONTENT }
+}
+
+test('an admin saves a draft, then is asked for its file', async () => {
+  adminAnswers()
+  const user = open('/admin/contents/new', ADMIN)
+  await heading('Add content')
+  await user.type(await screen.findByLabelText('Title'), 'Introduction to Python')
+  await user.selectOptions(field('Category'), 'computer-science')
+  await user.type(field('Duration'), '12:34')
+  await user.click(screen.getByLabelText('Design'))
+  answers['POST /admin/contents'] = { status: 201, body: CONTENT }
+  await user.click(screen.getByRole('button', { name: 'Save draft' }))
+
+  await heading('Introduction to Python')
+  expect(await screen.findByText('Draft saved. Now add its file.')).toBeTruthy()
+  expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Publish' }).disabled).toBe(true)
+  expect(sent('POST', '/admin/contents')).toMatchObject([
+    {
+      csrf: 'csrf-1',
+      body: {
+        type: 'video',
+        title: 'Introduction to Python',
+        category_id: 'computer-science',
+        tag_ids: ['design'],
+        duration_s: 754,
+        transcript: null,
+      },
+    },
+  ])
+})
+
+test('missing and wrong values are explained next to their field', async () => {
+  adminAnswers()
+  const user = open('/admin/contents/new', ADMIN)
+  await user.type(await screen.findByLabelText('Title'), 'Anything')
+  await user.type(field('Duration'), '12 minutes')
+  await user.click(screen.getByRole('button', { name: 'Save draft' }))
+  expect(await screen.findByText(/Use minutes and seconds/)).toBeTruthy()
+  expect(screen.getByText('Choose a category.')).toBeTruthy()
+  expect(field('Duration').getAttribute('aria-invalid')).toBe('true')
+  expect(sent('POST', '/admin/contents')).toEqual([])
+})
+
+test('publishing and hiding', async () => {
+  adminAnswers()
+  answers[`GET ${EDIT}`] = { body: { ...CONTENT, has_file: true, file_size_bytes: 2_500_000 } }
+  const user = open(EDIT, ADMIN)
+  expect(await screen.findByText('Video file attached, 2.4 MB.')).toBeTruthy()
+  const published = {
+    ...CONTENT,
+    has_file: true,
+    status: 'published',
+    published_at: CONTENT.created_at,
+  }
+  answers[`POST ${EDIT}/publish`] = { body: published }
+  await user.click(screen.getByRole('button', { name: 'Publish' }))
+  expect(await screen.findByRole('button', { name: 'Hide from learners' })).toBeTruthy()
+  expect(screen.getByRole('heading', { level: 2, name: 'Status: Published' })).toBeTruthy()
+})
+
+test('deleting asks for confirmation first', async () => {
+  adminAnswers()
+  answers['GET /admin/contents?page=1&page_size=20'] = {
+    body: { items: [], total: 0, page: 1, page_size: 20 },
+  }
+  const user = open(EDIT, ADMIN)
+  await user.click(await screen.findByRole('button', { name: 'Delete this content' }))
+  expect(sent('DELETE', EDIT)).toEqual([])
+  await user.click(screen.getByRole('button', { name: 'Keep it' }))
+  await user.click(screen.getByRole('button', { name: 'Delete this content' }))
+  answers[`DELETE ${EDIT}`] = { status: 204 }
+  await user.click(screen.getByRole('button', { name: 'Delete for good' }))
+  await heading('Contents')
+  expect(sent('DELETE', EDIT)).toHaveLength(1)
+  expect(await screen.findByText('No content yet. Add the first one.')).toBeTruthy()
+})
+
+test('a missing content says so', async () => {
+  adminAnswers()
+  answers[`GET ${EDIT}`] = { status: 404, body: { error: { message: 'Not found' } } }
+  open(EDIT, ADMIN)
+  expect(await screen.findByText(/This content does not exist/)).toBeTruthy()
+})
+
+test.each(['learner', 'developer'] as const)('a %s cannot open the contents page', async (role) => {
+  open('/admin/contents', { ...LEARNER, role })
+  await heading('No access')
+  expect(calls.some((call) => call.path.startsWith('/admin/'))).toBe(false)
 })

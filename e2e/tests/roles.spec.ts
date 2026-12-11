@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test'
 import { expectTitle, logIn, PASSWORDS, register, uniqueEmail } from './helpers'
 
 const STAFF = [
-  { role: 'admin', nav: ['Home', 'System status', 'Activity log'], activity: 'Activity log' },
+  { role: 'admin', nav: ['Home', 'System status', 'Contents', 'Activity log'], activity: 'Activity log' },
   { role: 'developer', nav: ['Home', 'System status'], activity: 'No access' },
 ] as const
 

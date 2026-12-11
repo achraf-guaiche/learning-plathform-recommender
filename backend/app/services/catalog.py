@@ -22,7 +22,7 @@ class Search:
     types: Sequence[ContentType] = field(default_factory=list)
 
 
-def _escape_like(value: str) -> str:
+def escape_like(value: str) -> str:
     return value.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
 
 
@@ -33,7 +33,7 @@ def _published() -> Select[Content]:
 def _filtered(search: Search) -> Select[Content]:
     query = _published()
     if search.text:
-        pattern = func.concat("%", func.catalog_fold(_escape_like(search.text)), "%")
+        pattern = func.concat("%", func.catalog_fold(escape_like(search.text)), "%")
         query = query.where(func.catalog_fold(Content.title).like(pattern, escape="\\"))
     if search.tags:
         tagged = select(content_tags.c.content_id).where(content_tags.c.tag_id.in_(search.tags))

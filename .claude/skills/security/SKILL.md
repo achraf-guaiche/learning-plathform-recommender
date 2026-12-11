@@ -22,6 +22,8 @@ description: Project security and privacy rules. Use when working on authenticat
 
 - Check size and real file signature, not only the extension. Generate storage names on the server.
 - Storage stays private; access uses short-lived signed links.
+- Content files go through `services/files.py`: type checked from the first bytes, size counted while reading.
+- Serve stored files with a fixed content type and `X-Content-Type-Options: nosniff`.
 
 ## Privacy
 

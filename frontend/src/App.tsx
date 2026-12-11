@@ -2,6 +2,8 @@ import { Route, Routes } from 'react-router'
 import { GuestOnly, RequireAccount, RequireRole } from './auth/guards'
 import { AppLayout, GuestLayout } from './components/layouts'
 import { ActivityPage } from './pages/ActivityPage'
+import { ContentEditPage } from './pages/admin/ContentEditPage'
+import { ContentsPage } from './pages/admin/ContentsPage'
 import { ForgotPasswordPage } from './pages/ForgotPasswordPage'
 import { HomePage } from './pages/HomePage'
 import { LoginPage } from './pages/LoginPage'
@@ -49,6 +51,32 @@ export function App() {
               </RequireRole>
             }
           />
+          <Route path="admin/contents">
+            <Route
+              index
+              element={
+                <RequireRole roles={['admin']}>
+                  <ContentsPage />
+                </RequireRole>
+              }
+            />
+            <Route
+              path="new"
+              element={
+                <RequireRole roles={['admin']}>
+                  <ContentEditPage />
+                </RequireRole>
+              }
+            />
+            <Route
+              path=":id"
+              element={
+                <RequireRole roles={['admin']}>
+                  <ContentEditPage />
+                </RequireRole>
+              }
+            />
+          </Route>
           <Route path="*" element={<NotFoundPage />} />
         </Route>
       </Route>

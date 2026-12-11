@@ -20,12 +20,16 @@ export function setCsrfToken(token: string) {
   csrfToken = token
 }
 
+export function getCsrfToken() {
+  return csrfToken
+}
+
 /** Called when the server says that nobody is logged in. */
 export function setSessionEndHandler(handler: () => void) {
   onSessionEnd = handler
 }
 
-async function toError(response: Response): Promise<ApiError> {
+export async function toError(response: Response): Promise<ApiError> {
   const body = (await response.json().catch(() => ({}))) as ErrorBody
   let message = body.error?.message ?? 'Something went wrong. Try again.'
   const retryAfter = Number(response.headers.get('retry-after'))
