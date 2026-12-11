@@ -16,11 +16,12 @@ Requires Docker with Compose.
 ```bash
 cp .env.example .env      # first time only
 docker compose up --build --wait
-docker compose exec api python -m app.seed   # test accounts, first time only
+docker compose exec api python -m app.seed   # test accounts and sample catalog, first time only
 ```
 
 Database migrations run automatically at each start. The test accounts are `learner@example.com`,
 `admin@example.com` and `developer@example.com`; their passwords are in `.env`.
+The seed also adds 11 sample catalog entries without files (9 published, 1 draft, 1 hidden) when the catalog is empty.
 
 | Address | What |
 | --- | --- |
