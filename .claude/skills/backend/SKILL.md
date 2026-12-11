@@ -10,6 +10,8 @@ description: Project conventions for the FastAPI backend and RQ worker. Use when
 - `routers/` handle HTTP only; `services/` hold the logic; `models/` and `schemas/` stay separate.
 - All routes are under `/api/v1`. Errors share one JSON shape.
 - A protected route takes `Auth` from `app/dependencies.py`, which also checks the CSRF token.
+- Admin routes go on the router in `routers/admin.py` (developers and admins by default; add `require_admin` to restrict). List each in `ALLOWED_ROLES` in `tests/test_roles.py`.
+- Record sensitive actions with `services/audit.py`: ids only, never emails.
 - After changing a route or schema, run `scripts/generate-api-types.sh`.
 - Paginate every list. Avoid N+1 queries: load relations explicitly.
 

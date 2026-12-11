@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from rq import Retry
 
 from app.config import get_settings
-from app.dependencies import Auth, Db, cookie_name
+from app.dependencies import Auth, Db, cookie_name, no_store
 from app.jobs import send_password_reset
 from app.models import User
 from app.queueing import get_queue
@@ -16,12 +16,7 @@ from app.schemas.auth import (
 )
 from app.services import auth, rate_limit
 
-
-def _no_store(response: Response) -> None:
-    response.headers["Cache-Control"] = "no-store"
-
-
-router = APIRouter(prefix="/auth", tags=["auth"], dependencies=[Depends(_no_store)])
+router = APIRouter(prefix="/auth", tags=["auth"], dependencies=[Depends(no_store)])
 
 
 def _ip(request: Request) -> str:

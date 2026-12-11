@@ -10,8 +10,8 @@ Items marked **(gap)** are needed but missing from the specification. Points are
 | SETUP-001 | Scrum workspace, git and project conventions | Must | 2 | 1 | Done |
 | FEAT-001 | Compose stack: frontend, API, worker, PostgreSQL, Redis, SeaweedFS, health checks, JSON logs | Must | 5 | 1 | Done |
 | FEAT-002 | Database models, Alembic migrations, seed users for three roles | Must | 3 | 1 | Done |
-| FEAT-003 | Register, login, logout, password reset **(gap: reset endpoints, session and token tables)** | Must | 8 | 1 | Review |
-| FEAT-004 | Server-side roles and audit log **(gap: audit table)** | Must | 3 | 1 | To do |
+| FEAT-003 | Register, login, logout, password reset **(gap: reset endpoints, session and token tables)** | Must | 8 | 1 | Done |
+| FEAT-004 | Server-side roles and audit log **(gap: audit table)** | Must | 3 | 1 | Review |
 | FEAT-005 | Design system, app layout, auth screens, topic selection | Must | 5 | 1 | To do |
 | FEAT-006 | GitHub Actions: lint, types, pytest, Playwright, image build | Must | 3 | 1 | To do |
 | FEAT-007 | Logs and metrics: Grafana, Loki, Alloy, Prometheus | Should | 5 | 1 | To do |
