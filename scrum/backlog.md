@@ -1,0 +1,136 @@
+# Product backlog
+
+Source of truth: [the specification](../Learning%20platform%20recommender%20specification.md).
+Items marked **(gap)** are needed but missing from the specification. Points are first estimates.
+
+## Epic 1: Foundation (sprint 1)
+
+| ID | Item | Priority | Points | Sprint | Status |
+| --- | --- | --- | --- | --- | --- |
+| SETUP-001 | Scrum workspace, git and project conventions | Must | 2 | 1 | Review |
+| FEAT-001 | Compose stack: frontend, API, worker, PostgreSQL, Redis, MinIO, health checks, JSON logs | Must | 5 | 1 | To do |
+| FEAT-002 | Database models, Alembic migrations, seed users for three roles | Must | 3 | 1 | To do |
+| FEAT-003 | Register, login, logout, password reset **(gap: reset endpoints, session and token tables)** | Must | 8 | 1 | To do |
+| FEAT-004 | Server-side roles and audit log **(gap: audit table)** | Must | 3 | 1 | To do |
+| FEAT-005 | Design system, app layout, auth screens, topic selection | Must | 5 | 1 | To do |
+| FEAT-006 | GitHub Actions: lint, types, pytest, Playwright, image build | Must | 3 | 1 | To do |
+| FEAT-007 | Logs and metrics: Grafana, Loki, Alloy, Prometheus | Should | 5 | 1 | To do |
+
+## Epic 2: Content (sprint 2)
+
+| ID | Item | Priority | Points | Sprint | Status |
+| --- | --- | --- | --- | --- | --- |
+| FEAT-008 | Catalog API: search by title, tag, category, level, language, type | Must | 5 | 2 | To do |
+| FEAT-009 | Admin content: create, edit, hide, delete; upload MP4 and PDF; tags, transcripts | Must | 8 | 2 | To do |
+| FEAT-010 | Catalog and item pages | Must | 5 | 2 | To do |
+| FEAT-011 | Video player with resume, signed links **(gap: progress endpoint)** | Must | 5 | 2 | To do |
+| FEAT-012 | PDF viewer | Must | 3 | 2 | To do |
+| FEAT-013 | Feedback: rating, favorite, like, dislike, not interested | Must | 3 | 2 | To do |
+| FEAT-014 | Admin management of users and roles **(gap: endpoints)** | Must | 3 | 2 | To do |
+
+## Epic 3: Data (sprint 3)
+
+| ID | Item | Priority | Points | Sprint | Status |
+| --- | --- | --- | --- | --- | --- |
+| FEAT-015 | Event batch API: client ids, no duplicates, rate limit; browser tracker | Must | 8 | 3 | To do |
+| FEAT-016 | Consent; view and delete history; delete account **(gap: endpoints)** | Must | 5 | 3 | To do |
+| FEAT-017 | Unique watched intervals, completion, PDF page views | Must | 5 | 3 | To do |
+| FEAT-018 | Simulator of test learners, labelled as simulated | Must | 5 | 3 | To do |
+| FEAT-019 | MovieLens import; MOOCCube optional, subject to its terms | Must | 3 | 3 | To do |
+
+## Epic 4: Baselines and evaluation (sprints 3 and 4)
+
+| ID | Item | Priority | Points | Sprint | Status |
+| --- | --- | --- | --- | --- | --- |
+| FEAT-020 | Recommender interface, registry, dataset loader, configuration tables | Must | 5 | 3 | To do |
+| FEAT-021 | Training jobs in the worker, model runs, nightly retraining | Must | 5 | 3 | To do |
+| FEAT-022 | Ten baseline and popularity algorithms | Must | 5 | 4 | To do |
+| FEAT-023 | Recommendation and similar APIs, logs, shared options, fallback | Must | 8 | 4 | To do |
+| FEAT-024 | "Recommended for you" and "Similar content" with reasons | Must | 3 | 4 | To do |
+| FEAT-025 | Offline evaluation: chronological split, metrics, bootstrap intervals | Must | 8 | 4 | To do |
+
+## Epic 5: Content-based (sprint 4)
+
+| ID | Item | Priority | Points | Sprint | Status |
+| --- | --- | --- | --- | --- | --- |
+| FEAT-026 | Tag multi-hot, TF-IDF, recency, Rocchio, block combination, video signals | Must | 8 | 4 | To do |
+| FEAT-027 | Multilingual embeddings and MMR re-ranking | Must | 5 | 4 | To do |
+
+## Epic 6: Collaborative and factorization (sprints 5 and 6)
+
+| ID | Item | Priority | Points | Sprint | Status |
+| --- | --- | --- | --- | --- | --- |
+| FEAT-028 | User-KNN and Item-KNN | Must | 5 | 5 | To do |
+| FEAT-029 | Co-occurrence, binary cosine, Jaccard, Lift | Must | 3 | 5 | To do |
+| FEAT-030 | Biases, truncated SVD, SGD factorization | Must | 8 | 5 | To do |
+| FEAT-031 | Explicit and implicit ALS | Must | 5 | 6 | To do |
+
+## Epic 7: Learning to rank (sprints 6 and 7)
+
+| ID | Item | Priority | Points | Sprint | Status |
+| --- | --- | --- | --- | --- | --- |
+| FEAT-032 | Pointwise BCE, pairwise logistic and hinge | Must | 5 | 6 | To do |
+| FEAT-033 | BPR-MF with four negative samplers; WARP | Must | 8 | 6 | To do |
+| FEAT-034 | ListNet | Must | 3 | 7 | To do |
+| FEAT-035 | LambdaRank and LambdaMART **(gap: LightGBM)** | Must | 5 | 7 | To do |
+
+## Epic 8: Hybrids (sprint 7)
+
+| ID | Item | Priority | Points | Sprint | Status |
+| --- | --- | --- | --- | --- | --- |
+| FEAT-036 | Weighted, adaptive, switching, fallback chain, RRF, cascade | Must | 8 | 7 | To do |
+| FEAT-037 | Learned stacking; switch off each source to measure its effect | Must | 5 | 7 | To do |
+
+## Epic 9: Lab (sprint 8)
+
+| ID | Item | Priority | Points | Sprint | Status |
+| --- | --- | --- | --- | --- | --- |
+| FEAT-038 | Generated settings forms, versions, train, publish, rollback **(gap: rollback endpoint)** | Must | 8 | 8 | To do |
+| FEAT-039 | Preview mode and compare screen | Must | 8 | 8 | To do |
+| FEAT-040 | Relevance judgments **(gap: table and endpoint)** | Should | 2 | 8 | To do |
+| FEAT-041 | Evaluation page and parameter sweep | Must | 5 | 8 | To do |
+| FEAT-042 | Overview page, verdicts, editable thresholds | Must | 5 | 8 | To do |
+| FEAT-043 | Data health page | Should | 3 | 8 | To do |
+
+## Epic 10: Bandits, experiments and operations (sprint 9)
+
+| ID | Item | Priority | Points | Sprint | Status |
+| --- | --- | --- | --- | --- | --- |
+| FEAT-044 | Greedy, ε-greedy, constant-step, UCB1, Thompson, LinUCB **(gap: selection probability)** | Must | 8 | 9 | To do |
+| FEAT-045 | Bandit simulator page over 50 seeds | Must | 5 | 9 | To do |
+| FEAT-046 | A/B tests: stable assignment, confidence intervals | Must | 8 | 9 | To do |
+| FEAT-047 | Online metrics, Replay and IPS | Must | 5 | 9 | To do |
+| FEAT-048 | Pseudonymized CSV export | Must | 2 | 9 | To do |
+| FEAT-049 | Daily backups and restore test | Should | 3 | 9 | To do |
+| FEAT-050 | Load test: target dataset size, p95 under 300 ms | Must | 3 | 9 | To do |
+| FEAT-051 | Lab mode for chosen learners | Could | 2 | 9 | To do |
+
+## Epic 11: Extensions (sprints 10 to 12)
+
+| ID | Item | Priority | Points | Sprint | Status |
+| --- | --- | --- | --- | --- | --- |
+| FEAT-052 | NCF **(gap: PyTorch)** | Could | 8 | 10 | To do |
+| FEAT-053 | Two-Tower | Could | 8 | 10 | To do |
+| FEAT-054 | SASRec | Could | 8 | 11 | To do |
+| FEAT-055 | LightGCN | Could | 8 | 11 | To do |
+| FEAT-056 | LLM and RAG: re-ranking and explanations from real items only | Could | 13 | 12 | To do |
+
+## Bugs
+
+None.
+
+## Traceability
+
+| Specification | Items |
+| --- | --- |
+| Learner 1 to 4 | FEAT-003, 005, 008, 010, 011, 012 |
+| Learner 5 to 8 | FEAT-013, 024, 016 |
+| Admin and developer 1 to 3 | FEAT-009, 014, 039 |
+| Admin and developer 4 to 6 | FEAT-038, 025, 041, 046, 042, 048 |
+| API: auth | FEAT-003 |
+| API: contents, stream, feedback | FEAT-008, 009, 011, 013 |
+| API: events | FEAT-015 |
+| API: recommendations, similar | FEAT-023 |
+| API: algorithms, configs | FEAT-038 |
+| API: compare, evaluations, experiments, export | FEAT-039, 041, 046, 048 |
+| Phases 1 to 11 | Epics 1 to 11, in the same order |

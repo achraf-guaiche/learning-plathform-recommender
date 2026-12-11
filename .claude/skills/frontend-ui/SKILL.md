@@ -1,0 +1,37 @@
+---
+name: frontend-ui
+description: Project UI/UX and React conventions. Use when creating or changing any screen, component, style, form, chart, or the video and PDF players.
+---
+
+# Frontend and UI/UX conventions
+
+## Design
+
+- Content comes first: thumbnails, titles and progress stand out; decoration does not.
+- Use design tokens (CSS variables) for color, spacing, type and radius. No one-off values in components.
+- Light and dark themes. Build mobile first, then check at 375, 768 and 1280 px.
+- One primary action per screen. Button labels say what happens ("Publish version 4", not "OK").
+- Learner screens are calm and visual; dashboard screens are dense and easy to scan.
+
+## Every screen
+
+- Handles loading (skeleton), empty, error with retry, and success.
+- Confirms destructive actions, or offers undo.
+- Shows form errors next to the field and keeps what the user typed.
+
+## Accessibility
+
+- Everything works with the keyboard, with a visible focus ring.
+- Text contrast is at least 4.5:1. Never use color alone to carry meaning: verdicts also have a label.
+- Semantic HTML, labelled inputs, `prefers-reduced-motion` respected.
+
+## Code
+
+- Strict TypeScript, no `any`. API types are generated from the OpenAPI schema.
+- Server data goes through a query library; avoid copying it into local state.
+- Algorithm settings forms are generated from `params_model`; never hard-code one.
+- Load the `dataviz` skill before writing any chart.
+
+## Checks
+
+Component tests for logic, Playwright for main journeys. Look at the real screen before reporting it as done.

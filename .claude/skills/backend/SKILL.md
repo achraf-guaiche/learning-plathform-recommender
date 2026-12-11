@@ -1,0 +1,29 @@
+---
+name: backend
+description: Project conventions for the FastAPI backend and RQ worker. Use when adding or changing API routes, Pydantic schemas, SQLAlchemy models, Alembic migrations, background jobs or backend tests.
+---
+
+# Backend conventions
+
+## Structure
+
+- `routers/` handle HTTP only; `services/` hold the logic; `models/` and `schemas/` stay separate.
+- All routes are under `/api/v1`. Errors share one JSON shape.
+- Paginate every list. Avoid N+1 queries: load relations explicitly.
+
+## Data
+
+- Every schema change is an Alembic migration that has been tested up and down. Never edit a merged migration.
+- Store times in UTC, with time zone.
+- Put uniqueness in database constraints, not only in code: event ids, feedback per user and item, experiment assignments.
+
+## Jobs
+
+- Training and evaluation run in the worker, never inside a request.
+- Jobs can be retried safely, and record status, duration and error in `model_runs` or `evaluation_runs`.
+
+## Tests
+
+- pytest against a real PostgreSQL, because SQLite behaves differently.
+- For each route: success, invalid input, not logged in, wrong role.
+- Coverage is at least 80%. Ruff and mypy pass.

@@ -1,0 +1,39 @@
+---
+name: security
+description: Project security and privacy rules. Use when working on authentication, sessions, roles, file uploads, signed links, tracking consent, data export, secrets or any admin route.
+---
+
+# Security and privacy rules
+
+## Accounts
+
+- Argon2id for passwords. Cookies are HttpOnly, Secure and SameSite, with CSRF protection on every state change.
+- Rotate the session at login; revoke all sessions after a password reset.
+- Reset tokens are single-use, short-lived and stored hashed.
+- Login and reset responses never reveal whether an account exists. Rate-limit both.
+
+## Access
+
+- Check the role on the server for every admin route; hiding a button is not protection.
+- Check ownership for every personal resource, and test that one learner cannot read another's data.
+- Registration always creates a learner; the client can never choose its role.
+
+## Uploads
+
+- Check size and real file signature, not only the extension. Generate storage names on the server.
+- Storage stays private; access uses short-lived signed links.
+
+## Privacy
+
+- No behavior tracking before consent.
+- Deleting history or an account also removes the events that feed training.
+- Dashboards and exports show salted pseudonyms, never emails or ids.
+- Protect CSV exports against formula injection.
+
+## Audit
+
+Log who published, rolled back, changed a role or exported data.
+
+## Before finishing
+
+Run the built-in `security-review` skill on auth, upload and export changes.
