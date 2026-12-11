@@ -1,32 +1,35 @@
 # Product backlog
 
 Source of truth: [the specification](../Learning%20platform%20recommender%20specification.md).
-Items marked **(gap)** are needed but missing from the specification. Points are first estimates.
+Items marked **(gap)** are needed but missing from the specification. Points were re-estimated after sprint 1,
+whose velocity was 31 points: sprints are planned at about 34.
 
 ## Epic 1: Foundation (sprint 1)
 
 | ID | Item | Priority | Points | Sprint | Status |
 | --- | --- | --- | --- | --- | --- |
 | SETUP-001 | Scrum workspace, git and project conventions | Must | 2 | 1 | Done |
+| SETUP-002 | Git hook refusing commits on `main` (sprint 1 retrospective) | Should | 1 | 2 | To do |
 | FEAT-001 | Compose stack: frontend, API, worker, PostgreSQL, Redis, SeaweedFS, health checks, JSON logs | Must | 5 | 1 | Done |
 | FEAT-002 | Database models, Alembic migrations, seed users for three roles | Must | 3 | 1 | Done |
 | FEAT-003 | Register, login, logout, password reset **(gap: reset endpoints, session and token tables)** | Must | 8 | 1 | Done |
 | FEAT-004 | Server-side roles and audit log **(gap: audit table)** | Must | 3 | 1 | Done |
 | FEAT-005 | Design system, app layout, auth screens, topic selection | Must | 5 | 1 | Done |
 | FEAT-006 | GitHub Actions: lint, types, pytest, Playwright, image build | Must | 3 | 1 | Review (waiting for GitHub) |
-| FEAT-007 | Logs and metrics: Grafana, Loki, Alloy, Prometheus | Should | 5 | 1 | Review |
+| FEAT-007 | Logs and metrics: Grafana, Loki, Alloy, Prometheus | Should | 5 | 1 | Done |
 
 ## Epic 2: Content (sprint 2)
 
 | ID | Item | Priority | Points | Sprint | Status |
 | --- | --- | --- | --- | --- | --- |
-| FEAT-008 | Catalog API: search by title, tag, category, level, language, type | Must | 5 | 2 | To do |
+| FEAT-008 | Catalog API: search by title, tag, category, level, language, type **(gap: no category field; topics of FEAT-005 become tags)** | Must | 5 | 2 | To do |
 | FEAT-009 | Admin content: create, edit, hide, delete; upload MP4 and PDF; tags, transcripts | Must | 8 | 2 | To do |
 | FEAT-010 | Catalog and item pages | Must | 5 | 2 | To do |
-| FEAT-011 | Video player with resume, signed links **(gap: progress endpoint)** | Must | 5 | 2 | To do |
+| FEAT-011 | Video player with resume, signed links **(gap: progress endpoint; storage not reachable by browsers)** | Must | 8 | 2 | To do |
 | FEAT-012 | PDF viewer | Must | 3 | 2 | To do |
 | FEAT-013 | Feedback: rating, favorite, like, dislike, not interested | Must | 3 | 2 | To do |
-| FEAT-014 | Admin management of users and roles **(gap: endpoints)** | Must | 3 | 2 | To do |
+| FEAT-014 | Admin management of users and roles **(gap: endpoints)** | Must | 3 | 5 | To do |
+| FEAT-057 | Demo catalog: openly licensed videos and PDFs, labelled as demo content | Should | 3 | 2 | To do |
 
 ## Epic 3: Data (sprint 3)
 
@@ -36,7 +39,7 @@ Items marked **(gap)** are needed but missing from the specification. Points are
 | FEAT-016 | Consent; view and delete history; delete account **(gap: endpoints)** | Must | 5 | 3 | To do |
 | FEAT-017 | Unique watched intervals, completion, PDF page views | Must | 5 | 3 | To do |
 | FEAT-018 | Simulator of test learners, labelled as simulated | Must | 5 | 3 | To do |
-| FEAT-019 | MovieLens import; MOOCCube optional, subject to its terms | Must | 3 | 3 | To do |
+| FEAT-019 | MovieLens import; MOOCCube optional, subject to its terms | Must | 3 | 5 | To do |
 
 ## Epic 4: Baselines and evaluation (sprints 3 and 4)
 
@@ -54,7 +57,7 @@ Items marked **(gap)** are needed but missing from the specification. Points are
 | ID | Item | Priority | Points | Sprint | Status |
 | --- | --- | --- | --- | --- | --- |
 | FEAT-026 | Tag multi-hot, TF-IDF, recency, Rocchio, block combination, video signals | Must | 8 | 4 | To do |
-| FEAT-027 | Multilingual embeddings and MMR re-ranking | Must | 5 | 4 | To do |
+| FEAT-027 | Multilingual embeddings and MMR re-ranking | Must | 5 | 5 | To do |
 
 ## Epic 6: Collaborative and factorization (sprints 5 and 6)
 
@@ -103,7 +106,7 @@ Items marked **(gap)** are needed but missing from the specification. Points are
 | FEAT-048 | Pseudonymized CSV export | Must | 2 | 9 | To do |
 | FEAT-049 | Daily backups and restore test | Should | 3 | 9 | To do |
 | FEAT-050 | Load test: target dataset size, p95 under 300 ms | Must | 3 | 9 | To do |
-| FEAT-051 | Lab mode for chosen learners | Could | 2 | 9 | To do |
+| FEAT-051 | Lab mode for chosen learners | Could | 2 | 10 | To do |
 
 ## Epic 11: Extensions (sprints 10 to 12)
 
@@ -120,7 +123,7 @@ Items marked **(gap)** are needed but missing from the specification. Points are
 | ID | Bug | Severity | Found in | Status |
 | --- | --- | --- | --- | --- |
 | BUG-001 | Worker stays unhealthy after the computer sleeps | Minor | FEAT-001 | Done |
-| BUG-002 | PostgreSQL logs the email of a refused duplicate registration | Major | FEAT-003 | Review |
+| BUG-002 | PostgreSQL logs the email of a refused duplicate registration | Major | FEAT-003 | Done |
 
 ## Traceability
 
@@ -128,6 +131,7 @@ Items marked **(gap)** are needed but missing from the specification. Points are
 | --- | --- |
 | Learner 1 to 4 | FEAT-003, 005, 008, 010, 011, 012 |
 | Learner 5 to 8 | FEAT-013, 024, 016 |
+| Demo data | FEAT-018, 057 |
 | Admin and developer 1 to 3 | FEAT-009, 014, 039 |
 | Admin and developer 4 to 6 | FEAT-038, 025, 041, 046, 042, 048 |
 | API: auth | FEAT-003 |

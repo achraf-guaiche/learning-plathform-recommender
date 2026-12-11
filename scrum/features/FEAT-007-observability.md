@@ -1,6 +1,6 @@
 # FEAT-007: Logs and metrics
 
-**Status:** Review · **Sprint:** 1 · **Points:** 5 · **Branch:** `feature/FEAT-007-observability`
+**Status:** Done · **Sprint:** 1 · **Points:** 5 · **Branch:** `feature/FEAT-007-observability`
 **Specification section:** Delivery; Security (logs); targets (p95 under 300 ms)
 
 ## User story

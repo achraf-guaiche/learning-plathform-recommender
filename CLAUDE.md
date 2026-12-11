@@ -9,6 +9,7 @@ A learning platform for videos and PDFs whose team can switch, compare and tune 
 ## Workflow: follow it for every feature and bug fix
 
 1. Read `scrum/board.md`, then present a short plan for **one** item: goal, files, acceptance criteria, tests.
+   Name any scope beyond the backlog item before "go".
 2. **Wait for "go".** Do not implement before it. One "go" covers one item.
 3. Create the branch (`feature/…`, `fix/…`, `chore/…`), implement, and run `scripts/check.sh`.
 4. Update the item file, `scrum/board.md` and `scrum/backlog.md`.
