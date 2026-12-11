@@ -28,7 +28,7 @@ addopts = "-p no:cacheprovider --cov=app --cov-report=term-missing --cov-fail-un
 
 [tool.coverage.run]
 # Process entry points, exercised by running the stack.
-omit = ["app/worker.py", "app/worker_health.py", "app/enqueue_ping.py"]
+omit = ["app/enqueue_ping.py"]
 
 [tool.ruff]
 line-length = 100

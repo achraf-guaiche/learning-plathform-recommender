@@ -4,6 +4,7 @@ import socket
 import sys
 from datetime import UTC, datetime, timedelta
 
+from redis import Redis
 from rq.worker import BaseWorker, Worker
 
 from app.queueing import get_redis
@@ -20,5 +21,9 @@ def _is_alive(worker: BaseWorker) -> bool:
     return bool(datetime.now(UTC) - heartbeat < MAX_SILENCE)
 
 
+def is_healthy(connection: Redis) -> bool:
+    return any(_is_alive(worker) for worker in Worker.all(connection=connection))
+
+
 if __name__ == "__main__":
-    sys.exit(0 if any(_is_alive(w) for w in Worker.all(connection=get_redis())) else 1)
+    sys.exit(0 if is_healthy(get_redis()) else 1)
