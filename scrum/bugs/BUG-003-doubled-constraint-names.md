@@ -1,6 +1,6 @@
 # BUG-003: Catalog check constraints have doubled names
 
-**Status:** To do · **Severity:** Minor · **Found in:** FEAT-008 (found during FEAT-009)
+**Status:** Review · **Severity:** Minor · **Found in:** FEAT-008 (found during FEAT-009) · **Branch:** `fix/BUG-003-constraint-names`
 
 ## Steps to reproduce
 
@@ -18,7 +18,16 @@ error messages and future migrations that refer to them by name would not match 
 The tests did not catch it: they look for the name as part of the error message, and Alembic's model check does
 not compare check constraints.
 
-## Fix (proposed)
+## Fix
 
-Migration that renames the 6 constraints (`ALTER TABLE contents RENAME CONSTRAINT …`), and a test listing the
-constraint names from the database and comparing them with the model's. `0005` is merged and stays unchanged.
+Migration `0007_constraint_names` renames the 6 constraints; its downgrade restores the old names. `0005` is
+merged and stays unchanged. The backend skill now says to name constraints without the table prefix.
+
+## Regression test
+
+`test_constraint_names_match_the_models` builds the schema from the models in a scratch PostgreSQL schema and
+compares every constraint name with the migrated database, for all tables, not only this one. Without the fix it
+failed on exactly the 6 doubled names. The catalog tests now match the full quoted name, `constraint "…"`.
+Migrations go down and up; the development database was migrated and checked. All 10 checks pass.
+
+**Commit message:** `fix(catalog): rename doubled check constraint names (BUG-003)`

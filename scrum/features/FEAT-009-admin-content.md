@@ -1,6 +1,6 @@
 # FEAT-009: Admin content and uploads
 
-**Status:** Review · **Sprint:** 2 · **Points:** 8 · **Branch:** `feature/FEAT-009-admin-content`
+**Status:** Done · **Sprint:** 2 · **Points:** 8 · **Branch:** `feature/FEAT-009-admin-content`
 **Specification section:** Admin requirement 1; `POST /admin/contents`; Security (uploads, audit)
 
 ## User story

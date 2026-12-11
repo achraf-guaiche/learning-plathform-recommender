@@ -1,14 +1,14 @@
 import pytest
 from alembic import command
 from alembic.config import Config
-from sqlalchemy import inspect, select
+from sqlalchemy import Connection, inspect, select, text
 from sqlalchemy.exc import DataError, IntegrityError
 from sqlalchemy.orm import Session
 
 from app import seed as seed_module
 from app.config import get_settings
 from app.database import get_engine
-from app.models import Role, User
+from app.models import Base, Role, User
 from app.seed import SeedSettings, seed
 
 PASSWORDS = {
@@ -89,3 +89,30 @@ def test_seed_refuses_short_passwords(monkeypatch: pytest.MonkeyPatch) -> None:
     with pytest.raises(SystemExit, match="SEED_LEARNER_PASSWORD") as error:
         seed_module.main()
     assert "SEED_ADMIN_PASSWORD" not in str(error.value)
+
+
+def _constraint_names(connection: Connection, schema: str) -> set[tuple[str, str]]:
+    rows = connection.execute(
+        text(
+            "SELECT c.relname, k.conname FROM pg_constraint k "
+            "JOIN pg_class c ON c.oid = k.conrelid "
+            "JOIN pg_namespace n ON n.oid = c.relnamespace "
+            "WHERE n.nspname = :schema AND c.relname <> 'alembic_version'"
+        ),
+        {"schema": schema},
+    )
+    return {(table, name) for table, name in rows}
+
+
+def test_constraint_names_match_the_models() -> None:
+    """Alembic's model check ignores check constraints, so names are compared here (BUG-003)."""
+    with get_engine().connect() as connection:
+        transaction = connection.begin()
+        connection.execute(text("CREATE SCHEMA from_models"))
+        models = connection.execution_options(schema_translate_map={None: "from_models"})
+        Base.metadata.create_all(models)
+        from_models = _constraint_names(connection, "from_models")
+        from_migrations = _constraint_names(connection, "public")
+        transaction.rollback()
+    assert from_migrations == from_models
+    assert not [name for _, name in from_migrations if name.count("ck_") > 1]
