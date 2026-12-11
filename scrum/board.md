@@ -1,13 +1,15 @@
-# Board: sprint 1
+# Board: sprint 2
 
 | To do | In progress | Review | Done |
 | --- | --- | --- | --- |
-| | | FEAT-006 CI (waiting for GitHub) | SETUP-001 Scrum workspace |
-| | | FEAT-007 Logs and metrics | FEAT-001 Compose stack |
-| | | BUG-002 Email in database logs | FEAT-002 Database and migrations |
-| | | | FEAT-003 Authentication |
-| | | | FEAT-004 Roles and audit log |
-| | | | FEAT-005 Design system and auth screens |
-| | | | BUG-001 Worker health after sleep |
+| SETUP-002 Git hook on `main` | | FEAT-006 CI (from sprint 1, waiting for GitHub) | |
+| FEAT-008 Catalog API | | | |
+| FEAT-009 Admin content and uploads | | | |
+| FEAT-057 Demo catalog | | | |
+| FEAT-010 Catalog and item pages | | | |
+| FEAT-011 Video player | | | |
+| FEAT-012 PDF viewer | | | |
+| FEAT-013 Feedback | | | |
 
-**Blocked:** FEAT-006 needs a GitHub repository for its last criterion. **Open bugs:** BUG-002 (in review).
+**Goal:** a learner finds a video or PDF, watches or reads it, comes back to it where they stopped, and rates it.
+**Blocked:** FEAT-006 needs a GitHub repository. **Open bugs:** none. Sprint 1: see `sprints/sprint-01.md`.

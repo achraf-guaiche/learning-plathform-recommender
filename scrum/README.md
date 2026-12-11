@@ -30,7 +30,7 @@ SETUP-001 is committed directly on `main`, because the repository has no history
 
 **Statuses:** To do, In progress, Review, Done, Blocked.
 **Priorities:** Must, Should, Could.
-**Points:** 1, 2, 3, 5, 8, 13. They measure relative effort, not days.
+**Points:** 1, 2, 3, 5, 8, 13. They measure relative effort, not days. Items above 8 are split before planning.
 
 ## Definition of Ready
 

@@ -1,6 +1,6 @@
 # BUG-002: PostgreSQL logs the email of a refused duplicate registration
 
-**Status:** Review · **Severity:** Major (personal data in logs) · **Found in:** FEAT-003 · **Fixed in:** FEAT-007
+**Status:** Done · **Severity:** Major (personal data in logs) · **Found in:** FEAT-003 · **Fixed in:** FEAT-007
 
 ## Steps to reproduce
 
