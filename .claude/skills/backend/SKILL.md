@@ -24,6 +24,7 @@ description: Project conventions for the FastAPI backend and RQ worker. Use when
 ## Jobs
 
 - Training and evaluation run in the worker, never inside a request.
+- Route metrics are labelled by template automatically; a job is timed by `ResilientWorker.perform_job`.
 - RQ logs job descriptions: pass `description=` when an argument is personal data.
 - Jobs can be retried safely, and record status, duration and error in `model_runs` or `evaluation_runs`.
 

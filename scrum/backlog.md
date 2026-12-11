@@ -13,8 +13,8 @@ Items marked **(gap)** are needed but missing from the specification. Points are
 | FEAT-003 | Register, login, logout, password reset **(gap: reset endpoints, session and token tables)** | Must | 8 | 1 | Done |
 | FEAT-004 | Server-side roles and audit log **(gap: audit table)** | Must | 3 | 1 | Done |
 | FEAT-005 | Design system, app layout, auth screens, topic selection | Must | 5 | 1 | Done |
-| FEAT-006 | GitHub Actions: lint, types, pytest, Playwright, image build | Must | 3 | 1 | Review |
-| FEAT-007 | Logs and metrics: Grafana, Loki, Alloy, Prometheus | Should | 5 | 1 | To do |
+| FEAT-006 | GitHub Actions: lint, types, pytest, Playwright, image build | Must | 3 | 1 | Review (waiting for GitHub) |
+| FEAT-007 | Logs and metrics: Grafana, Loki, Alloy, Prometheus | Should | 5 | 1 | Review |
 
 ## Epic 2: Content (sprint 2)
 
@@ -120,6 +120,7 @@ Items marked **(gap)** are needed but missing from the specification. Points are
 | ID | Bug | Severity | Found in | Status |
 | --- | --- | --- | --- | --- |
 | BUG-001 | Worker stays unhealthy after the computer sleeps | Minor | FEAT-001 | Done |
+| BUG-002 | PostgreSQL logs the email of a refused duplicate registration | Major | FEAT-003 | Review |
 
 ## Traceability
 

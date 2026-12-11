@@ -29,7 +29,11 @@ description: Project conventions for Docker, Docker Compose, GitHub Actions, log
 
 - JSON logs on stdout with a request id or job id.
 - Never log passwords, tokens, cookies, emails or search text.
-- Track request latency (p95), errors, queue length and job duration.
+- Track request latency (p95), errors, queue length and job duration. Metrics live in `backend/app/metrics.py`.
+- Metric labels hold route templates and job names only: never ids, emails or query text.
+- Alloy sends only application containers to Loki; Mailpit is excluded because it logs addresses.
+- Services that log by themselves must be checked too: PostgreSQL runs with terse errors so a constraint
+  violation does not print the value.
 
 ## Checks
 

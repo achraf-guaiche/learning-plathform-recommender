@@ -2,7 +2,7 @@ from collections.abc import Iterator
 
 import pytest
 
-from app.queueing import get_redis
+from app.queueing import get_queue, get_redis
 from app.worker import ResilientWorker, create_worker
 from app.worker_health import is_healthy
 
@@ -53,3 +53,13 @@ def test_heartbeat_inside_a_pipeline_still_works(worker: ResilientWorker) -> Non
 
 def test_no_worker_fails_the_check() -> None:
     assert not is_healthy(get_redis())
+
+
+def test_jobs_run_in_a_forked_process() -> None:
+    """As in production. Catches a wrong perform_job signature, which would fail every job."""
+    from app.jobs import ping
+
+    job = get_queue().enqueue(ping)
+    create_worker().work(burst=True)
+    assert job.get_status(refresh=True) == "finished"
+    assert job.return_value() == "pong"
