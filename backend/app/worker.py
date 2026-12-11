@@ -11,4 +11,4 @@ WORKER_TTL_S = 60
 
 if __name__ == "__main__":
     configure_logging(get_settings().log_level)
-    Worker([get_queue()], connection=get_redis(), worker_ttl=WORKER_TTL_S).work()
+    Worker([get_queue()], connection=get_redis(), worker_ttl=WORKER_TTL_S).work(with_scheduler=True)

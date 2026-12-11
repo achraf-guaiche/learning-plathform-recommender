@@ -26,6 +26,7 @@ Database migrations run automatically at each start. The test accounts are `lear
 | --- | --- |
 | http://localhost:5173 | Application |
 | http://localhost:8000/api/docs | API documentation |
+| http://localhost:8025 | Emails sent in development |
 
 ```bash
 docker compose logs -f api worker                    # logs
@@ -37,10 +38,12 @@ Python and frontend source changes reload automatically, except in the worker: r
 `docker compose restart worker`. After a dependency change, run `docker compose up --build --wait` again.
 If containers become unhealthy after switching branches, run `docker compose up -d --force-recreate --wait`.
 
+After changing a route or a schema, run `scripts/generate-api-types.sh` to update the frontend types.
+
 Create a migration after changing a model, then review the file:
 
 ```bash
-docker compose run --rm --user "$(id -u):$(id -g)" -v ./backend:/work -w /work api alembic revision --autogenerate --rev-id 0002 -m "short name"
+docker compose run --rm --user "$(id -u):$(id -g)" -v ./backend:/work -w /work api alembic revision --autogenerate --rev-id 0003 -m "short name"
 ```
 
 ## Check it

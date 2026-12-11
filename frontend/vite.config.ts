@@ -8,7 +8,7 @@ export default defineConfig({
     port: 5173,
     strictPort: true,
     // Same origin for the browser, so cookies need no CORS exception.
-    proxy: { '/api': process.env.API_URL ?? 'http://localhost:8000' },
+    proxy: { '/api': { target: process.env.API_URL ?? 'http://localhost:8000', xfwd: true } },
   },
   test: { environment: 'jsdom' },
 })

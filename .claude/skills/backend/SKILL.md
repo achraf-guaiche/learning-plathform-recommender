@@ -9,6 +9,8 @@ description: Project conventions for the FastAPI backend and RQ worker. Use when
 
 - `routers/` handle HTTP only; `services/` hold the logic; `models/` and `schemas/` stay separate.
 - All routes are under `/api/v1`. Errors share one JSON shape.
+- A protected route takes `Auth` from `app/dependencies.py`, which also checks the CSRF token.
+- After changing a route or schema, run `scripts/generate-api-types.sh`.
 - Paginate every list. Avoid N+1 queries: load relations explicitly.
 
 ## Data
@@ -20,6 +22,7 @@ description: Project conventions for the FastAPI backend and RQ worker. Use when
 ## Jobs
 
 - Training and evaluation run in the worker, never inside a request.
+- RQ logs job descriptions: pass `description=` when an argument is personal data.
 - Jobs can be retried safely, and record status, duration and error in `model_runs` or `evaluation_runs`.
 
 ## Tests

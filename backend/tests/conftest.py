@@ -1,7 +1,8 @@
 import os
 
-# Before any app import: tests use their own database, never the development one.
+# Before any app import: tests use their own databases, never the development one.
 TEST_DB = f"{os.environ['POSTGRES_DB'].removesuffix('_test')}_test"
+os.environ["REDIS_URL"] = os.environ["REDIS_URL"].rsplit("/", 1)[0] + "/15"
 DEV_DB, os.environ["POSTGRES_DB"] = os.environ["POSTGRES_DB"], TEST_DB
 
 from collections.abc import Iterator  # noqa: E402
@@ -15,8 +16,9 @@ from psycopg import sql  # noqa: E402
 from sqlalchemy.orm import Session  # noqa: E402
 
 from app.config import get_settings  # noqa: E402
-from app.database import get_engine  # noqa: E402
+from app.database import get_db, get_engine  # noqa: E402
 from app.main import create_app  # noqa: E402
+from app.queueing import get_redis  # noqa: E402
 
 
 @pytest.fixture(scope="session")
@@ -55,7 +57,19 @@ def session() -> Iterator[Session]:
         transaction.rollback()
 
 
+@pytest.fixture(autouse=True)
+def empty_redis() -> None:
+    """Forget rate limits and queued jobs between tests."""
+    assert get_redis().connection_pool.connection_kwargs["db"] == 15
+    get_redis().flushdb()
+
+
 @pytest.fixture
-def client() -> Iterator[TestClient]:
-    with TestClient(create_app(), raise_server_exceptions=False) as test_client:
+def client(session: Session) -> Iterator[TestClient]:
+    app = create_app()
+    app.dependency_overrides[get_db] = lambda: session
+    # https: the session cookie is only sent over a secure connection.
+    with TestClient(
+        app, base_url="https://testserver", raise_server_exceptions=False
+    ) as test_client:
         yield test_client

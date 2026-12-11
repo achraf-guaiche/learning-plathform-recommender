@@ -7,6 +7,7 @@ dependencies = [
   "argon2-cffi>=25.1,<26",
   "boto3>=1.44,<2",
   "fastapi>=0.167,<0.168",
+  "email-validator>=2.4,<3",
   "psycopg[binary]>=3.3,<4",
   "pydantic-settings>=2.16,<3",
   "redis>=8.2,<9",
@@ -16,7 +17,7 @@ dependencies = [
 ]
 
 [dependency-groups]
-dev = ["httpx", "mypy", "pytest", "pytest-cov", "ruff"]
+dev = ["httpx2", "mypy", "pytest", "pytest-cov", "ruff"]
 
 [tool.uv]
 package = false

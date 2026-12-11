@@ -1,6 +1,6 @@
 # FEAT-002: Database and migrations
 
-**Status:** Review · **Sprint:** 1 · **Points:** 3 · **Branch:** `feature/FEAT-002-database`
+**Status:** Done · **Sprint:** 1 · **Points:** 3 · **Branch:** `feature/FEAT-002-database`
 **Specification section:** Data model and events
 
 ## User story

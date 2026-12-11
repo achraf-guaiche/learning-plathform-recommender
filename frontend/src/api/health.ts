@@ -1,8 +1,6 @@
-// Written by hand for this one endpoint; generated from OpenAPI from FEAT-003 on.
-export type Readiness = {
-  status: 'ready' | 'unavailable'
-  checks: { database: boolean; redis: boolean; storage: boolean }
-}
+import type { components } from './schema'
+
+export type Readiness = components['schemas']['Readiness']
 
 export async function fetchReadiness(): Promise<Readiness> {
   const response = await fetch('/api/v1/health/ready', { signal: AbortSignal.timeout(10_000) })
