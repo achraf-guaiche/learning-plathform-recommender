@@ -34,6 +34,8 @@ for name in "${steps[@]}"; do
     backend)
       run "backend lint" docker compose exec -T api sh -c "ruff check app tests && ruff format --check app tests"
       run "backend types" docker compose exec -T api mypy
+      run "demo script" docker compose run --rm --no-deps -T -v "$PWD/scripts/demo:/demo:ro" api \
+        sh -c "ruff check /demo && ruff format --check /demo && mypy --strict /demo/build.py"
       run "backend tests" docker compose run --rm -T -e ENVIRONMENT=test api pytest -q
       ;;
     frontend)
