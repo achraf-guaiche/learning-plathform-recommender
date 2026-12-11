@@ -8,7 +8,12 @@ import { Page } from '../components/Page'
 type Entry = components['schemas']['AuditEntryOut']
 type AuditPage = components['schemas']['AuditPage']
 
-const ACTIONS: Record<string, string> = { 'user.role_changed': 'Role changed' }
+const ACTIONS: Record<string, string> = {
+  'user.role_changed': 'Role changed',
+  'content.published': 'Content published',
+  'content.hidden': 'Content hidden',
+  'content.deleted': 'Content deleted',
+}
 
 function describe({ details }: Entry) {
   return details.from && details.to ? `${details.from} → ${details.to}` : ''
@@ -51,7 +56,7 @@ export function ActivityPage() {
                 <th scope="col">When</th>
                 <th scope="col">Action</th>
                 <th scope="col">Change</th>
-                <th scope="col">Account</th>
+                <th scope="col">Target</th>
                 <th scope="col">Done by</th>
               </tr>
             </thead>

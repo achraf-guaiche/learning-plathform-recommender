@@ -1,6 +1,6 @@
 # FEAT-008: Catalog API
 
-**Status:** Review · **Sprint:** 2 · **Points:** 5 · **Branch:** `feature/FEAT-008-catalog-api`
+**Status:** Done · **Sprint:** 2 · **Points:** 5 · **Branch:** `feature/FEAT-008-catalog-api`
 **Specification section:** Learner requirement 3; data model (contents, tags, content_tags); `GET /contents`
 
 ## User story

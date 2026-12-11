@@ -16,6 +16,10 @@ description: Project conventions for the FastAPI backend and RQ worker. Use when
 - Paginate every list. Avoid N+1 queries: load relations explicitly (catalog relations are `lazy="raise"`).
 - The sign-up topics are the catalog's `tags`; `users.interests` holds tag ids. Learners only ever see
   published content: go through `services/catalog.py`, where drafts and hidden items look missing (404).
+- Content admin logic is in `services/admin_content.py`: status changes only through publish and hide, which
+  write the audit log. A raw-body upload route is `async`; database work inside it runs in the threadpool.
+- In a migration, name constraints without the table prefix (`"file"`, not `"ck_contents_file"`): the naming
+  convention adds it (BUG-003).
 - Text search uses `catalog_fold()` (lower case, no accents) with a trigram index; escape `%` and `_`.
 
 ## Data

@@ -1,12 +1,20 @@
 """Every admin route is mounted on this router, so none can be left open by mistake."""
 
+import tempfile
+import uuid
+from enum import Enum
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
+from fastapi.concurrency import run_in_threadpool
+from fastapi.exceptions import RequestValidationError
+from sqlalchemy.orm import Session
 
-from app.dependencies import Db, no_store, require_admin, require_developer
+from app.dependencies import CurrentAuth, Db, no_store, require_admin, require_developer
+from app.models import Content, Status
+from app.schemas.admin_content import AdminContent, AdminContentPage, ContentInput
 from app.schemas.audit import AuditEntryOut, AuditPage
-from app.services import audit
+from app.services import admin_content, audit, files
 
 # Developers and admins by default; add require_admin to a route to restrict it further.
 router = APIRouter(
@@ -26,3 +34,132 @@ def audit_log(
     return AuditPage(
         items=[AuditEntryOut.model_validate(entry) for entry in entries], next_before=next_before
     )
+
+
+# Contents: admins only.
+
+Admin = Annotated[CurrentAuth, Depends(require_admin)]
+CONTENT_TAG: list[str | Enum] = ["admin: contents"]
+
+
+def _refused(exc: admin_content.Refused) -> Exception:
+    if exc.field is not None:
+        error = {"type": "value_error", "loc": ("body", exc.field), "msg": exc.message}
+        return RequestValidationError([error])
+    return HTTPException(exc.status, exc.message)
+
+
+def _content(db: Session, content_id: uuid.UUID) -> Content:
+    content = admin_content.get(db, content_id)
+    if content is None:
+        raise HTTPException(404, "This content does not exist")
+    return content
+
+
+@router.get("/contents", tags=CONTENT_TAG)
+def list_contents(
+    _: Admin,
+    db: Db,
+    status: Annotated[list[Status], Query(max_length=3)] = [],  # noqa: B006
+    q: Annotated[str | None, Query(min_length=1, max_length=100)] = None,
+    page: Annotated[int, Query(ge=1, le=10_000)] = 1,
+    page_size: Annotated[int, Query(ge=1, le=50)] = 20,
+) -> AdminContentPage:
+    items, total = admin_content.list_contents(db, status, q, page, page_size)
+    return AdminContentPage(
+        items=[AdminContent.model_validate(item) for item in items],
+        total=total,
+        page=page,
+        page_size=page_size,
+    )
+
+
+@router.post("/contents", status_code=201, tags=CONTENT_TAG)
+def create_content(body: ContentInput, _: Admin, db: Db) -> AdminContent:
+    """A new draft. Send its file with PUT /admin/contents/{id}/file."""
+    try:
+        return AdminContent.model_validate(admin_content.create(db, body))
+    except admin_content.Refused as exc:
+        raise _refused(exc) from None
+
+
+@router.get("/contents/{content_id}", tags=CONTENT_TAG)
+def get_content(content_id: uuid.UUID, _: Admin, db: Db) -> AdminContent:
+    return AdminContent.model_validate(_content(db, content_id))
+
+
+@router.put("/contents/{content_id}", tags=CONTENT_TAG)
+def update_content(content_id: uuid.UUID, body: ContentInput, _: Admin, db: Db) -> AdminContent:
+    try:
+        content = admin_content.update(db, _content(db, content_id), body)
+    except admin_content.Refused as exc:
+        raise _refused(exc) from None
+    return AdminContent.model_validate(content)
+
+
+@router.put(
+    "/contents/{content_id}/file",
+    tags=CONTENT_TAG,
+    openapi_extra={
+        "requestBody": {
+            "required": True,
+            "content": {
+                "application/octet-stream": {"schema": {"type": "string", "format": "binary"}}
+            },
+        }
+    },
+)
+async def upload_file(content_id: uuid.UUID, request: Request, _: Admin, db: Db) -> AdminContent:
+    """The raw file as the request body: an MP4 for a video, a PDF for a document.
+
+    Checked while it arrives: its first bytes must match the content's type, and it stops at
+    the size limit. Replaces the previous file, if any.
+    """
+    content = await run_in_threadpool(_content, db, content_id)
+    limit = files.max_bytes(content.type)
+    declared = request.headers.get("content-length")
+    if declared is not None and declared.isdigit() and int(declared) > limit:
+        raise HTTPException(413, files.too_large(content.type).message)
+    size = 0
+    head = b""
+    with tempfile.SpooledTemporaryFile(max_size=8 * 1024 * 1024) as spool:
+        try:
+            async for chunk in request.stream():
+                if len(head) < 16:
+                    head = (head + chunk)[:16]
+                    if len(head) >= 16:
+                        files.check_head(content.type, head)
+                size += len(chunk)
+                if size > limit:
+                    raise files.too_large(content.type)
+                spool.write(chunk)
+            if size == 0:
+                raise files.FileRefused(422, "The file is empty.")
+            files.check_head(content.type, head)
+        except files.FileRefused as exc:
+            raise HTTPException(exc.status, exc.message) from None
+        content = await run_in_threadpool(admin_content.attach_file, db, content, spool, size)
+    return AdminContent.model_validate(content)
+
+
+@router.post("/contents/{content_id}/publish", tags=CONTENT_TAG)
+def publish_content(content_id: uuid.UUID, current: Admin, db: Db) -> AdminContent:
+    try:
+        content = admin_content.publish(db, _content(db, content_id), current.user.id)
+    except admin_content.Refused as exc:
+        raise _refused(exc) from None
+    return AdminContent.model_validate(content)
+
+
+@router.post("/contents/{content_id}/hide", tags=CONTENT_TAG)
+def hide_content(content_id: uuid.UUID, current: Admin, db: Db) -> AdminContent:
+    try:
+        content = admin_content.hide(db, _content(db, content_id), current.user.id)
+    except admin_content.Refused as exc:
+        raise _refused(exc) from None
+    return AdminContent.model_validate(content)
+
+
+@router.delete("/contents/{content_id}", status_code=204, tags=CONTENT_TAG)
+def delete_content(content_id: uuid.UUID, current: Admin, db: Db) -> None:
+    admin_content.delete(db, _content(db, content_id), current.user.id)

@@ -3,6 +3,7 @@ from datetime import datetime
 from enum import StrEnum
 
 from sqlalchemy import (
+    BigInteger,
     CheckConstraint,
     Column,
     DateTime,
@@ -79,6 +80,7 @@ class Content(Base):
         CheckConstraint("status IN ('draft', 'published', 'hidden')", name="status"),
         CheckConstraint("language ~ '^[a-z]{2}$'", name="language"),
         CheckConstraint("duration_s >= 0", name="duration"),
+        CheckConstraint("(file_key IS NULL) = (file_size_bytes IS NULL)", name="file"),
         CheckConstraint("status <> 'published' OR published_at IS NOT NULL", name="published_at"),
         Index("ix_contents_status_published_at", "status", "published_at"),
     )
@@ -98,6 +100,7 @@ class Content(Base):
     duration_s: Mapped[int | None] = mapped_column(Integer)
     # Where the file is in storage. Never sent to browsers: they get signed links.
     file_key: Mapped[str | None] = mapped_column(String(512))
+    file_size_bytes: Mapped[int | None] = mapped_column(BigInteger)
     status: Mapped[Status] = mapped_column(_text_enum(Status), server_default=Status.DRAFT.value)
     published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
@@ -107,6 +110,10 @@ class Content(Base):
 
     category: Mapped[Category] = relationship(lazy="raise")
     tags: Mapped[list[Tag]] = relationship(secondary=content_tags, order_by=Tag.label, lazy="raise")
+
+    @property
+    def has_file(self) -> bool:
+        return self.file_key is not None
 
     def __repr__(self) -> str:
         return f"<Content {self.id} {self.type} {self.status}>"

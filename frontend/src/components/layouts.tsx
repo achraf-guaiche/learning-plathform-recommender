@@ -9,6 +9,7 @@ const NAVIGATION: { to: string; label: string; roles: Account['role'][] }[] = [
   { to: '/', label: 'Home', roles: ['learner', 'developer', 'admin'] },
   { to: '/topics', label: 'Your topics', roles: ['learner'] },
   { to: '/system', label: 'System status', roles: ['developer', 'admin'] },
+  { to: '/admin/contents', label: 'Contents', roles: ['admin'] },
   { to: '/activity', label: 'Activity log', roles: ['admin'] },
 ]
 
@@ -77,7 +78,7 @@ export function AppLayout() {
           {links.length > 0 && (
             <nav aria-label="Main">
               {links.map((link) => (
-                <NavLink key={link.to} to={link.to} end>
+                <NavLink key={link.to} to={link.to} end={link.to === '/'}>
                   {link.label}
                 </NavLink>
               ))}

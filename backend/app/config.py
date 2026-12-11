@@ -27,6 +27,9 @@ class Settings(BaseSettings):
     s3_access_key: SecretStr
     s3_secret_key: SecretStr
     s3_bucket: str = "contents"
+    # Upload limits, checked while the file arrives.
+    max_video_bytes: int = 500 * 1024 * 1024
+    max_pdf_bytes: int = 50 * 1024 * 1024
 
     # Address of the application in the browser; used in emails and origin checks.
     public_url: str = "http://localhost:5173"
