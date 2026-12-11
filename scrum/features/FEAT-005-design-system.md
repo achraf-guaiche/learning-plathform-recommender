@@ -1,6 +1,6 @@
 # FEAT-005: Design system and login screens
 
-**Status:** Review · **Sprint:** 1 · **Points:** 5 · **Branch:** `feature/FEAT-005-design-system`
+**Status:** Done · **Sprint:** 1 · **Points:** 5 · **Branch:** committed directly on `main`
 **Specification section:** Learner 1 and 2; Interface target
 
 ## User story
