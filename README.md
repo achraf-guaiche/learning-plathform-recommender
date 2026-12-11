@@ -49,9 +49,12 @@ docker compose run --rm --user "$(id -u):$(id -g)" -v ./backend:/work -w /work a
 
 ## Check it
 
+Before pushing, run the same checks as GitHub:
+
 ```bash
-docker compose run --rm -e ENVIRONMENT=test api pytest
-docker compose exec api sh -c "ruff check app tests && ruff format --check app tests && mypy"
-docker compose exec frontend npm run typecheck
-docker compose exec frontend npm test
+scripts/check.sh                 # everything, about 5 minutes
+scripts/check.sh backend         # or some of: backend, frontend, types, e2e, images
 ```
+
+It uses a separate stack, so your data is untouched. On GitHub, every push runs it (`.github/workflows/ci.yml`).
+To fix formatting: `docker compose exec frontend npm run format` and `docker compose exec api ruff format app tests`.

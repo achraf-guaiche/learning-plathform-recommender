@@ -20,7 +20,10 @@ description: Project conventions for Docker, Docker Compose, GitHub Actions, log
 
 ## CI
 
-- Lint, types, tests, then image build. Cache dependencies. Minimum token permissions.
+- `scripts/check.sh` is the only definition of the checks: CI runs it, so it passes locally if and only if it passes on GitHub.
+- It runs `compose.yaml` plus `compose.test.yaml` as project `learning-recommender-check`, with the production frontend.
+- Pin actions to a commit, with the version in a comment. Minimum token permissions.
+- Browser tests run in `e2e/` (Playwright image). Registration allows 10 accounts per hour per address: keep the suite under that.
 
 ## Logs and metrics
 
@@ -30,4 +33,4 @@ description: Project conventions for Docker, Docker Compose, GitHub Actions, log
 
 ## Checks
 
-Run `docker compose config`, then start the stack and confirm that every service is healthy.
+Run `scripts/check.sh` before reporting an item as done.

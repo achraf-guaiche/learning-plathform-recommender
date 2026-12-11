@@ -1,0 +1,33 @@
+# Added to compose.yaml by scripts/check.sh and by CI. Nothing is published on this machine,
+# and the frontend is the production image.
+services:
+  frontend:
+    build:
+      target: prod
+    image: learning-recommender-frontend:prod
+    ports: !reset []
+    volumes: !reset []
+    healthcheck:
+      test: [CMD, wget, -q, -O, /dev/null, "http://127.0.0.1:8080/"]
+
+  api:
+    ports: !reset []
+    environment:
+      PUBLIC_URL: http://localhost:8080
+
+  mailpit:
+    ports: !reset []
+
+  e2e:
+    build: ./e2e
+    image: learning-recommender-e2e
+    # Shares the frontend's network, so the browser opens http://localhost:8080.
+    network_mode: service:frontend
+    environment:
+      SEED_LEARNER_PASSWORD: ${SEED_LEARNER_PASSWORD:?copy .env.example to .env}
+      SEED_ADMIN_PASSWORD: ${SEED_ADMIN_PASSWORD:?copy .env.example to .env}
+      SEED_DEVELOPER_PASSWORD: ${SEED_DEVELOPER_PASSWORD:?copy .env.example to .env}
+    depends_on:
+      frontend: { condition: service_healthy }
+      mailpit: { condition: service_healthy }
+    profiles: [e2e]

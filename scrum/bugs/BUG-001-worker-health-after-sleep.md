@@ -1,6 +1,6 @@
 # BUG-001: Worker stays unhealthy after the computer sleeps
 
-**Status:** Review · **Severity:** Minor · **Found in:** FEAT-001 · **Branch:** `fix/BUG-001-worker-health`
+**Status:** Done · **Severity:** Minor · **Found in:** FEAT-001 · **Branch:** `fix/BUG-001-worker-health`
 
 ## Steps to reproduce
 

@@ -10,6 +10,7 @@ from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
 from app import jobs
+from app.config import get_settings
 from app.dependencies import cookie_name
 from app.models import PasswordResetToken, Role, User, UserSession
 from app.queueing import get_queue, get_redis
@@ -221,7 +222,7 @@ def test_other_websites_are_refused(client: TestClient, headers: dict[str, str])
 def test_our_website_is_accepted(client: TestClient) -> None:
     register(client)
     body = {"email": EMAIL, "password": PASSWORD}
-    headers = {"origin": "http://localhost:5173", "sec-fetch-site": "same-origin"}
+    headers = {"origin": get_settings().public_url, "sec-fetch-site": "same-origin"}
     assert client.post("/api/v1/auth/login", json=body, headers=headers).status_code == 200
 
 
@@ -302,7 +303,7 @@ def reset_token(session: Session, sent: list[tuple[str, str, str]]) -> str:
     auth.send_reset_link(session, EMAIL)
     to, _, body = sent[-1]
     assert to == EMAIL
-    match = re.search(r"http://localhost:5173/reset-password#token=(\S+)", body)
+    match = re.search(rf"{re.escape(get_settings().public_url)}/reset-password#token=(\S+)", body)
     assert match
     return match[1]
 

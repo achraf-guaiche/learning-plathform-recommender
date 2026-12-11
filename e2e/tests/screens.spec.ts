@@ -1,0 +1,67 @@
+import AxeBuilder from '@axe-core/playwright'
+import { expect, test, type Browser } from '@playwright/test'
+import { expectTitle, logIn, PASSWORDS, register, uniqueEmail } from './helpers'
+
+type Who = 'guest' | 'learner' | 'admin'
+
+const SCREENS: [Who, string, string][] = [
+  ['guest', '/login', 'Log in'],
+  ['guest', '/register', 'Create an account'],
+  ['guest', '/forgot-password', 'Reset your password'],
+  ['guest', '/reset-password#token=x', 'Choose a new password'],
+  ['learner', '/', 'Welcome'],
+  ['learner', '/topics', 'Your topics'],
+  ['learner', '/system', 'No access'],
+  ['learner', '/nowhere', 'Page not found'],
+  ['admin', '/system', 'System status'],
+  ['admin', '/activity', 'Activity log'],
+]
+
+const sessions: Partial<Record<Who, string>> = {}
+
+async function saveSession(browser: Browser, who: Who, start: (page: import('@playwright/test').Page) => Promise<void>) {
+  const page = await browser.newPage()
+  await start(page)
+  sessions[who] = `/tmp/session-${who}.json`
+  await page.context().storageState({ path: sessions[who] })
+  await page.close()
+}
+
+test.beforeAll(async ({ browser }) => {
+  await saveSession(browser, 'learner', async (page) => {
+    await register(page, uniqueEmail('screens'), 'a long password')
+    await page.getByLabel('History').check()
+    await page.getByRole('button', { name: 'Save topics' }).click()
+    await expectTitle(page, 'Welcome')
+  })
+  await saveSession(browser, 'admin', async (page) => {
+    await logIn(page, 'admin@example.com', PASSWORDS.admin)
+    await expectTitle(page, 'Welcome')
+  })
+})
+
+for (const colorScheme of ['light', 'dark'] as const) {
+  for (const width of [375, 768, 1280]) {
+    test(`${colorScheme} at ${width}px: no overflow, no accessibility problem`, async ({ browser }) => {
+      const problems: string[] = []
+      for (const [who, path, title] of SCREENS) {
+        const context = await browser.newContext({
+          viewport: { width, height: 800 },
+          colorScheme,
+          storageState: sessions[who],
+        })
+        const page = await context.newPage()
+        await page.goto(path)
+        await expectTitle(page, title)
+        await page.waitForLoadState('networkidle')
+
+        const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)
+        if (overflow > 0) problems.push(`${path}: ${overflow}px wider than the screen`)
+        const { violations } = await new AxeBuilder({ page }).analyze()
+        for (const v of violations) problems.push(`${who} ${path}: ${v.id} (${v.nodes.length})`)
+        await context.close()
+      }
+      expect(problems).toEqual([])
+    })
+  }
+}
