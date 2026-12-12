@@ -1,6 +1,6 @@
 # FEAT-017: Watched time, completion and PDF page views
 
-**Status:** Review · **Sprint:** 3 · **Points:** 5 · **Branch:** `feature/FEAT-017-watched-time`
+**Status:** Done · **Sprint:** 3 · **Points:** 5 · **Branch:** `feature/FEAT-017-watched-time`
 **Specification section:** "Events to collect" (heartbeat, complete, PDF view); table `progress`
 (`watched_intervals`, `completion`)
 

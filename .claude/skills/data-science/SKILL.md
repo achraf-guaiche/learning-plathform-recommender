@@ -36,7 +36,9 @@ description: Project conventions for recommendation algorithms, training, evalua
 - Relevant means completed, favorited or rated 4 or more.
 - Always compare with Popularity and Random, with bootstrap intervals over learners.
 - Report coverage, fill rate and fallback rate beside NDCG. Never hide a poor result.
-- Label simulated data wherever its results appear.
+- Label simulated data wherever its results appear: `users.is_simulated`. It shows that an algorithm works, never how
+  good it is for real people, because `services/simulator.py` decides what learners like.
+- Simulated events can be older than `contents.published_at`, which is real: do not filter them by that date.
 - Exclude preview and lab-mode traffic from metrics.
 
 ## Cost

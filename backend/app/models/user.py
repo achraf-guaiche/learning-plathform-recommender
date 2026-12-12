@@ -20,6 +20,10 @@ class User(Base):
     __table_args__ = (
         CheckConstraint("role IN ('learner', 'admin', 'developer')", name="role"),
         CheckConstraint("consent_at IS NULL OR consent_answered_at IS NOT NULL", name="consent"),
+        # Nobody can log in to a simulated account: "!" is not the hash of any password.
+        CheckConstraint(
+            "NOT is_simulated OR (role = 'learner' AND password_hash = '!')", name="simulated"
+        ),
         # Ada@example.com and ada@example.com are the same account.
         Index("uq_users_email_lower", text("lower(email)"), unique=True),
     )
@@ -46,6 +50,8 @@ class User(Base):
     consent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     # When they last answered, yes or no. Null: never asked.
     consent_answered_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Made by services/simulator.py. Results that include these learners must say so.
+    is_simulated: Mapped[bool] = mapped_column(server_default=text("false"))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
