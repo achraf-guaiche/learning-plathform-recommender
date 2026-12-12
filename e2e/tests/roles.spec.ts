@@ -2,8 +2,8 @@ import { expect, test } from '@playwright/test'
 import { expectTitle, logIn, PASSWORDS, register, uniqueEmail } from './helpers'
 
 const STAFF = [
-  { role: 'admin', nav: ['Home', 'System status', 'Contents', 'Activity log'], activity: 'Activity log' },
-  { role: 'developer', nav: ['Home', 'System status'], activity: 'No access' },
+  { role: 'admin', nav: ['Home', 'Catalog', 'System status', 'Contents', 'Activity log'], activity: 'Activity log' },
+  { role: 'developer', nav: ['Home', 'Catalog', 'System status'], activity: 'No access' },
 ] as const
 
 for (const { role, nav, activity } of STAFF) {

@@ -13,6 +13,10 @@ export const LANGUAGES = [
   { value: 'de', label: 'German' },
 ]
 
+export function languageLabel(code: string): string {
+  return LANGUAGES.find((language) => language.value === code)?.label ?? code.toUpperCase()
+}
+
 export function formatBytes(bytes: number): string {
   if (bytes < 1024) return `${bytes} bytes`
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(0)} KB`

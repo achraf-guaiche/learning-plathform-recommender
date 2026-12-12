@@ -6,7 +6,7 @@ import type { components } from '../../api/schema'
 import { Button } from '../../components/Button'
 import { Message } from '../../components/Message'
 import { Page } from '../../components/Page'
-import { formatBytes, formatDate, STATUS_LABELS, TYPE_LABELS } from './format'
+import { formatBytes, formatDate, STATUS_LABELS, TYPE_LABELS } from '../../content/format'
 
 type ContentPage = components['schemas']['AdminContentPage']
 type Status = components['schemas']['Status']

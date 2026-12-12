@@ -1,0 +1,122 @@
+import { useQuery } from '@tanstack/react-query'
+import { Link, useLocation, useParams } from 'react-router'
+import { ApiError, request } from '../api/client'
+import type { components } from '../api/schema'
+import { Button } from '../components/Button'
+import { Message } from '../components/Message'
+import { Page } from '../components/Page'
+import { TypeLabel } from '../content/ContentCard'
+import { formatDate, LEVEL_LABELS, languageLabel } from '../content/format'
+
+type ContentDetail = components['schemas']['ContentDetail']
+
+export function ContentPage() {
+  const { id } = useParams()
+  const location = useLocation()
+  // Back to the same search, when the learner came from the catalog.
+  const from = (location.state as { from?: string } | null)?.from ?? ''
+  const back = (
+    <Link to={`/catalog${from}`} className="back-link">
+      ← Catalog
+    </Link>
+  )
+  const content = useQuery({
+    queryKey: ['content', id],
+    queryFn: () => request<ContentDetail>('GET', `/contents/${id}`),
+    retry: false,
+  })
+
+  if (content.isError) {
+    const missing = content.error instanceof ApiError && [404, 422].includes(content.error.status)
+    return (
+      <Page title={missing ? 'Content not found' : 'Content'}>
+        {back}
+        {missing ? (
+          <p>This content does not exist or is no longer available.</p>
+        ) : (
+          <Message kind="error">
+            <p>The content could not be loaded.</p>
+            <Button variant="secondary" onClick={() => void content.refetch()}>
+              Try again
+            </Button>
+          </Message>
+        )}
+      </Page>
+    )
+  }
+  if (!content.data) {
+    return (
+      <Page title="Content">
+        {back}
+        <p role="status" className="skeleton">
+          Loading…
+        </p>
+      </Page>
+    )
+  }
+
+  const item = content.data
+  return (
+    <Page title={item.title}>
+      {back}
+      <div className="content-meta">
+        <TypeLabel content={item} />
+        <dl>
+          <div>
+            <dt>Level</dt>
+            <dd>{LEVEL_LABELS[item.level]}</dd>
+          </div>
+          <div>
+            <dt>Language</dt>
+            <dd lang={item.language}>{languageLabel(item.language)}</dd>
+          </div>
+          <div>
+            <dt>Category</dt>
+            <dd>{item.category.label}</dd>
+          </div>
+          <div>
+            <dt>Published</dt>
+            <dd>
+              <time dateTime={item.published_at}>{formatDate(item.published_at)}</time>
+            </dd>
+          </div>
+        </dl>
+      </div>
+
+      <section className="viewer" aria-label={item.type === 'video' ? 'Video' : 'Document'}>
+        <p>
+          {item.type === 'video'
+            ? 'The video player comes in the next version.'
+            : 'The document viewer comes in the next version.'}
+        </p>
+      </section>
+
+      {item.description && (
+        <section lang={item.language}>
+          <h2>About</h2>
+          <p>{item.description}</p>
+        </section>
+      )}
+      {item.tags.length > 0 && (
+        <section>
+          <h2>Topics</h2>
+          <ul className="tags">
+            {item.tags.map((tag) => (
+              <li key={tag.id}>
+                <Link to={`/catalog?tag=${tag.id}`}>{tag.label}</Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      {item.transcript && (
+        <details className="transcript" lang={item.language}>
+          <summary>Transcript</summary>
+          {item.transcript.split(/\n{2,}/).map((paragraph) => (
+            <p key={paragraph}>{paragraph}</p>
+          ))}
+        </details>
+      )}
+    </Page>
+  )
+}

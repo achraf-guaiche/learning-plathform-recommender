@@ -32,7 +32,7 @@ test('a new learner registers and chooses topics, with the keyboard only', async
   await page.reload()
   await expectTitle(page, 'Welcome')
   await expect(page).toHaveTitle(/^Welcome/)
-  await expect(page.getByRole('navigation').getByRole('link')).toHaveText(['Home', 'Your topics'])
+  await expect(page.getByRole('navigation').getByRole('link')).toHaveText(['Home', 'Catalog', 'Your topics'])
 })
 
 test('a learner can skip the topics', async ({ page }) => {

@@ -18,7 +18,7 @@ import {
   parseDuration,
   STATUS_LABELS,
   TYPE_LABELS,
-} from './format'
+} from '../../content/format'
 
 type AdminContent = components['schemas']['AdminContent']
 type ContentInput = components['schemas']['ContentInput']

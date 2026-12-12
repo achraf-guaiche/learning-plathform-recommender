@@ -4,6 +4,8 @@ import { AppLayout, GuestLayout } from './components/layouts'
 import { ActivityPage } from './pages/ActivityPage'
 import { ContentEditPage } from './pages/admin/ContentEditPage'
 import { ContentsPage } from './pages/admin/ContentsPage'
+import { CatalogPage } from './pages/CatalogPage'
+import { ContentPage } from './pages/ContentPage'
 import { ForgotPasswordPage } from './pages/ForgotPasswordPage'
 import { HomePage } from './pages/HomePage'
 import { LoginPage } from './pages/LoginPage'
@@ -27,6 +29,8 @@ export function App() {
       <Route element={<RequireAccount />}>
         <Route element={<AppLayout />}>
           <Route index element={<HomePage />} />
+          <Route path="catalog" element={<CatalogPage />} />
+          <Route path="contents/:id" element={<ContentPage />} />
           <Route
             path="topics"
             element={
