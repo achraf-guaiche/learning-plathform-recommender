@@ -1,32 +1,45 @@
 import uuid
+from collections.abc import Sequence
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 
 from app.dependencies import Auth, Db, no_store
-from app.models import Content, ContentType, Level, Progress
+from app.models import Content, ContentType, Level
 from app.schemas.catalog import (
     ContentDetail,
     ContentPage,
     ContentSummary,
+    FeedbackInput,
+    FeedbackOut,
     Label,
     ProgressInput,
     ProgressOut,
 )
-from app.services import catalog, progress
+from app.services import catalog, feedback, progress
 
-# Not stored by browsers: answers contain the learner's own progress.
+# Not stored by browsers: answers contain the learner's own progress and feedback.
 router = APIRouter(tags=["catalog"], dependencies=[Depends(no_store)])
 
 Many = Query(max_length=20)
 
 
-def _with_progress[T: ContentSummary](
-    schema: type[T], content: Content, stopped: Progress | None
-) -> T:
-    out = schema.model_validate(content)
-    out.progress = ProgressOut.model_validate(stopped) if stopped else None
-    return out
+def _for_learner[T: ContentSummary](
+    db: Db, schema: type[T], user_id: uuid.UUID, contents: Sequence[Content]
+) -> list[T]:
+    """Contents with this learner's own progress and feedback."""
+    ids = [content.id for content in contents]
+    stopped = progress.of_user(db, user_id, ids)
+    opinions = feedback.of_user(db, user_id, ids)
+    result = []
+    for content in contents:
+        out = schema.model_validate(content)
+        if content.id in stopped:
+            out.progress = ProgressOut.model_validate(stopped[content.id])
+        if content.id in opinions:
+            out.feedback = FeedbackOut.model_validate(opinions[content.id])
+        result.append(out)
+    return result
 
 
 @router.get("/contents")
@@ -45,9 +58,8 @@ def search_contents(
     """Published videos and PDFs. Several values of one filter match any of them."""
     search = catalog.Search(q.strip() or None if q else None, tag, category, level, language, type)
     items, total = catalog.search_contents(db, search, page, page_size)
-    stopped = progress.of_user(db, current.user.id, [item.id for item in items])
     return ContentPage(
-        items=[_with_progress(ContentSummary, item, stopped.get(item.id)) for item in items],
+        items=_for_learner(db, ContentSummary, current.user.id, items),
         total=total,
         page=page,
         page_size=page_size,
@@ -59,8 +71,7 @@ def get_content(content_id: uuid.UUID, current: Auth, db: Db) -> ContentDetail:
     content = catalog.get_published(db, content_id)
     if content is None:
         raise HTTPException(404, "This content does not exist")
-    stopped = progress.of_user(db, current.user.id, [content.id])
-    return _with_progress(ContentDetail, content, stopped.get(content.id))
+    return _for_learner(db, ContentDetail, current.user.id, [content])[0]
 
 
 @router.put("/contents/{content_id}/progress")
@@ -73,6 +84,15 @@ def save_progress(content_id: uuid.UUID, body: ProgressInput, current: Auth, db:
         raise HTTPException(409, "Only videos have a position to resume from")
     saved = progress.save(db, current.user.id, content.id, body.position_s, body.duration_s)
     return ProgressOut.model_validate(saved)
+
+
+@router.put("/contents/{content_id}/feedback")
+def save_feedback(content_id: uuid.UUID, body: FeedbackInput, current: Auth, db: Db) -> FeedbackOut:
+    """Favorite, like or dislike, rating, not interested. Fields left out do not change."""
+    if catalog.get_published(db, content_id) is None:
+        raise HTTPException(404, "This content does not exist")
+    changes = body.model_dump(exclude_unset=True)
+    return FeedbackOut.model_validate(feedback.save(db, current.user.id, content_id, changes))
 
 
 @router.get("/categories")

@@ -6,6 +6,7 @@ import { Button } from '../components/Button'
 import { Message } from '../components/Message'
 import { Page } from '../components/Page'
 import { ProgressLabel, TypeLabel } from '../content/ContentCard'
+import { Feedback } from '../content/Feedback'
 import { formatDate, LEVEL_LABELS, languageLabel } from '../content/format'
 import { PdfViewer } from '../content/PdfViewer'
 import { VideoPlayer } from '../content/VideoPlayer'
@@ -91,6 +92,7 @@ export function ContentPage() {
       ) : (
         <PdfViewer key={item.id} content={item} />
       )}
+      <Feedback key={`feedback-${item.id}`} content={item} />
 
       {item.description && (
         <section lang={item.language}>

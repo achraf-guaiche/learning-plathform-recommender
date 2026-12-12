@@ -21,7 +21,13 @@ const TOPICS = [
 ]
 
 type Call = { method: string; path: string; body: unknown; csrf: string | null }
-type Answer = { status?: number; body?: unknown; headers?: Record<string, string> }
+type Answer = {
+  status?: number
+  body?: unknown
+  headers?: Record<string, string>
+  /** Answers only once this is resolved. */
+  wait?: Promise<void>
+}
 
 let calls: Call[]
 let answers: Record<string, Answer>
@@ -30,7 +36,7 @@ beforeEach(() => {
   calls = []
   answers = { 'GET /auth/me': { status: 401 }, 'GET /topics': { body: TOPICS } }
   window.scrollTo = vi.fn()
-  vi.stubGlobal('fetch', (url: string, init: RequestInit) => {
+  vi.stubGlobal('fetch', async (url: string, init: RequestInit) => {
     const call = {
       method: init.method ?? 'GET',
       path: url.replace('/api/v1', ''),
@@ -39,11 +45,10 @@ beforeEach(() => {
     }
     calls.push(call)
     const answer = answers[`${call.method} ${call.path}`]
-    if (!answer) return Promise.reject(new TypeError('offline'))
-    const { status = 200, body = {}, headers } = answer
-    return Promise.resolve(
-      new Response(status === 204 ? null : JSON.stringify(body), { status, headers }),
-    )
+    if (!answer) throw new TypeError('offline')
+    const { status = 200, body = {}, headers, wait } = answer
+    await wait
+    return new Response(status === 204 ? null : JSON.stringify(body), { status, headers })
   })
 })
 
@@ -67,7 +72,7 @@ function open(path: string, account?: Account) {
   return userEvent.setup()
 }
 
-const heading = (name: string) => screen.findByRole('heading', { level: 1, name })
+const heading = (name: string, level = 1) => screen.findByRole('heading', { level, name })
 const field = (name: string) => screen.getByLabelText<HTMLInputElement>(name)
 const sent = (method: string, path: string) =>
   calls.filter((call) => call.method === method && call.path === path)
@@ -732,4 +737,88 @@ test('an expired link is replaced on the same page, once', async () => {
   await user.click(screen.getByRole('button', { name: 'Next' }))
   expect(await screen.findByText('Page 4 of 12')).toBeTruthy()
   expect(screen.queryByText('Page 3 could not be shown.')).toBeNull()
+})
+
+// Feedback
+
+const NO_OPINION = { favorite: false, like: null, rating: null, not_interested: false }
+
+async function openFeedback(feedback: object | null = null) {
+  answers[`GET ${VIDEO}`] = { body: { ...ITEM, transcript: null, progress: null, feedback } }
+  answers[`GET ${VIDEO}/stream`] = { status: 503 }
+  const user = open(VIDEO, LEARNER)
+  await heading('Your feedback', 2)
+  const answer = (changes: object) => {
+    answers[`PUT ${VIDEO}/feedback`] = { body: { ...NO_OPINION, ...changes } }
+  }
+  return { user, answer }
+}
+const pressed = () =>
+  screen
+    .getAllByRole('button', { pressed: true })
+    .map((button) => button.textContent)
+    .join()
+const sentFeedback = () => sent('PUT', `${VIDEO}/feedback`).map((call) => call.body)
+
+test('a learner rates an item and removes the rating', async () => {
+  const { user, answer } = await openFeedback()
+  expect(screen.getByText('Not rated')).toBeTruthy()
+  answer({ rating: 4 })
+  await user.click(screen.getByRole('radio', { name: '4 out of 5' }))
+  const remove = await screen.findByRole('button', { name: 'Remove rating' })
+  expect(screen.getByRole<HTMLInputElement>('radio', { name: '4 out of 5' }).checked).toBe(true)
+
+  answer({})
+  await user.click(remove)
+  expect(await screen.findByText('Not rated')).toBeTruthy()
+  expect(document.activeElement).toBe(screen.getByRole('radio', { name: '1 out of 5' }))
+  expect(sentFeedback()).toEqual([{ rating: 4 }, { rating: null }])
+})
+
+test('like and dislike replace each other, and a second click removes the choice', async () => {
+  const { user, answer } = await openFeedback({ ...NO_OPINION, like: true, favorite: true })
+  expect(pressed()).toBe('Favorite,Like')
+  answer({ favorite: true, like: false })
+  await user.click(screen.getByRole('button', { name: 'Dislike' }))
+  await waitFor(() => expect(pressed()).toBe('Favorite,Dislike'))
+  answer({ favorite: true })
+  await user.click(screen.getByRole('button', { name: 'Dislike' }))
+  await waitFor(() => expect(pressed()).toBe('Favorite'))
+  answer({ favorite: true, not_interested: true })
+  await user.click(screen.getByRole('button', { name: 'Not interested' }))
+  await waitFor(() => expect(pressed()).toBe('Favorite,Not interested'))
+  expect(sentFeedback()).toEqual([{ like: false }, { like: null }, { not_interested: true }])
+})
+
+test('a choice shows at once, and is undone with a message when it cannot be saved', async () => {
+  const { user, answer } = await openFeedback({ ...NO_OPINION, rating: 2 })
+  let resolve = () => {}
+  const promise = new Promise<void>((done) => {
+    resolve = done
+  })
+  answers[`PUT ${VIDEO}/feedback`] = { status: 503, wait: promise }
+  await user.click(screen.getByRole('button', { name: 'Favorite' }))
+  await waitFor(() => expect(pressed()).toBe('Favorite'))
+  // Waits for the first one, and shows at once too.
+  await user.click(screen.getByRole('radio', { name: '5 out of 5' }))
+  expect(await screen.findByText('5 out of 5', { selector: ':not(.visually-hidden)' })).toBeTruthy()
+  expect(sentFeedback()).toEqual([{ favorite: true }])
+
+  answer({ rating: 5 })
+  resolve()
+  expect(await screen.findByText('Your choice could not be saved. Try again.')).toBeTruthy()
+  await waitFor(() => expect(sentFeedback()).toEqual([{ favorite: true }, { rating: 5 }]))
+  expect(screen.queryAllByRole('button', { pressed: true })).toEqual([])
+  expect(screen.getByRole<HTMLInputElement>('radio', { name: '5 out of 5' }).checked).toBe(true)
+})
+
+test('cards mark favorites in words', async () => {
+  catalogAnswers()
+  answers['GET /contents?page=1&page_size=12'] = page([
+    { ...ITEM, feedback: { ...NO_OPINION, favorite: true } },
+    { ...ITEM, id: 'b', feedback: { ...NO_OPINION, rating: 5 } },
+    { ...ITEM, id: 'c', feedback: null },
+  ])
+  open('/catalog', LEARNER)
+  expect(await screen.findAllByText('Favorite')).toHaveLength(1)
 })

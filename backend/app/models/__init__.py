@@ -4,6 +4,7 @@ from app.models.audit import AuditEntry
 from app.models.auth import PasswordResetToken, UserSession
 from app.models.base import Base
 from app.models.catalog import Category, Content, ContentType, Level, Status, Tag, content_tags
+from app.models.feedback import Feedback
 from app.models.progress import Progress
 from app.models.user import Role, User
 
@@ -13,6 +14,7 @@ __all__ = [
     "Category",
     "Content",
     "ContentType",
+    "Feedback",
     "Level",
     "PasswordResetToken",
     "Progress",

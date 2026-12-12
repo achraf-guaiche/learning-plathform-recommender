@@ -1,6 +1,7 @@
 import { Link } from 'react-router'
 import type { components } from '../api/schema'
 import { formatDuration, LEVEL_LABELS, languageLabel, TYPE_LABELS } from './format'
+import { Icon } from './Icon'
 import { resumePosition } from './progress'
 
 type ContentSummary = components['schemas']['ContentSummary']
@@ -51,6 +52,12 @@ export function ContentCard({ content, from }: { content: ContentSummary; from?:
       <p className="content-card__meta">
         {LEVEL_LABELS[content.level]} · {languageLabel(content.language)} · {content.category.label}
       </p>
+      {content.feedback?.favorite && (
+        <p className="favorite">
+          <Icon name="heart" />
+          Favorite
+        </p>
+      )}
       <ProgressLabel content={content} />
       {content.tags.length > 0 && (
         <ul className="tags tags--small" aria-label="Topics">

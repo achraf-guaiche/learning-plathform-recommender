@@ -43,6 +43,34 @@ class ProgressInput(BaseModel):
         return self
 
 
+class FeedbackOut(BaseModel):
+    """What the person asking thinks of it."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    favorite: bool
+    like: Annotated[bool | None, Field(description="true: like, false: dislike, null: neither")]
+    rating: int | None
+    not_interested: bool
+
+
+class FeedbackInput(BaseModel):
+    """Only the fields sent are changed. Null removes a rating, a like or a dislike."""
+
+    model_config = ConfigDict(extra="forbid", strict=True)
+
+    favorite: bool = False
+    like: bool | None = None
+    rating: Annotated[int | None, Field(ge=1, le=5)] = None
+    not_interested: bool = False
+
+    @model_validator(mode="after")
+    def something_to_change(self) -> Self:
+        if not self.model_fields_set:
+            raise ValueError("nothing to change")
+        return self
+
+
 class FileLink(BaseModel):
     url: str
     expires_at: datetime
@@ -62,6 +90,7 @@ class ContentSummary(BaseModel):
     duration_s: int | None
     published_at: datetime
     progress: ProgressOut | None = None
+    feedback: FeedbackOut | None = None
 
 
 class ContentDetail(ContentSummary):

@@ -297,6 +297,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/contents/{content_id}/feedback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Save Feedback
+         * @description Favorite, like or dislike, rating, not interested. Fields left out do not change.
+         */
+        put: operations["save_feedback_api_v1_contents__content_id__feedback_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/categories": {
         parameters: {
             query?: never;
@@ -550,6 +570,7 @@ export interface components {
              */
             published_at: string;
             progress?: components["schemas"]["ProgressOut"] | null;
+            feedback?: components["schemas"]["FeedbackOut"] | null;
             /** Transcript */
             transcript: string | null;
         };
@@ -618,12 +639,50 @@ export interface components {
              */
             published_at: string;
             progress?: components["schemas"]["ProgressOut"] | null;
+            feedback?: components["schemas"]["FeedbackOut"] | null;
         };
         /**
          * ContentType
          * @enum {string}
          */
         ContentType: "video" | "pdf";
+        /**
+         * FeedbackInput
+         * @description Only the fields sent are changed. Null removes a rating, a like or a dislike.
+         */
+        FeedbackInput: {
+            /**
+             * Favorite
+             * @default false
+             */
+            favorite: boolean;
+            /** Like */
+            like?: boolean | null;
+            /** Rating */
+            rating?: number | null;
+            /**
+             * Not Interested
+             * @default false
+             */
+            not_interested: boolean;
+        };
+        /**
+         * FeedbackOut
+         * @description What the person asking thinks of it.
+         */
+        FeedbackOut: {
+            /** Favorite */
+            favorite: boolean;
+            /**
+             * Like
+             * @description true: like, false: dislike, null: neither
+             */
+            like: boolean | null;
+            /** Rating */
+            rating: number | null;
+            /** Not Interested */
+            not_interested: boolean;
+        };
         /** FileLink */
         FileLink: {
             /** Url */
@@ -1367,6 +1426,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ProgressOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_feedback_api_v1_contents__content_id__feedback_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                content_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FeedbackInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeedbackOut"];
                 };
             };
             /** @description Validation Error */
