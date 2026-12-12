@@ -7,6 +7,7 @@ import { Message } from '../components/Message'
 import { Page } from '../components/Page'
 import { ProgressLabel, TypeLabel } from '../content/ContentCard'
 import { formatDate, LEVEL_LABELS, languageLabel } from '../content/format'
+import { PdfViewer } from '../content/PdfViewer'
 import { VideoPlayer } from '../content/VideoPlayer'
 
 type ContentDetail = components['schemas']['ContentDetail']
@@ -88,9 +89,7 @@ export function ContentPage() {
       {item.type === 'video' ? (
         <VideoPlayer key={item.id} content={item} />
       ) : (
-        <section className="viewer" aria-label="Document">
-          <p>The document viewer comes in the next version.</p>
-        </section>
+        <PdfViewer key={item.id} content={item} />
       )}
 
       {item.description && (

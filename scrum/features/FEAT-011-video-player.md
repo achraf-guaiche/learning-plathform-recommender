@@ -1,6 +1,6 @@
 # FEAT-011: Video player with resume and signed links
 
-**Status:** Review · **Sprint:** 2 · **Points:** 8 · **Branch:** `feature/FEAT-011-video-player`
+**Status:** Done · **Sprint:** 2 · **Points:** 8 · **Branch:** `feature/FEAT-011-video-player`
 **Specification section:** Learner requirement 4 (resume from the last position); table `progress`;
 `GET /contents/{id}/stream`
 
