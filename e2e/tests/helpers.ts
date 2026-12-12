@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { type Browser, expect, type Page } from '@playwright/test'
 
 export const PASSWORDS = {
@@ -49,12 +50,9 @@ export async function linkSentTo(email: string): Promise<string> {
   return link.replace(/^http:\/\/[^/]+/, '')
 }
 
-// Real file headers: an MP4 starts with an "ftyp" box, a PDF with "%PDF-".
+// A real 20-second clip, so that it plays. A PDF only needs to start with "%PDF-".
 export const FILES = {
-  video: Buffer.concat([
-    Buffer.from('000000186674797069736f6d0000020069736f6d69736f32000000086d646174', 'hex'),
-    Buffer.alloc(4096, 7),
-  ]),
+  video: readFileSync('fixtures/clip.mp4'),
   pdf: Buffer.from('%PDF-1.7\n1 0 obj\n<< /Type /Catalog >>\nendobj\ntrailer\n<<>>\n%%EOF\n'),
 }
 

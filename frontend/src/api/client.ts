@@ -41,7 +41,13 @@ export async function toError(response: Response): Promise<ApiError> {
   return new ApiError(response.status, message, fields)
 }
 
-export async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
+export async function request<T>(
+  method: string,
+  path: string,
+  body?: unknown,
+  /** `keepalive` lets the request finish after the page is closed. */
+  { keepalive = false } = {},
+): Promise<T> {
   let response: Response
   try {
     response = await fetch(`/api/v1${path}`, {
@@ -51,6 +57,7 @@ export async function request<T>(method: string, path: string, body?: unknown): 
         ...(method !== 'GET' && csrfToken && { 'X-CSRF-Token': csrfToken }),
       },
       body: body === undefined ? undefined : JSON.stringify(body),
+      keepalive,
       signal: AbortSignal.timeout(20_000),
     })
   } catch {

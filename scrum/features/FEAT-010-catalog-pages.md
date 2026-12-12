@@ -1,6 +1,6 @@
 # FEAT-010: Catalog and item pages
 
-**Status:** Review · **Sprint:** 2 · **Points:** 5 · **Branch:** `feature/FEAT-010-catalog-pages`
+**Status:** Done · **Sprint:** 2 · **Points:** 5 · **Branch:** `feature/FEAT-010-catalog-pages`
 **Specification section:** Learner requirement 3 (search the catalog); `GET /contents`, `GET /contents/{id}`
 
 ## User story

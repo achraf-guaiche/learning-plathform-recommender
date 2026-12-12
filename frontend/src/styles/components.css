@@ -789,6 +789,39 @@ tbody tr {
   text-align: center;
 }
 
+.main .player {
+  gap: var(--space-4);
+  max-width: 56rem;
+}
+
+.player__video {
+  justify-self: stretch;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  background: #000;
+  border-radius: var(--radius);
+}
+
+.player__resume {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3) var(--space-6);
+  align-items: center;
+  justify-self: stretch;
+  padding: var(--space-3) var(--space-4);
+  background: var(--color-accent-tint);
+  border-radius: var(--radius);
+}
+
+.progress {
+  font-size: var(--text-small);
+  font-weight: 650;
+}
+
+.progress--finished {
+  color: var(--color-ok);
+}
+
 .tags a {
   color: inherit;
 }

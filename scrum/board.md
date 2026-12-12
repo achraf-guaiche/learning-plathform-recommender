@@ -2,9 +2,10 @@
 
 | To do | In progress | Review | Done |
 | --- | --- | --- | --- |
-| FEAT-011 Video player | | FEAT-006 CI (from sprint 1, waiting for GitHub) | SETUP-002 Git hook on `main` |
-| FEAT-012 PDF viewer | | FEAT-010 Catalog and item pages | FEAT-008 Catalog API |
-| FEAT-013 Feedback | | | FEAT-009 Admin content and uploads |
+| FEAT-012 PDF viewer | | FEAT-006 CI (from sprint 1, waiting for GitHub) | SETUP-002 Git hook on `main` |
+| FEAT-013 Feedback | | FEAT-011 Video player | FEAT-008 Catalog API |
+| | | | FEAT-009 Admin content and uploads |
+| | | | FEAT-010 Catalog and item pages |
 | | | | FEAT-057 Demo catalog |
 | | | | BUG-003 Doubled constraint names |
 
