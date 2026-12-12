@@ -8,13 +8,23 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.concurrency import run_in_threadpool
 from fastapi.exceptions import RequestValidationError
+from pydantic import ValidationError
 from sqlalchemy.orm import Session
 
-from app.dependencies import CurrentAuth, Db, no_store, require_admin, require_developer
+from app.dependencies import (
+    CurrentAuth,
+    Db,
+    DeveloperAuth,
+    no_store,
+    require_admin,
+    require_developer,
+)
 from app.models import Content, Status
+from app.recommenders import registry
 from app.schemas.admin_content import AdminContent, AdminContentPage, ContentInput
+from app.schemas.algorithms import AlgorithmOut, ConfigInput, ConfigOut
 from app.schemas.audit import AuditEntryOut, AuditPage
-from app.services import admin_content, audit, files
+from app.services import admin_content, audit, configs, files
 
 # Developers and admins by default; add require_admin to a route to restrict it further.
 router = APIRouter(
@@ -34,6 +44,44 @@ def audit_log(
     return AuditPage(
         items=[AuditEntryOut.model_validate(entry) for entry in entries], next_before=next_before
     )
+
+
+# Algorithms: developers and admins.
+
+ALGORITHM_TAG: list[str | Enum] = ["admin: algorithms"]
+
+
+@router.get("/algorithms", tags=ALGORITHM_TAG)
+def list_algorithms() -> list[AlgorithmOut]:
+    return [
+        AlgorithmOut(
+            name=algorithm.name,
+            label=algorithm.label,
+            family=algorithm.family,
+            description=algorithm.description,
+            params_schema=algorithm.params_model.model_json_schema(),
+        )
+        for algorithm in registry.all_algorithms()
+    ]
+
+
+@router.post("/configs", status_code=201, tags=ALGORITHM_TAG)
+def save_config(body: ConfigInput, current: DeveloperAuth, db: Db) -> ConfigOut:
+    """A new version of the settings, which can never be changed afterwards."""
+    try:
+        config = configs.save(db, body.algorithm, body.params, current.user.id)
+    except registry.UnknownAlgorithm:
+        error = {
+            "type": "value_error",
+            "loc": ("body", "algorithm"),
+            "msg": "This algorithm does not exist",
+        }
+        raise RequestValidationError([error]) from None
+    except ValidationError as exc:
+        raise RequestValidationError(
+            [{**error, "loc": ("body", "params", *error["loc"])} for error in exc.errors()]
+        ) from None
+    return ConfigOut.model_validate(config)
 
 
 # Contents: admins only.
