@@ -6,7 +6,7 @@ from fastapi import APIRouter, Depends, Query
 from app.dependencies import Auth, Db, no_store
 from app.models import Status
 from app.schemas.catalog import FeedbackOut, ProgressOut
-from app.schemas.history import HistoryItem, HistoryPage
+from app.schemas.history import HistoryItem, HistoryPage, SearchesPage, SearchItem
 from app.services import history
 
 router = APIRouter(prefix="/me/history", tags=["history"], dependencies=[Depends(no_store)])
@@ -29,6 +29,7 @@ def list_history(
             last_activity_at=entry.last_activity_at,
             progress=ProgressOut.model_validate(entry.progress) if entry.progress else None,
             feedback=FeedbackOut.model_validate(entry.feedback) if entry.feedback else None,
+            events=entry.events,
         )
         for entry in entries
     ]
@@ -38,6 +39,24 @@ def list_history(
 @router.delete("", status_code=204)
 def delete_history(current: Auth, db: Db) -> None:
     history.forget(db, current.user.id)
+
+
+@router.get("/searches")
+def list_searches(
+    current: Auth,
+    db: Db,
+    page: Annotated[int, Query(ge=1, le=10_000)] = 1,
+    page_size: Annotated[int, Query(ge=1, le=50)] = 20,
+) -> SearchesPage:
+    searches, total = history.list_searches(db, current.user.id, page, page_size)
+    items = [SearchItem(id=s.id, text=str(s.value), occurred_at=s.occurred_at) for s in searches]
+    return SearchesPage(items=items, total=total, page=page, page_size=page_size)
+
+
+# Before the route below, which would take "searches" for a content id.
+@router.delete("/searches", status_code=204)
+def delete_searches(current: Auth, db: Db) -> None:
+    history.forget_searches(db, current.user.id)
 
 
 @router.delete("/{content_id}", status_code=204)

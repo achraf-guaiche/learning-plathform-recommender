@@ -45,6 +45,8 @@ LOGIN_EMAIL_IP = Limit("login-email-ip", 5, 15 * MINUTE)
 LOGIN_EMAIL = Limit("login-email", 50, 15 * MINUTE)
 LOGIN_IP = Limit("login-ip", 50, 15 * MINUTE)
 REGISTER_IP = Limit("register-ip", 10, HOUR)
+# A tab sends about 7 batches a minute.
+EVENTS = Limit("events", 60, MINUTE)
 DELETE_ACCOUNT = Limit("delete-account", 5, 15 * MINUTE)
 RESET_EMAIL = Limit("reset-email", 3, HOUR)
 RESET_IP = Limit("reset-ip", 10, HOUR)

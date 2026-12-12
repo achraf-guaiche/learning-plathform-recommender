@@ -4,6 +4,8 @@ import { ApiError, request } from '../api/client'
 import type { components } from '../api/schema'
 import { Button } from '../components/Button'
 import { Message } from '../components/Message'
+import { beforeLeaving, track } from '../tracking/tracker'
+import { WatchedInterval } from '../tracking/WatchedInterval'
 import { formatDuration } from './format'
 import { resumePosition } from './progress'
 
@@ -33,6 +35,7 @@ export function VideoPlayer({ content }: { content: ContentDetail }) {
   const unsavedPosition = useRef<{ position_s: number; duration_s: number } | null>(null)
   // A new link makes the browser go through 0 before returning to the position.
   const reloading = useRef(false)
+  const [watched] = useState(() => new WatchedInterval(content.id))
 
   const loadLink = useCallback(async () => {
     setError('')
@@ -92,6 +95,44 @@ export function VideoPlayer({ content }: { content: ContentDetail }) {
     }
   }, [save])
 
+  useEffect(() => {
+    const stop = beforeLeaving(() => watched.cut())
+    return () => {
+      stop()
+      watched.close()
+    }
+  }, [watched])
+
+  /** The position, when it comes from the learner and not from a reload. */
+  function positionToTrack() {
+    return started.current && !reloading.current ? video.current?.currentTime : undefined
+  }
+
+  function trackPlayer(type: 'play' | 'pause' | 'seek') {
+    const value = positionToTrack()
+    if (value === undefined) return
+    if (type !== 'play') watched.close()
+    track({ type, content_id: content.id, value: Math.round(value * 10) / 10 })
+    // From this exact moment, not from the next tick of the player.
+    if (!video.current?.paused) watched.advance(value)
+  }
+
+  function onTimeUpdate() {
+    onTimeChange()
+    const element = video.current
+    const position = positionToTrack()
+    if (!element || position === undefined || element.paused || element.seeking) return
+    watched.advance(position)
+  }
+
+  function onPause() {
+    const position = positionToTrack()
+    // The last moment before stopping, unless the learner is jumping.
+    if (position !== undefined && !video.current?.seeking) watched.advance(position)
+    trackPlayer('pause')
+    onStop()
+  }
+
   function onLoadedMetadata() {
     const element = video.current
     if (!element) return
@@ -125,6 +166,7 @@ export function VideoPlayer({ content }: { content: ContentDetail }) {
       position: element.currentTime || next.current.position,
       play: !element.paused,
     }
+    watched.close()
     reloading.current = true
     // Removed first: two links made in the same second are equal, and would not reload.
     setUrl('')
@@ -187,11 +229,16 @@ export function VideoPlayer({ content }: { content: ContentDetail }) {
           onPlay={() => {
             setOffer(false)
             started.current = true
+            trackPlayer('play')
             lastSave.current = Date.now()
           }}
-          onTimeUpdate={onTimeChange}
-          onSeeked={onTimeChange}
-          onPause={onStop}
+          onTimeUpdate={onTimeUpdate}
+          onSeeking={() => watched.close()}
+          onSeeked={() => {
+            onTimeChange()
+            trackPlayer('seek')
+          }}
+          onPause={onPause}
           onEnded={onStop}
           onError={onError}
         />

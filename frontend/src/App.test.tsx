@@ -517,13 +517,13 @@ const stopped = (last_position_s: number, finished = false) => ({
 })
 
 /** jsdom has no media playback: the test plays the browser's part. */
-async function openVideo(progress: unknown) {
+async function openVideo(progress: unknown, account = LEARNER) {
   const play = vi.fn(() => Promise.resolve())
   window.HTMLMediaElement.prototype.play = play
   answers[`GET ${VIDEO}`] = { body: { ...ITEM, transcript: null, progress } }
   answers[`GET ${VIDEO}/stream`] = { body: { url: '/file?1', expires_at: '' } }
   answers[`PUT ${VIDEO}/progress`] = { body: stopped(14) }
-  const user = open(VIDEO, LEARNER)
+  const user = open(VIDEO, account)
   const video = await screen.findByLabelText<HTMLVideoElement>(ITEM.title)
   await waitFor(() => expect(video.getAttribute('src')).toBe('/file?1'))
   let paused = true
@@ -849,6 +849,7 @@ test('topics come before the question, and staff are not asked', async () => {
 })
 
 const HISTORY = '/me/history?page=1&page_size=20'
+const SEARCHES = '/me/history/searches?page=1&page_size=20'
 const past = (content_id: string, title: string | null, rest: object) => ({
   content_id,
   title,
@@ -856,11 +857,13 @@ const past = (content_id: string, title: string | null, rest: object) => ({
   last_activity_at: '2026-12-11T10:00:00Z',
   progress: null,
   feedback: null,
+  events: 0,
   ...rest,
 })
 
 function historyAnswer(items: unknown[], total = items.length) {
   answers[`GET ${HISTORY}`] = { body: { items, total, page: 1, page_size: 20 } }
+  answers[`GET ${SEARCHES}`] = { body: { items: [], total: 0, page: 1, page_size: 20 } }
 }
 
 test('consent can be changed on the data page', async () => {
@@ -923,4 +926,66 @@ test('deleting the account needs the password', async () => {
   await user.click(confirm)
   expect(await screen.findByText('Wrong password.')).toBeTruthy()
   expect(sent('DELETE', '/auth/me')[0]?.body).toEqual({ password: 'wrong' })
+})
+
+// Events
+
+const eventsSent = () =>
+  sent('POST', '/events/batch').flatMap(
+    (call) => (call.body as { events: { type: string; value?: unknown }[] }).events,
+  )
+const leave = () => fireEvent(window, new Event('pagehide'))
+
+test('with consent, what the learner does is recorded', async () => {
+  const { watchTo, pause, video, user } = await openVideo(null, { ...LEARNER, consent: true })
+  fireEvent.loadedMetadata(video)
+  watchTo(3)
+  fireEvent.seeking(video)
+  video.currentTime = 20
+  fireEvent.seeked(video)
+  watchTo(22)
+  pause()
+  answers[`PUT ${VIDEO}/feedback`] = { body: { ...NO_OPINION, like: false } }
+  await user.click(screen.getByRole('button', { name: 'Dislike' }))
+  await waitFor(() => expect(pressed()).toBe('Dislike'))
+  answers['POST /events/batch'] = { body: {} }
+  leave()
+  expect(eventsSent().map(({ type, value }) => [type, value])).toEqual([
+    ['open', undefined],
+    ['play', 0],
+    ['heartbeat', [0, 3]],
+    ['seek', 20],
+    ['play', 20],
+    ['heartbeat', [20, 22]],
+    ['pause', 22],
+    ['dislike', true],
+  ])
+})
+
+test.each([false, null])('without consent (%s) nothing is recorded', async (consent) => {
+  const role = consent === null ? 'developer' : 'learner'
+  const { watchTo, pause } = await openVideo(null, { ...LEARNER, role, consent })
+  watchTo(3)
+  pause()
+  leave()
+  expect(eventsSent()).toEqual([])
+})
+
+test('searches are recorded when submitted, and shown with the data', async () => {
+  catalogAnswers()
+  answers['GET /contents?q=python&page=1&page_size=12'] = page([ITEM])
+  const user = open('/catalog', { ...LEARNER, consent: true })
+  await user.type(await screen.findByLabelText('Search by title'), ' python {Enter}')
+  await screen.findByText(/1 result/)
+  answers['POST /events/batch'] = { body: {} }
+  leave()
+  expect(eventsSent()).toMatchObject([{ type: 'search', value: 'python' }])
+  cleanup()
+
+  historyAnswer([past('a', 'Sleep', { events: 3 })])
+  const body = { items: [{ id: 's', text: 'python', occurred_at: '2026-12-11T10:00:00Z' }] }
+  answers[`GET ${SEARCHES}`] = { body: { ...body, total: 1, page: 1, page_size: 20 } }
+  open('/your-data', LEARNER)
+  expect(await screen.findByText('3 recorded actions')).toBeTruthy()
+  expect(await screen.findByText(/python/)).toBeTruthy()
 })

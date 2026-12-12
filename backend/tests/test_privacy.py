@@ -12,6 +12,7 @@ from app.models import AuditEntry, Content, ContentType, Feedback, Progress, Rol
 from app.services import history
 from app.services.passwords import hash_password
 from tests.test_catalog import add
+from tests.test_events import event, send
 from tests.test_roles import log_in, make_user
 
 ME = "/api/v1/auth/me"
@@ -240,6 +241,8 @@ def test_deleting_the_account_leaves_nothing(
     headers = log_in(client, session, with_password)
     watch(client, headers, content)
     rate(client, headers, content)
+    client.put(f"{ME}/consent", json={"allow": True}, headers=headers)
+    assert send(client, headers, event("open", content)).json()["stored"] == 1
 
     response = client.request("DELETE", ME, json={"password": PASSWORD}, headers=headers)
     assert response.status_code == 204

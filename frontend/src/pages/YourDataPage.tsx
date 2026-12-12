@@ -11,15 +11,17 @@ import { Message } from '../components/Message'
 import { Page } from '../components/Page'
 import { type Errors, FieldErrors, useForm } from '../components/useForm'
 import { formatDate, formatDuration, TYPE_LABELS } from '../content/format'
+import { forgetWaiting } from '../tracking/tracker'
 import { ConsentText } from './ConsentPage'
 
 type HistoryItem = components['schemas']['HistoryItem']
 type HistoryPage = components['schemas']['HistoryPage']
+type SearchesPage = components['schemas']['SearchesPage']
 
 const PAGE_SIZE = 20
 
 /** Everything stored about an item, in words. */
-export function describeActivity({ progress, feedback }: HistoryItem): string {
+export function describeActivity({ progress, feedback, events }: HistoryItem): string {
   const parts = [
     progress &&
       (progress.finished ? 'Finished' : `Stopped at ${formatDuration(progress.last_position_s)}`),
@@ -28,6 +30,7 @@ export function describeActivity({ progress, feedback }: HistoryItem): string {
     feedback?.like === true && 'Liked',
     feedback?.like === false && 'Disliked',
     feedback?.not_interested && 'Not interested',
+    events > 0 && `${events} recorded ${events === 1 ? 'action' : 'actions'}`,
   ].filter(Boolean)
   return parts.length > 0 ? parts.join(' · ') : 'Feedback removed'
 }
@@ -67,11 +70,72 @@ function Consent() {
   )
 }
 
+function Searches() {
+  const client = useQueryClient()
+  const searches = useInfiniteQuery({
+    queryKey: ['history', 'searches'],
+    queryFn: ({ pageParam }) =>
+      request<SearchesPage>('GET', `/me/history/searches?page=${pageParam}&page_size=${PAGE_SIZE}`),
+    initialPageParam: 1,
+    getNextPageParam: (last) => (last.page * last.page_size < last.total ? last.page + 1 : null),
+    retry: false,
+  })
+  const items = searches.data?.pages.flatMap((page) => page.items) ?? []
+  if (searches.isError) {
+    return (
+      <Message kind="error">
+        <p>Your searches could not be loaded.</p>
+        <Button variant="secondary" onClick={() => void searches.refetch()}>
+          Try again
+        </Button>
+      </Message>
+    )
+  }
+  if (items.length === 0) return null
+  return (
+    <section aria-labelledby="searches-title" className="history">
+      <h2 id="searches-title">Your searches</h2>
+      <ul className="searches">
+        {items.map((item) => (
+          <li key={item.id}>
+            {item.text}{' '}
+            <time className="field__hint" dateTime={item.occurred_at}>
+              {formatDate(item.occurred_at)}
+            </time>
+          </li>
+        ))}
+      </ul>
+      <div className="actions">
+        {searches.hasNextPage && (
+          <Button
+            variant="secondary"
+            onClick={() => void searches.fetchNextPage()}
+            disabled={searches.isFetchingNextPage}
+          >
+            {searches.isFetchingNextPage ? 'Loading…' : 'Show older searches'}
+          </Button>
+        )}
+        <ConfirmButton
+          question="Delete all your searches for good?"
+          confirm="Delete searches"
+          action={async () => {
+            forgetWaiting()
+            await request('DELETE', '/me/history/searches')
+            await client.invalidateQueries({ queryKey: ['history'] })
+          }}
+        >
+          Delete all searches
+        </ConfirmButton>
+      </div>
+    </section>
+  )
+}
+
 function History() {
   const client = useQueryClient()
   const title = useRef<HTMLHeadingElement>(null)
   const history = useInfiniteQuery({
-    queryKey: ['history'],
+    queryKey: ['history', 'items'],
     queryFn: ({ pageParam }) =>
       request<HistoryPage>('GET', `/me/history?page=${pageParam}&page_size=${PAGE_SIZE}`),
     initialPageParam: 1,
@@ -81,6 +145,8 @@ function History() {
   const items = history.data?.pages.flatMap((page) => page.items) ?? []
 
   async function forget(path: string) {
+    // Not sent yet, so it would come back after the deletion.
+    forgetWaiting()
     await request('DELETE', path)
     // Nothing deleted may stay in memory: cards, item pages, resume positions.
     client.removeQueries({ queryKey: ['content'] })
@@ -95,7 +161,8 @@ function History() {
         Your history
       </h2>
       <p>
-        What is saved about the items you watched or gave feedback on. Other learners never see it.
+        What is saved about the items you opened, watched or gave feedback on. Other learners never
+        see it.
       </p>
       {history.isError && (
         <Message kind="error">
@@ -131,7 +198,7 @@ function History() {
               </div>
               <ConfirmButton
                 label={`Delete ${item.title ?? 'this item'} from your history`}
-                question="Delete its position and your feedback?"
+                question="Delete everything saved about it?"
                 confirm="Delete"
                 action={() => forget(`/me/history/${item.content_id}`)}
               >
@@ -153,7 +220,7 @@ function History() {
         )}
         {items.length > 0 && (
           <ConfirmButton
-            question="Delete all your positions and feedback for good? This cannot be undone."
+            question="Delete all positions, feedback, searches and recorded actions? This cannot be undone."
             confirm="Delete everything"
             action={() => forget('/me/history')}
           >
@@ -221,6 +288,7 @@ export function YourDataPage() {
     <Page title="Your data" intro="See what is saved about you, and decide what happens to it.">
       <Consent />
       <History />
+      <Searches />
       <DeleteAccount />
     </Page>
   )

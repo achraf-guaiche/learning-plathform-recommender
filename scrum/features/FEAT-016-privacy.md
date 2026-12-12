@@ -1,6 +1,6 @@
 # FEAT-016: Consent, history and account deletion
 
-**Status:** Review · **Sprint:** 3 · **Points:** 5 · **Branch:** `feature/FEAT-016-privacy`
+**Status:** Done · **Sprint:** 3 · **Points:** 5 · **Branch:** `feature/FEAT-016-privacy`
 **Specification section:** Learner requirement 8 (view and delete their history); Security: "Ask consent for tracking;
 let learners delete their history and account"
 

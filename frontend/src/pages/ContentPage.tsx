@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
+import { useEffect, useRef } from 'react'
 import { Link, useLocation, useParams } from 'react-router'
 import { ApiError, request } from '../api/client'
 import type { components } from '../api/schema'
@@ -10,6 +11,7 @@ import { Feedback } from '../content/Feedback'
 import { formatDate, LEVEL_LABELS, languageLabel } from '../content/format'
 import { PdfViewer } from '../content/PdfViewer'
 import { VideoPlayer } from '../content/VideoPlayer'
+import { track } from '../tracking/tracker'
 
 type ContentDetail = components['schemas']['ContentDetail']
 
@@ -28,6 +30,15 @@ export function ContentPage() {
     queryFn: () => request<ContentDetail>('GET', `/contents/${id}`),
     retry: false,
   })
+
+  const opened = content.data?.id
+  const lastOpened = useRef('')
+  useEffect(() => {
+    // Once for each visit of the page, also in development, where effects run twice.
+    if (!opened || lastOpened.current === opened) return
+    lastOpened.current = opened
+    track({ type: 'open', content_id: opened })
+  }, [opened])
 
   if (content.isError) {
     const missing = content.error instanceof ApiError && [404, 422].includes(content.error.status)

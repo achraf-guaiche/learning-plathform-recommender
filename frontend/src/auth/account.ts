@@ -1,6 +1,7 @@
 import { type QueryClient, useQuery } from '@tanstack/react-query'
 import { ApiError, request, setCsrfToken } from '../api/client'
 import type { components } from '../api/schema'
+import { flushNow } from '../tracking/tracker'
 
 export type Account = components['schemas']['Account']
 export type Credentials = { email: string; password: string }
@@ -47,6 +48,8 @@ export function register(client: QueryClient, credentials: Credentials) {
 }
 
 export async function logOut() {
+  // While the session is still open. Does not wait long: logging out matters more.
+  await Promise.race([flushNow(), new Promise((done) => setTimeout(done, 1000))])
   try {
     await request('POST', '/auth/logout')
   } catch (error) {

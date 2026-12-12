@@ -12,6 +12,12 @@ description: Project conventions for recommendation algorithms, training, evalua
 - Reproduce the course's worked example as a unit test, and link to its chapter. If a value differs, report it; never adjust the test to fit.
 - Return fewer items rather than invented scores: a missing score is not zero.
 
+## Events
+
+- `events` holds actions (`schemas/events.py` gives the value of each type). Ratings are not events: read `feedback`.
+- A heartbeat is an interval really watched. Count unique seconds, never the number of heartbeats or the last position.
+- `open` means an item was opened from anywhere; `click` is kept for suggestions (FEAT-024).
+
 ## No leakage
 
 - Split chronologically (70/15/15). Fit everything on train only, including vocabularies, popularity counts, normalization and idf.

@@ -4,6 +4,7 @@ import { ApiError, request } from '../api/client'
 import type { components } from '../api/schema'
 import { Button } from '../components/Button'
 import { Message } from '../components/Message'
+import { track } from '../tracking/tracker'
 import { Icon } from './Icon'
 
 type ContentDetail = components['schemas']['ContentDetail']
@@ -11,6 +12,19 @@ type Opinion = components['schemas']['FeedbackOut']
 
 const NONE: Opinion = { favorite: false, like: null, rating: null, not_interested: false }
 const RATINGS = [1, 2, 3, 4, 5]
+
+/** Ratings are not events in the specification: they are read from the feedback itself. */
+function trackChanges(contentId: string, old: Opinion, now: Opinion) {
+  const changes = [
+    ['favorite', old.favorite, now.favorite],
+    ['like', old.like === true, now.like === true],
+    ['dislike', old.like === false, now.like === false],
+    ['not_interested', old.not_interested, now.not_interested],
+  ] as const
+  for (const [type, before, value] of changes) {
+    if (before !== value) track({ type, content_id: contentId, value })
+  }
+}
 
 export function Feedback({ content }: { content: ContentDetail }) {
   const client = useQueryClient()
@@ -26,6 +40,8 @@ export function Feedback({ content }: { content: ContentDetail }) {
     mutationFn: (changes: Partial<Opinion>) =>
       request<Opinion>('PUT', `/contents/${content.id}/feedback`, changes),
     onSuccess: async (feedback) => {
+      const old = client.getQueryData<ContentDetail>(['content', content.id])?.feedback
+      trackChanges(content.id, old ?? NONE, feedback)
       // An answer asked for earlier would bring the old choices back.
       await client.cancelQueries({ queryKey: ['content', content.id] })
       client.setQueryData<ContentDetail>(
