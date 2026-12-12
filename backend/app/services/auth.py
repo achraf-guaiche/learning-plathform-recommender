@@ -43,7 +43,12 @@ def csrf_token(session_token: str) -> str:
 
 
 def _find_user(db: Session, email: str) -> User | None:
-    return db.scalar(select(User).where(func.lower(User.email) == func.lower(email)))
+    """Never a simulated learner: no login and no reset link for them."""
+    return db.scalar(
+        select(User).where(
+            func.lower(User.email) == func.lower(email), User.is_simulated.is_(False)
+        )
+    )
 
 
 def _start_session(db: Session, user: User) -> str:

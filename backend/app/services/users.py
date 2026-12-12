@@ -22,7 +22,11 @@ class LastAdmin(Exception):
 
 
 def find_by_email(db: Session, email: str) -> User:
-    user = db.scalar(select(User).where(func.lower(User.email) == func.lower(email)))
+    user = db.scalar(
+        select(User).where(
+            func.lower(User.email) == func.lower(email), User.is_simulated.is_(False)
+        )
+    )
     if user is None:
         raise UserNotFound
     return user

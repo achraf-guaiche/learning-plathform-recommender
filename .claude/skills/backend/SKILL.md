@@ -14,6 +14,7 @@ description: Project conventions for the FastAPI backend and RQ worker. Use when
 - Record sensitive actions with `services/audit.py`: ids only, never emails.
 - After changing a route or schema, run `scripts/generate-api-types.sh`.
 - Paginate every list. Avoid N+1 queries: load relations explicitly (catalog relations are `lazy="raise"`).
+- Simulated learners are in `users` too: leave them out (`is_simulated`) of anything about accounts or people.
 - The sign-up topics are the catalog's `tags`; `users.interests` holds tag ids. Learners only ever see
   published content: go through `services/catalog.py`, where drafts and hidden items look missing (404).
 - Content admin logic is in `services/admin_content.py`: status changes only through publish and hide, which
