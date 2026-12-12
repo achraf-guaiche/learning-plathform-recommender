@@ -924,6 +924,92 @@ tbody tr {
   border-radius: var(--radius);
 }
 
+.icon {
+  flex: none;
+  width: 1.125em;
+  height: 1.125em;
+  fill: currentColor;
+}
+
+.icon--check {
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 3;
+}
+
+.favorite {
+  display: flex;
+  gap: var(--space-1);
+  align-items: center;
+  color: var(--color-accent);
+  font-size: var(--text-small);
+  font-weight: 650;
+}
+
+.main .feedback {
+  gap: var(--space-3);
+}
+
+.feedback__rating {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  align-items: center;
+  min-height: var(--control-height);
+}
+
+.stars {
+  display: flex;
+  padding: 0;
+  border: 0;
+}
+
+.star {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: var(--control-height);
+  height: var(--control-height);
+  color: var(--color-accent);
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+
+.star .icon {
+  width: 1.75rem;
+  height: 1.75rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-linejoin: round;
+  stroke-width: 1.75;
+}
+
+.star[data-filled="true"] .icon {
+  fill: currentColor;
+}
+
+.star:hover {
+  background: var(--color-accent-tint);
+}
+
+.star:has(:focus-visible) {
+  outline: 3px solid var(--color-accent);
+  outline-offset: -2px;
+}
+
+.toggle {
+  display: inline-flex;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.toggle[aria-pressed="true"] {
+  background: var(--color-accent-tint);
+  border-color: var(--color-accent);
+}
+
 .progress {
   font-size: var(--text-small);
   font-weight: 650;

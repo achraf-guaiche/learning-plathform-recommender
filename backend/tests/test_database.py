@@ -115,4 +115,5 @@ def test_constraint_names_match_the_models() -> None:
         from_migrations = _constraint_names(connection, "public")
         transaction.rollback()
     assert from_migrations == from_models
-    assert not [name for _, name in from_migrations if name.count("ck_") > 1]
+    # Doubled names look like ck_contents_ck_contents_file.
+    assert not [name for _, name in from_migrations if "_ck_" in name]

@@ -1,6 +1,6 @@
 # FEAT-012: PDF viewer
 
-**Status:** Review · **Sprint:** 2 · **Points:** 3 · **Branch:** `feature/FEAT-012-pdf-viewer`
+**Status:** Done · **Sprint:** 2 · **Points:** 3 · **Branch:** `feature/FEAT-012-pdf-viewer`
 **Specification section:** Learner requirement 4 (read PDFs in the browser)
 
 ## User story
