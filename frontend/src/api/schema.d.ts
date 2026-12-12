@@ -783,7 +783,7 @@ export interface components {
              */
             sent_at: string;
             /** Events */
-            events: (components["schemas"]["OpenEvent"] | components["schemas"]["PlayerEvent"] | components["schemas"]["HeartbeatEvent"] | components["schemas"]["FeedbackEvent"] | components["schemas"]["SearchEvent"])[];
+            events: (components["schemas"]["OpenEvent"] | components["schemas"]["PlayerEvent"] | components["schemas"]["HeartbeatEvent"] | components["schemas"]["PdfViewEvent"] | components["schemas"]["FeedbackEvent"] | components["schemas"]["SearchEvent"])[];
         };
         /** FeedbackEvent */
         FeedbackEvent: {
@@ -906,6 +906,8 @@ export interface components {
              * @description Interval watched: first and last second
              */
             value: number[];
+            /** Duration S */
+            duration_s: number;
         };
         /** HistoryItem */
         HistoryItem: {
@@ -924,6 +926,10 @@ export interface components {
             last_activity_at: string;
             progress: components["schemas"]["ProgressOut"] | null;
             feedback: components["schemas"]["FeedbackOut"] | null;
+            /** Completion */
+            completion: number | null;
+            /** Pages Read */
+            pages_read: number;
             /** Events */
             events: number;
         };
@@ -1017,6 +1023,41 @@ export interface components {
             content_id: string;
             /** Value */
             value?: null;
+        };
+        /** PdfViewEvent */
+        PdfViewEvent: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Session Id
+             * Format: uuid
+             */
+            session_id: string;
+            /**
+             * Occurred At
+             * Format: date-time
+             */
+            occurred_at: string;
+            /** Recommendation Id */
+            recommendation_id?: string | null;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "pdf_view";
+            /**
+             * Content Id
+             * Format: uuid
+             */
+            content_id: string;
+            /**
+             * Value
+             * @description Page read
+             */
+            value: number;
         };
         /** PlayerEvent */
         PlayerEvent: {

@@ -114,7 +114,7 @@ export function VideoPlayer({ content }: { content: ContentDetail }) {
     if (type !== 'play') watched.close()
     track({ type, content_id: content.id, value: Math.round(value * 10) / 10 })
     // From this exact moment, not from the next tick of the player.
-    if (!video.current?.paused) watched.advance(value)
+    if (video.current && !video.current.paused) watched.advance(value, video.current.duration)
   }
 
   function onTimeUpdate() {
@@ -122,13 +122,16 @@ export function VideoPlayer({ content }: { content: ContentDetail }) {
     const element = video.current
     const position = positionToTrack()
     if (!element || position === undefined || element.paused || element.seeking) return
-    watched.advance(position)
+    watched.advance(position, element.duration)
   }
 
   function onPause() {
     const position = positionToTrack()
     // The last moment before stopping, unless the learner is jumping.
-    if (position !== undefined && !video.current?.seeking) watched.advance(position)
+    const element = video.current
+    if (element && position !== undefined && !element.seeking) {
+      watched.advance(position, element.duration)
+    }
     trackPlayer('pause')
     onStop()
   }

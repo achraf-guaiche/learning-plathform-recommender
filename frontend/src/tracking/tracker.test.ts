@@ -94,7 +94,7 @@ test('only what was really watched counts', async () => {
   const watched = new WatchedInterval('v')
   const play = (from: number, to: number) => {
     for (let t = from; t <= to; t += 0.5) {
-      watched.advance(t)
+      watched.advance(t, 60)
       vi.setSystemTime(Date.now() + 500)
     }
   }
@@ -112,4 +112,21 @@ test('only what was really watched counts', async () => {
     [50, 52],
     [52, 53],
   ])
+})
+
+test('a video of unknown length is not measured', async () => {
+  const watched = new WatchedInterval('v')
+  for (const t of [0, 1, 2]) watched.advance(t, Number.NaN)
+  watched.close()
+  await flush()
+  expect(batches).toEqual([])
+})
+
+test('the moment before the length is known counts', async () => {
+  const watched = new WatchedInterval('v')
+  watched.advance(0, Number.NaN)
+  watched.advance(0.7, 60)
+  watched.close()
+  await flush()
+  expect(values(batches[0])).toEqual([[0, 0.7]])
 })

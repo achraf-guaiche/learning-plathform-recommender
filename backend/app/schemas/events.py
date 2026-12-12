@@ -55,6 +55,14 @@ class HeartbeatEvent(_Event):
         Field(min_length=2, max_length=2, description="Interval watched: first and last second"),
         AfterValidator(_interval),
     ]
+    # Length of the video, to know which share was watched. Kept with the progress, not the event.
+    duration_s: Annotated[float, Field(gt=0, le=24 * 3600, allow_inf_nan=False)]
+
+
+class PdfViewEvent(_Event):
+    type: Literal["pdf_view"]
+    content_id: uuid.UUID
+    value: Annotated[int, Field(strict=True, ge=1, le=100_000, description="Page read")]
 
 
 class FeedbackEvent(_Event):
@@ -70,7 +78,7 @@ class SearchEvent(_Event):
 
 
 EventInput = Annotated[
-    OpenEvent | PlayerEvent | HeartbeatEvent | FeedbackEvent | SearchEvent,
+    OpenEvent | PlayerEvent | HeartbeatEvent | PdfViewEvent | FeedbackEvent | SearchEvent,
     Field(discriminator="type"),
 ]
 event_adapter: TypeAdapter[EventInput] = TypeAdapter(EventInput)

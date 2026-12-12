@@ -3,9 +3,13 @@ import { logIn, PASSWORDS, publishContent } from './helpers'
 
 const TITLE = `Events ${Date.now()}`
 let id = ''
+let pdf = ''
 
 test.beforeAll(async ({ browser }) => {
-  ;[id] = (await publishContent(browser, [{ title: TITLE, type: 'video' }])) as [string]
+  ;[id, pdf] = (await publishContent(browser, [
+    { title: TITLE, type: 'video' },
+    { title: `${TITLE} document`, type: 'pdf' },
+  ])) as [string, string]
 })
 
 type Item = { content_id: string; events: number }
@@ -56,4 +60,57 @@ test('events are recorded with consent, through a lost connection and a closed t
 
   await page.request.delete(`/api/v1/me/history/${id}`, { headers })
   expect(await recorded(page)).toBe(0)
+})
+
+test('only what was really watched or read counts', async ({ page }) => {
+  await logIn(page, 'admin@example.com', PASSWORDS.admin)
+  await expect(page.getByRole('button', { name: 'Log out' })).toBeVisible()
+  const { csrf_token: csrf } = await (await page.request.get('/api/v1/auth/me')).json()
+  const headers = { 'X-CSRF-Token': csrf }
+  await page.request.put('/api/v1/auth/me/consent', { headers, data: { allow: true } })
+
+  const play = (from: number, rate: number) =>
+    page.locator('video').evaluate(
+      async (video: HTMLVideoElement, [to, speed]) => {
+        video.muted = true
+        video.currentTime = to as number
+        video.playbackRate = speed as number
+        await video.play()
+        await new Promise((done) => video.addEventListener('ended', done, { once: true }))
+      },
+      [from, rate],
+    )
+  const activity = async (title: string) => {
+    await page.goto('/your-data')
+    const item = page.getByRole('listitem').filter({ has: page.getByRole('link', { name: title, exact: true }) })
+    return (await item.getByRole('paragraph').last().textContent()) ?? ''
+  }
+
+  // Skipped to the end: finished for the learner, but hardly watched. The video lasts 20 seconds.
+  await page.goto(`/contents/${id}`)
+  await play(17, 1)
+  const skipped = await activity(TITLE)
+  expect(skipped).toMatch(/^Finished · Watched 1\d% · /)
+
+  // The same part again adds nothing.
+  await page.goto(`/contents/${id}`)
+  await play(17, 1)
+  expect((await activity(TITLE)).split(' · ')[1]).toBe(skipped.split(' · ')[1])
+
+  await page.goto(`/contents/${id}`)
+  await play(0, 2)
+  expect(await activity(TITLE)).toMatch(/^Finished · Watched (9[5-9]|100)% · /)
+
+  // The first page is read, the second one only passed over.
+  await page.goto(`/contents/${pdf}`)
+  const document = page.getByRole('region', { name: 'Document' })
+  await expect(document.getByText('Page one', { exact: true })).toBeAttached()
+  await page.waitForTimeout(5500)
+  await page.getByRole('button', { name: 'Next' }).click()
+  await expect(document.getByText('Page two', { exact: true })).toBeAttached()
+  await page.waitForTimeout(2000)
+  expect(await activity(`${TITLE} document`)).toBe('Read 1 page · 2 recorded actions')
+
+  await page.request.delete('/api/v1/me/history', { headers })
+  await page.request.put('/api/v1/auth/me/consent', { headers, data: { allow: false } })
 })

@@ -29,6 +29,8 @@ def list_history(
             last_activity_at=entry.last_activity_at,
             progress=ProgressOut.model_validate(entry.progress) if entry.progress else None,
             feedback=FeedbackOut.model_validate(entry.feedback) if entry.feedback else None,
+            completion=entry.progress.completion if entry.progress else None,
+            pages_read=entry.pages_read,
             events=entry.events,
         )
         for entry in entries
