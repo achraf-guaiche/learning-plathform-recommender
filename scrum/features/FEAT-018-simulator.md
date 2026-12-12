@@ -1,6 +1,6 @@
 # FEAT-018: Simulated learners
 
-**Status:** Review · **Sprint:** 3 · **Points:** 5 · **Branch:** `feature/FEAT-018-simulator`
+**Status:** Done · **Sprint:** 3 · **Points:** 5 · **Branch:** `feature/FEAT-018-simulator`
 **Specification section:** "Demo data" (test learners with distinct interests, results labelled as simulated)
 
 ## User story

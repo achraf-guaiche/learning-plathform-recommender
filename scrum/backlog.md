@@ -38,14 +38,14 @@ Velocity was 31 points in sprint 1 and 36 in sprint 2: sprints are planned at ab
 | FEAT-015 | Event batch API: client ids, no duplicates, rate limit; browser tracker | Must | 8 | 3 | Done |
 | FEAT-016 | Consent; view and delete history; delete account **(gap: endpoints)** | Must | 5 | 3 | Done |
 | FEAT-017 | Unique watched intervals, completion, PDF page views | Must | 5 | 3 | Done |
-| FEAT-018 | Simulator of test learners, labelled as simulated | Must | 5 | 3 | Review |
+| FEAT-018 | Simulator of test learners, labelled as simulated | Must | 5 | 3 | Done |
 | FEAT-019 | MovieLens import; MOOCCube optional, subject to its terms | Must | 3 | 5 | To do |
 
 ## Epic 4: Baselines and evaluation (sprints 3 and 4)
 
 | ID | Item | Priority | Points | Sprint | Status |
 | --- | --- | --- | --- | --- | --- |
-| FEAT-020 | Recommender interface, registry, dataset loader, configuration tables | Must | 5 | 3 | To do |
+| FEAT-020 | Recommender interface, registry, dataset loader, configuration tables | Must | 5 | 3 | Review |
 | FEAT-021 | Training jobs in the worker, model runs, nightly retraining | Must | 5 | 3 | To do |
 | FEAT-022 | Ten baseline and popularity algorithms | Must | 5 | 4 | To do |
 | FEAT-023 | Recommendation and similar APIs, logs, shared options, fallback | Must | 8 | 4 | To do |

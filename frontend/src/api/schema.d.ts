@@ -21,6 +21,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/algorithms": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Algorithms */
+        get: operations["list_algorithms_api_v1_admin_algorithms_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/configs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Save Config
+         * @description A new version of the settings, which can never be changed afterwards.
+         */
+        post: operations["save_config_api_v1_admin_configs_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/contents": {
         parameters: {
             query?: never;
@@ -613,6 +650,21 @@ export interface components {
             /** Page Size */
             page_size: number;
         };
+        /** AlgorithmOut */
+        AlgorithmOut: {
+            /** Name */
+            name: string;
+            /** Label */
+            label: string;
+            /** Family */
+            family: string;
+            /** Description */
+            description: string;
+            /** Params Schema */
+            params_schema: {
+                [key: string]: unknown;
+            };
+        };
         /** AuditEntryOut */
         AuditEntryOut: {
             /** Id */
@@ -660,6 +712,45 @@ export interface components {
             /** Storage */
             storage: boolean;
         };
+        /** ConfigInput */
+        ConfigInput: {
+            /** Algorithm */
+            algorithm: string;
+            /**
+             * Params
+             * @default {}
+             */
+            params: {
+                [key: string]: unknown;
+            };
+        };
+        /** ConfigOut */
+        ConfigOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Algorithm */
+            algorithm: string;
+            /** Version */
+            version: number;
+            /** Params */
+            params: {
+                [key: string]: unknown;
+            };
+            status: components["schemas"]["ConfigStatus"];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /**
+         * ConfigStatus
+         * @enum {string}
+         */
+        ConfigStatus: "draft" | "live" | "retired";
         /** ConsentRequest */
         ConsentRequest: {
             /** Allow */
@@ -1275,6 +1366,59 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AuditPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_algorithms_api_v1_admin_algorithms_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AlgorithmOut"][];
+                };
+            };
+        };
+    };
+    save_config_api_v1_admin_configs_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConfigInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConfigOut"];
                 };
             };
             /** @description Validation Error */

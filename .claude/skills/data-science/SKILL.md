@@ -7,7 +7,10 @@ description: Project conventions for recommendation algorithms, training, evalua
 
 ## Algorithms
 
-- Implement the `Recommender` or `BanditPolicy` interface and register the class. Nothing else should need to change.
+- A new algorithm is one class with `@register` in `backend/app/recommenders/algorithms/`. Nothing else changes: the API
+  lists it, and `test_recommenders.py` runs every registered algorithm through the same contract.
+- `get_state` returns plain numpy arrays, never Python objects: a saved model must not be able to run code.
+- Never rename an algorithm or a setting: saved configurations refer to them, and the database refuses to change one.
 - `params_model` declares each default, range and help text, taken from the specification.
 - Reproduce the course's worked example as a unit test, and link to its chapter. If a value differs, report it; never adjust the test to fit.
 - Return fewer items rather than invented scores: a missing score is not zero.
@@ -15,13 +18,15 @@ description: Project conventions for recommendation algorithms, training, evalua
 ## Events
 
 - `events` holds actions (`schemas/events.py` gives the value of each type). Ratings are not events: read `feedback`.
-- `progress.completion` is the share of unique seconds watched, filled only with consent (`services/watched.py`). Use it,
-  never the number of heartbeats, the last position or `progress.finished`, which a skip to the end also sets.
+- `progress.completion` is the share of unique seconds watched, filled only with consent (`services/watched.py`). Never use
+  the number of heartbeats, the last position or `progress.finished`, which a skip to the end also sets.
 - The server makes one `complete` event per learner and video, at 90%. PDFs have `pdf_view` (page read), no completion.
 - `open` means an item was opened from anywhere; `click` is kept for suggestions (FEAT-024).
 
 ## No leakage
 
+- Read data only through `recommenders/dataset.py`: it applies the consent and the cutoff. Do not query `progress`,
+  `feedback` or `events` from an algorithm. `progress.completion` is today's value: use `Dataset.completion`.
 - Split chronologically (70/15/15). Fit everything on train only, including vocabularies, popularity counts, normalization and idf.
 - Tune on validation. Open the test set once.
 - All compared configurations share the same split and data cutoff.

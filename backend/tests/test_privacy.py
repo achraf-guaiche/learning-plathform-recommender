@@ -213,7 +213,11 @@ def tables_about_users() -> set[str]:
 def test_every_table_about_activity_is_in_the_history() -> None:
     """A new table must be added to the history, so that learners can see and delete it."""
     accounts = {"sessions", "password_reset_tokens"}
-    assert tables_about_users() - accounts == {table.__tablename__ for table in history.TABLES}
+    # Work of the team, which only loses its author.
+    team = {"algorithm_configs"}
+    assert tables_about_users() - accounts - team == {
+        table.__tablename__ for table in history.TABLES
+    }
 
 
 # Account deletion

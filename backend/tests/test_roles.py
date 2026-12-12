@@ -19,12 +19,15 @@ from app.services import audit, auth, users
 
 AUDIT_LOG = "/api/v1/admin/audit-log"
 ADMIN = {Role.ADMIN}
+STAFF = {Role.ADMIN, Role.DEVELOPER}
 
 # Who may call each admin route. A new route must be added here, or the test below fails.
 CONTENTS = "/api/v1/admin/contents"
 CONTENT = f"{CONTENTS}/{{content_id}}"
 ALLOWED_ROLES: dict[tuple[str, str], set[Role]] = {
     ("get", AUDIT_LOG): ADMIN,
+    ("get", "/api/v1/admin/algorithms"): STAFF,
+    ("post", "/api/v1/admin/configs"): STAFF,
     ("get", CONTENTS): ADMIN,
     ("post", CONTENTS): ADMIN,
     ("get", CONTENT): ADMIN,

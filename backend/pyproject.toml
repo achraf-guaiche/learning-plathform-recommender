@@ -14,6 +14,7 @@ dependencies = [
   "pydantic-settings>=2.16,<3",
   "redis>=8.2,<9",
   "rq>=3.1,<4",
+  "scipy>=1.16,<2",
   "sqlalchemy>=2.1,<2.2",
   "uvicorn[standard]>=0.56,<0.57",
 ]
@@ -47,5 +48,5 @@ plugins = ["pydantic.mypy"]
 files = ["app", "tests"]
 
 [[tool.mypy.overrides]]
-module = ["boto3.*", "botocore.*", "rq.*"]
+module = ["boto3.*", "botocore.*", "rq.*", "scipy.*"]
 ignore_missing_imports = true
