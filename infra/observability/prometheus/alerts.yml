@@ -4,7 +4,7 @@ groups:
       - alert: SlowResponses
         # Same measure as the dashboard: requests without health checks and scrapes.
         expr: |
-          histogram_quantile(0.95, sum by (le) (rate(http_request_duration_seconds_bucket{route!~"/metrics|/api/v1/health/.*"}[5m]))) > 0.3
+          histogram_quantile(0.95, sum by (le) (rate(http_request_duration_seconds_bucket{route!~"/metrics|/api/v1/health/.*|/api/v1/files/.*"}[5m]))) > 0.3
         for: 5m
         labels:
           severity: warning

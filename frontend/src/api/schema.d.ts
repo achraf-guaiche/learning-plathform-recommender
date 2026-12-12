@@ -277,6 +277,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/contents/{content_id}/progress": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Save Progress
+         * @description Where the learner stopped in a video, to resume there. Past 95% it counts as finished.
+         */
+        put: operations["save_progress_api_v1_contents__content_id__progress_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/categories": {
         parameters: {
             query?: never;
@@ -306,6 +326,46 @@ export interface paths {
          * @description The catalog's tags, which learners also choose as interests.
          */
         get: operations["list_topics_api_v1_topics_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/contents/{content_id}/stream": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get File Link
+         * @description A link to the file, for this content only and for a few minutes.
+         */
+        get: operations["get_file_link_api_v1_contents__content_id__stream_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/files/{content_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read File
+         * @description The file behind a signed link. The session is needed too: a leaked link is not enough.
+         */
+        get: operations["read_file_api_v1_files__content_id__get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -489,6 +549,7 @@ export interface components {
              * Format: date-time
              */
             published_at: string;
+            progress?: components["schemas"]["ProgressOut"] | null;
             /** Transcript */
             transcript: string | null;
         };
@@ -556,12 +617,23 @@ export interface components {
              * Format: date-time
              */
             published_at: string;
+            progress?: components["schemas"]["ProgressOut"] | null;
         };
         /**
          * ContentType
          * @enum {string}
          */
         ContentType: "video" | "pdf";
+        /** FileLink */
+        FileLink: {
+            /** Url */
+            url: string;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -614,6 +686,28 @@ export interface components {
         Message: {
             /** Message */
             message: string;
+        };
+        /** ProgressInput */
+        ProgressInput: {
+            /** Position S */
+            position_s: number;
+            /** Duration S */
+            duration_s: number;
+        };
+        /**
+         * ProgressOut
+         * @description Where the person asking stopped.
+         */
+        ProgressOut: {
+            /** Last Position S */
+            last_position_s: number;
+            /** Finished */
+            finished: boolean;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
         };
         /** Readiness */
         Readiness: {
@@ -1251,6 +1345,41 @@ export interface operations {
             };
         };
     };
+    save_progress_api_v1_contents__content_id__progress_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                content_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProgressInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProgressOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_categories_api_v1_categories_get: {
         parameters: {
             query?: never;
@@ -1287,6 +1416,83 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Label"][];
+                };
+            };
+        };
+    };
+    get_file_link_api_v1_contents__content_id__stream_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                content_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FileLink"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_file_api_v1_files__content_id__get: {
+        parameters: {
+            query: {
+                expires: number;
+                signature: string;
+            };
+            header?: never;
+            path: {
+                content_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Part of the file */
+            206: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Outside the file */
+            416: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

@@ -7,7 +7,8 @@ PROM = {"type": "prometheus", "uid": "prometheus"}
 LOKI = {"type": "loki", "uid": "loki"}
 SERIES = "#338ced"  # validated for the dark theme (dataviz palette, slot 1)
 GOOD, CRITICAL = "#0aac23", "#dc3c3d"  # reserved status colors, always shown with a number
-APP = 'route!~"/metrics|/api/v1/health/.*"'
+# File streams last as long as the download: they are not slow answers.
+APP = 'route!~"/metrics|/api/v1/health/.*|/api/v1/files/.*"'
 P95 = f"histogram_quantile(0.95, sum by (le) (rate(http_request_duration_seconds_bucket{{{APP}}}[5m])))"
 RPS = f"sum(rate(http_request_duration_seconds_count{{{APP}}}[5m]))"
 ERRORS = '(sum(rate(http_request_duration_seconds_count{status="5xx"}[5m])) * 60) or vector(0)'

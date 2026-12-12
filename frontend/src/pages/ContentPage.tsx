@@ -5,8 +5,9 @@ import type { components } from '../api/schema'
 import { Button } from '../components/Button'
 import { Message } from '../components/Message'
 import { Page } from '../components/Page'
-import { TypeLabel } from '../content/ContentCard'
+import { ProgressLabel, TypeLabel } from '../content/ContentCard'
 import { formatDate, LEVEL_LABELS, languageLabel } from '../content/format'
+import { VideoPlayer } from '../content/VideoPlayer'
 
 type ContentDetail = components['schemas']['ContentDetail']
 
@@ -61,6 +62,7 @@ export function ContentPage() {
       {back}
       <div className="content-meta">
         <TypeLabel content={item} />
+        {item.progress?.finished && <ProgressLabel content={item} />}
         <dl>
           <div>
             <dt>Level</dt>
@@ -83,13 +85,13 @@ export function ContentPage() {
         </dl>
       </div>
 
-      <section className="viewer" aria-label={item.type === 'video' ? 'Video' : 'Document'}>
-        <p>
-          {item.type === 'video'
-            ? 'The video player comes in the next version.'
-            : 'The document viewer comes in the next version.'}
-        </p>
-      </section>
+      {item.type === 'video' ? (
+        <VideoPlayer key={item.id} content={item} />
+      ) : (
+        <section className="viewer" aria-label="Document">
+          <p>The document viewer comes in the next version.</p>
+        </section>
+      )}
 
       {item.description && (
         <section lang={item.language}>

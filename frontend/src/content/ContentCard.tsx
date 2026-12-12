@@ -1,6 +1,7 @@
 import { Link } from 'react-router'
 import type { components } from '../api/schema'
 import { formatDuration, LEVEL_LABELS, languageLabel, TYPE_LABELS } from './format'
+import { resumePosition } from './progress'
 
 type ContentSummary = components['schemas']['ContentSummary']
 
@@ -20,6 +21,23 @@ export function TypeLabel({ content }: { content: Pick<ContentSummary, 'type' | 
   )
 }
 
+/** In words, for the learner only: "Finished", or where they stopped. */
+export function ProgressLabel({
+  content,
+}: {
+  content: Pick<ContentSummary, 'progress' | 'duration_s'>
+}) {
+  const position = resumePosition(content.progress)
+  if (content.progress?.finished) return <p className="progress progress--finished">Finished</p>
+  if (position === 0) return null
+  return (
+    <p className="progress">
+      Stopped at {formatDuration(position)}
+      {content.duration_s !== null && ` of ${formatDuration(content.duration_s)}`}
+    </p>
+  )
+}
+
 export function ContentCard({ content, from }: { content: ContentSummary; from?: string }) {
   return (
     <article className="content-card">
@@ -33,6 +51,7 @@ export function ContentCard({ content, from }: { content: ContentSummary; from?:
       <p className="content-card__meta">
         {LEVEL_LABELS[content.level]} · {languageLabel(content.language)} · {content.category.label}
       </p>
+      <ProgressLabel content={content} />
       {content.tags.length > 0 && (
         <ul className="tags tags--small" aria-label="Topics">
           {content.tags.map((tag) => (

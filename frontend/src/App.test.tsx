@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
@@ -478,7 +478,7 @@ test('a card opens the item, and the back link returns to the same search', asyn
   const user = open('/catalog?q=stat', LEARNER)
   await user.click(await screen.findByRole('link', { name: 'Introduction aux statistiques' }))
   await heading('Introduction aux statistiques')
-  expect(screen.getByText('The video player comes in the next version.')).toBeTruthy()
+  expect(screen.getByRole('region', { name: 'Video' })).toBeTruthy()
   expect(screen.getByText('Second part.')).toBeTruthy()
   expect(screen.getByRole('link', { name: 'Design' }).getAttribute('href')).toBe(
     '/catalog?tag=design',
@@ -499,4 +499,130 @@ test('home shows the newest content', async () => {
   open('/', LEARNER)
   expect(await screen.findByRole('heading', { name: 'New in the catalog' })).toBeTruthy()
   expect(screen.getByRole('link', { name: 'Browse the whole catalog' })).toBeTruthy()
+})
+
+// Video player
+
+const VIDEO = `/contents/${ITEM.id}`
+const stopped = (last_position_s: number, finished = false) => ({
+  last_position_s,
+  finished,
+  updated_at: '2026-12-11T10:00:00Z',
+})
+
+/** jsdom has no media playback: the test plays the browser's part. */
+async function openVideo(progress: unknown) {
+  const play = vi.fn(() => Promise.resolve())
+  window.HTMLMediaElement.prototype.play = play
+  answers[`GET ${VIDEO}`] = { body: { ...ITEM, transcript: null, progress } }
+  answers[`GET ${VIDEO}/stream`] = { body: { url: '/file?1', expires_at: '' } }
+  answers[`PUT ${VIDEO}/progress`] = { body: stopped(14) }
+  const user = open(VIDEO, LEARNER)
+  const video = await screen.findByLabelText<HTMLVideoElement>(ITEM.title)
+  await waitFor(() => expect(video.getAttribute('src')).toBe('/file?1'))
+  let paused = true
+  Object.defineProperty(video, 'duration', { value: 36 })
+  Object.defineProperty(video, 'paused', { get: () => paused })
+  const watchTo = (seconds: number) => {
+    paused = false
+    fireEvent.play(video)
+    video.currentTime = seconds
+    fireEvent.timeUpdate(video)
+  }
+  const pause = () => {
+    paused = true
+    fireEvent.pause(video)
+  }
+  return { user, video, play, watchTo, pause }
+}
+
+test('a video resumes where the learner stopped', async () => {
+  const { user, video, play } = await openVideo(stopped(14))
+  fireEvent.loadedMetadata(video)
+  expect(video.currentTime).toBe(14) // also for someone who uses the player's own button
+  await user.click(screen.getByRole('button', { name: 'Resume at 0:14' }))
+  expect(video.currentTime).toBe(14)
+  expect(play).toHaveBeenCalledTimes(1)
+  fireEvent.play(video)
+  expect(screen.queryByText('You stopped at 0:14.')).toBeNull()
+})
+
+test('a video can start over', async () => {
+  const { user, video } = await openVideo(stopped(14))
+  fireEvent.loadedMetadata(video)
+  await user.click(screen.getByRole('button', { name: 'Start over' }))
+  expect(video.currentTime).toBe(0)
+})
+
+test.each([
+  ['never opened', null],
+  ['barely started', stopped(3)],
+  ['finished', stopped(35, true)],
+])('no offer to resume a video %s', async (_, progress) => {
+  const { video } = await openVideo(progress)
+  fireEvent.loadedMetadata(video)
+  expect(video.currentTime).toBe(0)
+  expect(screen.queryByRole('button', { name: /Resume/ })).toBeNull()
+})
+
+test('the position is saved on pause and on leaving, not on opening', async () => {
+  const { user, video, watchTo, pause } = await openVideo(null)
+  fireEvent.loadedMetadata(video)
+  fireEvent.timeUpdate(video)
+  pause()
+  expect(sent('PUT', `${VIDEO}/progress`)).toEqual([])
+
+  watchTo(14)
+  expect(sent('PUT', `${VIDEO}/progress`)).toEqual([]) // every 10 seconds, not at each update
+  pause()
+  expect(sent('PUT', `${VIDEO}/progress`)).toMatchObject([
+    { body: { position_s: 14, duration_s: 36 }, csrf: 'csrf-1' },
+  ])
+  watchTo(20)
+  await user.click(screen.getByRole('link', { name: '← Catalog' }))
+  expect(sent('PUT', `${VIDEO}/progress`)[1]).toMatchObject({ body: { position_s: 20 } })
+})
+
+test('a position that could not be saved is sent again', async () => {
+  const { watchTo, pause, video } = await openVideo(null)
+  answers[`PUT ${VIDEO}/progress`] = { status: 503 }
+  watchTo(14)
+  pause()
+  expect(await screen.findByText(/Your position could not be saved/)).toBeTruthy()
+  answers[`PUT ${VIDEO}/progress`] = { body: stopped(14) }
+  fireEvent.pause(video)
+  await waitFor(() => expect(screen.queryByText(/could not be saved/)).toBeNull())
+})
+
+test('an expired link is replaced and the video continues', async () => {
+  const { user, video, play, watchTo } = await openVideo(null)
+  fireEvent.loadedMetadata(video)
+  watchTo(14)
+  answers[`GET ${VIDEO}/stream`] = { body: { url: '/file?2', expires_at: '' } }
+  fireEvent.error(video)
+  video.currentTime = 0 // what browsers do when a new file loads
+  fireEvent.timeUpdate(video)
+  await waitFor(() => expect(video.getAttribute('src')).toBe('/file?2'))
+  fireEvent.loadedMetadata(video)
+  expect(video.currentTime).toBe(14)
+  expect(play).toHaveBeenCalledTimes(1)
+  expect(sent('PUT', `${VIDEO}/progress`)).toEqual([])
+
+  // Failing again at once is a real problem: the learner decides.
+  fireEvent.error(video)
+  expect(await screen.findByText('The video stopped loading.')).toBeTruthy()
+  await user.click(screen.getByRole('button', { name: 'Try again' }))
+  expect(await screen.findByLabelText(ITEM.title)).toBeTruthy()
+})
+
+test('cards say how far the learner got', async () => {
+  catalogAnswers()
+  answers['GET /contents?page=1&page_size=12'] = page([
+    { ...ITEM, progress: stopped(14) },
+    { ...ITEM, id: 'b', progress: stopped(0, true) },
+    { ...ITEM, id: 'c', progress: null },
+  ])
+  open('/catalog', LEARNER)
+  expect(await screen.findByText('Stopped at 0:14 of 12:34')).toBeTruthy()
+  expect(screen.getAllByText('Finished')).toHaveLength(1)
 })

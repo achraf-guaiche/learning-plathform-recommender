@@ -30,6 +30,8 @@ class Settings(BaseSettings):
     # Upload limits, checked while the file arrives.
     max_video_bytes: int = 500 * 1024 * 1024
     max_pdf_bytes: int = 50 * 1024 * 1024
+    # How long a link to a file works. The player asks for a new one when it expires.
+    file_link_seconds: int = 600
 
     # Address of the application in the browser; used in emails and origin checks.
     public_url: str = "http://localhost:5173"
