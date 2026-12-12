@@ -86,9 +86,9 @@ test('a visitor is sent to the login page, then back after logging in', async ()
 })
 
 test.each([
-  ['learner', ['Home', 'Your topics']],
-  ['developer', ['Home', 'System status']],
-  ['admin', ['Home', 'System status', 'Contents', 'Activity log']],
+  ['learner', ['Home', 'Catalog', 'Your topics']],
+  ['developer', ['Home', 'Catalog', 'System status']],
+  ['admin', ['Home', 'Catalog', 'System status', 'Contents', 'Activity log']],
 ] as const)('%s sees only their navigation', async (role, expected) => {
   open('/', { ...LEARNER, role })
   await heading('Welcome')
@@ -391,4 +391,112 @@ test.each(['learner', 'developer'] as const)('a %s cannot open the contents page
   open('/admin/contents', { ...LEARNER, role })
   await heading('No access')
   expect(calls.some((call) => call.path.startsWith('/admin/'))).toBe(false)
+})
+
+// Catalog
+
+const ITEM = {
+  id: '7a1c2e3f-1111-4222-8333-944445555666',
+  type: 'video',
+  title: 'Introduction aux statistiques',
+  description: 'Mean and median.',
+  level: 'beginner',
+  language: 'fr',
+  category: { id: 'mathematics', label: 'Mathematics' },
+  tags: [{ id: 'design', label: 'Design' }],
+  duration_s: 754,
+  published_at: '2026-12-11T10:00:00Z',
+}
+const page = (items: unknown[], total = items.length) => ({
+  body: { items, total, page: 1, page_size: 12 },
+})
+
+function catalogAnswers() {
+  answers['GET /categories'] = { body: [{ id: 'mathematics', label: 'Mathematics' }] }
+  answers['GET /contents?page=1&page_size=12'] = page([ITEM], 30)
+}
+
+test('the catalog shows cards and keeps filters in the address', async () => {
+  catalogAnswers()
+  const user = open('/catalog', LEARNER)
+  await heading('Catalog')
+  expect(await screen.findByRole('link', { name: 'Introduction aux statistiques' })).toBeTruthy()
+  expect(screen.getByText('30 results')).toBeTruthy()
+  expect(screen.getByText('12:34')).toBeTruthy()
+  expect(screen.getByText('Beginner · French · Mathematics')).toBeTruthy()
+
+  answers['GET /contents?level=advanced&page=1&page_size=12'] = page([], 0)
+  await user.click(screen.getByText('Filters'))
+  await user.click(screen.getByLabelText('Advanced'))
+  expect(
+    await screen.findByText('Nothing matches this search. Try fewer filters or another word.'),
+  ).toBeTruthy()
+  expect(screen.getByText('(1 chosen)')).toBeTruthy()
+
+  answers['GET /contents?level=advanced&q=stat&page=1&page_size=12'] = page([ITEM])
+  await user.type(screen.getByLabelText('Search by title'), 'stat{Enter}')
+  expect(await screen.findByText('1 result for “stat”')).toBeTruthy()
+
+  await user.click(screen.getByRole('button', { name: 'Clear search and filters' }))
+  expect(await screen.findByText('30 results')).toBeTruthy()
+  expect(screen.getByLabelText<HTMLInputElement>('Advanced').checked).toBe(false)
+})
+
+test('a catalog address opens with its filters already applied', async () => {
+  catalogAnswers()
+  answers['GET /contents?tag=design&type=pdf&page=2&page_size=12'] = {
+    body: { items: [ITEM], total: 13, page: 2, page_size: 12 },
+  }
+  const user = open('/catalog?tag=design&type=pdf&page=2', LEARNER)
+  expect(await screen.findByText('Page 2 of 2')).toBeTruthy()
+  expect(screen.getByLabelText<HTMLInputElement>('Design').checked).toBe(true)
+  expect(screen.getByLabelText<HTMLInputElement>('PDF').checked).toBe(true)
+  answers['GET /contents?tag=design&type=pdf&page=1&page_size=12'] = page([ITEM], 13)
+  await user.click(screen.getByRole('button', { name: 'Previous' }))
+  expect(await screen.findByText('Page 1 of 2')).toBeTruthy()
+})
+
+test('an invalid catalog address can be cleared', async () => {
+  catalogAnswers()
+  answers['GET /contents?level=expert&page=1&page_size=12'] = { status: 422, body: {} }
+  const user = open('/catalog?level=expert', LEARNER)
+  expect(
+    await screen.findByText('This search address contains values that do not exist.'),
+  ).toBeTruthy()
+  await user.click(
+    screen.getAllByRole('button', { name: 'Clear search and filters' })[0] as HTMLElement,
+  )
+  expect(await screen.findByText('30 results')).toBeTruthy()
+})
+
+test('a card opens the item, and the back link returns to the same search', async () => {
+  catalogAnswers()
+  answers['GET /contents?q=stat&page=1&page_size=12'] = page([ITEM])
+  answers[`GET /contents/${ITEM.id}`] = {
+    body: { ...ITEM, transcript: 'First part.\n\nSecond part.' },
+  }
+  const user = open('/catalog?q=stat', LEARNER)
+  await user.click(await screen.findByRole('link', { name: 'Introduction aux statistiques' }))
+  await heading('Introduction aux statistiques')
+  expect(screen.getByText('The video player comes in the next version.')).toBeTruthy()
+  expect(screen.getByText('Second part.')).toBeTruthy()
+  expect(screen.getByRole('link', { name: 'Design' }).getAttribute('href')).toBe(
+    '/catalog?tag=design',
+  )
+  await user.click(screen.getByRole('link', { name: '← Catalog' }))
+  expect(await screen.findByText('1 result for “stat”')).toBeTruthy()
+})
+
+test('an unknown item says it is not available', async () => {
+  answers[`GET /contents/${ITEM.id}`] = { status: 404, body: { error: { message: 'Not found' } } }
+  open(`/contents/${ITEM.id}`, LEARNER)
+  await heading('Content not found')
+  expect(screen.getByRole('link', { name: '← Catalog' }).getAttribute('href')).toBe('/catalog')
+})
+
+test('home shows the newest content', async () => {
+  answers['GET /contents?page_size=4'] = page([ITEM])
+  open('/', LEARNER)
+  expect(await screen.findByRole('heading', { name: 'New in the catalog' })).toBeTruthy()
+  expect(screen.getByRole('link', { name: 'Browse the whole catalog' })).toBeTruthy()
 })

@@ -7,6 +7,7 @@ import { Message } from './Message'
 
 const NAVIGATION: { to: string; label: string; roles: Account['role'][] }[] = [
   { to: '/', label: 'Home', roles: ['learner', 'developer', 'admin'] },
+  { to: '/catalog', label: 'Catalog', roles: ['learner', 'developer', 'admin'] },
   { to: '/topics', label: 'Your topics', roles: ['learner'] },
   { to: '/system', label: 'System status', roles: ['developer', 'admin'] },
   { to: '/admin/contents', label: 'Contents', roles: ['admin'] },

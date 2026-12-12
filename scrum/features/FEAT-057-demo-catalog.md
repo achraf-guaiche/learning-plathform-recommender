@@ -1,6 +1,6 @@
 # FEAT-057: Demo catalog
 
-**Status:** Review · **Sprint:** 2 · **Points:** 3 · **Branch:** `feature/FEAT-057-demo-catalog`
+**Status:** Done · **Sprint:** 2 · **Points:** 3 · **Branch:** `feature/FEAT-057-demo-catalog`
 **Specification section:** none (gap): every later feature needs real files to play, read, rate and recommend
 
 ## User story
