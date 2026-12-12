@@ -40,6 +40,8 @@ class Account(BaseModel):
     interests: list[str]
     # False until the learner has chosen topics or skipped them.
     onboarded: bool
+    # May what this person does be recorded? Null until they have answered.
+    consent: bool | None
     # To send back in the X-CSRF-Token header of every POST, PUT, PATCH and DELETE.
     csrf_token: str
 
@@ -53,6 +55,14 @@ class InterestsRequest(_Request):
     interests: Annotated[
         list[Annotated[str, Field(max_length=100)]], Field(max_length=100), AfterValidator(_unique)
     ]
+
+
+class ConsentRequest(_Request):
+    allow: Annotated[bool, Field(strict=True)]
+
+
+class DeleteAccountRequest(_Request):
+    password: Annotated[SecretStr, Field(min_length=1, max_length=128)]
 
 
 class Message(BaseModel):

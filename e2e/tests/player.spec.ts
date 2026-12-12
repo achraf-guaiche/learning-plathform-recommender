@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { expectTitle, publishContent, register, uniqueEmail } from './helpers'
+import { expectTitle, publishContent, register, skipOnboarding, uniqueEmail } from './helpers'
 
 const TITLE = `Player ${Date.now()}`
 let id = ''
@@ -10,8 +10,7 @@ test.beforeAll(async ({ browser }) => {
 
 async function newLearner(page: Page) {
   await register(page, uniqueEmail('player'), 'a long password')
-  await page.getByRole('button', { name: 'Skip for now' }).click()
-  await expectTitle(page, 'Welcome')
+  await skipOnboarding(page)
 }
 
 const position = (page: Page) =>

@@ -180,7 +180,11 @@ export interface paths {
         get: operations["me_api_v1_auth_me_get"];
         put?: never;
         post?: never;
-        delete?: never;
+        /**
+         * Delete Account
+         * @description The password is asked again: an open session is not enough.
+         */
+        delete: operations["delete_account_api_v1_auth_me_delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -199,6 +203,26 @@ export interface paths {
          * @description Save the learner's topics. An empty list means they skipped the question.
          */
         put: operations["choose_interests_api_v1_auth_me_interests_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/me/consent": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Choose Consent
+         * @description Allow or refuse the recording of activity. Can be changed at any time.
+         */
+        put: operations["choose_consent_api_v1_auth_me_consent_put"];
         post?: never;
         delete?: never;
         options?: never;
@@ -434,6 +458,47 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List History
+         * @description What the person asking watched and said, latest first.
+         */
+        get: operations["list_history_api_v1_me_history_get"];
+        put?: never;
+        post?: never;
+        /** Delete History */
+        delete: operations["delete_history_api_v1_me_history_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/history/{content_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete History Item
+         * @description Same answer when there was nothing to delete.
+         */
+        delete: operations["delete_history_item_api_v1_me_history__content_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -452,6 +517,8 @@ export interface components {
             interests: string[];
             /** Onboarded */
             onboarded: boolean;
+            /** Consent */
+            consent: boolean | null;
             /** Csrf Token */
             csrf_token: string;
         };
@@ -543,6 +610,11 @@ export interface components {
             redis: boolean;
             /** Storage */
             storage: boolean;
+        };
+        /** ConsentRequest */
+        ConsentRequest: {
+            /** Allow */
+            allow: boolean;
         };
         /** ContentDetail */
         ContentDetail: {
@@ -646,6 +718,14 @@ export interface components {
          * @enum {string}
          */
         ContentType: "video" | "pdf";
+        /** DeleteAccountRequest */
+        DeleteAccountRequest: {
+            /**
+             * Password
+             * Format: password
+             */
+            password: string;
+        };
         /**
          * FeedbackInput
          * @description Only the fields sent are changed. Null removes a rating, a like or a dislike.
@@ -697,6 +777,35 @@ export interface components {
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
+        };
+        /** HistoryItem */
+        HistoryItem: {
+            /**
+             * Content Id
+             * Format: uuid
+             */
+            content_id: string;
+            type: components["schemas"]["ContentType"];
+            /** Title */
+            title: string | null;
+            /**
+             * Last Activity At
+             * Format: date-time
+             */
+            last_activity_at: string;
+            progress: components["schemas"]["ProgressOut"] | null;
+            feedback: components["schemas"]["FeedbackOut"] | null;
+        };
+        /** HistoryPage */
+        HistoryPage: {
+            /** Items */
+            items: components["schemas"]["HistoryItem"][];
+            /** Total */
+            total: number;
+            /** Page */
+            page: number;
+            /** Page Size */
+            page_size: number;
         };
         /** InterestsRequest */
         InterestsRequest: {
@@ -1238,6 +1347,37 @@ export interface operations {
             };
         };
     };
+    delete_account_api_v1_auth_me_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeleteAccountRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     choose_interests_api_v1_auth_me_interests_put: {
         parameters: {
             query?: never;
@@ -1248,6 +1388,39 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["InterestsRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Account"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    choose_consent_api_v1_auth_me_consent_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConsentRequest"];
             };
         };
         responses: {
@@ -1636,6 +1809,85 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Readiness"];
+                };
+            };
+        };
+    };
+    list_history_api_v1_me_history_get: {
+        parameters: {
+            query?: {
+                page?: number;
+                page_size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HistoryPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_history_api_v1_me_history_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    delete_history_item_api_v1_me_history__content_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                content_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

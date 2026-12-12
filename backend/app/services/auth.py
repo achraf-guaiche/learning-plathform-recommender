@@ -114,6 +114,14 @@ def choose_interests(db: Session, user: User, interests: list[str]) -> None:
     db.commit()
 
 
+def choose_consent(db: Session, user: User, allow: bool) -> None:
+    now = datetime.now(UTC)
+    # Allowing twice keeps the first date: that is since when tracking is allowed.
+    user.consent_at = (user.consent_at or now) if allow else None
+    user.consent_answered_at = now
+    db.commit()
+
+
 def send_reset_link(db: Session, email: str) -> None:
     """Runs in the worker for known and unknown emails alike, so timing reveals nothing."""
     user = _find_user(db, email)

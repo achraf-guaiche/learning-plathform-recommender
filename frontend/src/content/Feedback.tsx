@@ -33,6 +33,7 @@ export function Feedback({ content }: { content: ContentDetail }) {
         (old) => old && { ...old, feedback },
       )
       void client.invalidateQueries({ queryKey: ['catalog'] })
+      void client.invalidateQueries({ queryKey: ['history'] })
     },
     onError: (caught) =>
       setError(

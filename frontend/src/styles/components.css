@@ -308,6 +308,47 @@ fieldset.field legend {
   color: var(--color-surface);
 }
 
+.prose {
+  display: grid;
+  gap: var(--space-3);
+  max-width: var(--width-text);
+}
+
+.confirm {
+  display: grid;
+  gap: var(--space-2);
+  justify-items: start;
+}
+
+.confirm:focus {
+  outline: none;
+}
+
+.main .history {
+  gap: var(--space-4);
+  justify-items: stretch;
+  max-width: 48rem;
+}
+
+.history__list {
+  display: grid;
+  list-style: none;
+}
+
+.history__list li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3) var(--space-6);
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-4) 0;
+  border-top: 1px solid var(--color-border);
+}
+
+.history__title {
+  font-weight: 650;
+}
+
 .upload {
   display: grid;
   gap: var(--space-2);

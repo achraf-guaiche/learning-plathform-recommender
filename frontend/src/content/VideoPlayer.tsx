@@ -68,6 +68,7 @@ export function VideoPlayer({ content }: { content: ContentDetail }) {
           (old) => old && { ...old, progress },
         )
         void client.invalidateQueries({ queryKey: ['catalog'] })
+        void client.invalidateQueries({ queryKey: ['history'] })
       } catch {
         // Watching goes on; the next save tries again, unless there is a newer position by then.
         unsavedPosition.current ??= body

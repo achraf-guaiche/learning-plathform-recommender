@@ -13,6 +13,7 @@ const LEARNER: Account = {
   role: 'learner',
   interests: [],
   onboarded: true,
+  consent: false,
   csrf_token: 'csrf-1',
 }
 const TOPICS = [
@@ -91,9 +92,9 @@ test('a visitor is sent to the login page, then back after logging in', async ()
 })
 
 test.each([
-  ['learner', ['Home', 'Catalog', 'Your topics']],
-  ['developer', ['Home', 'Catalog', 'System status']],
-  ['admin', ['Home', 'Catalog', 'System status', 'Contents', 'Activity log']],
+  ['learner', ['Home', 'Catalog', 'Your topics', 'Your data']],
+  ['developer', ['Home', 'Catalog', 'System status', 'Your data']],
+  ['admin', ['Home', 'Catalog', 'System status', 'Contents', 'Activity log', 'Your data']],
 ] as const)('%s sees only their navigation', async (role, expected) => {
   open('/', { ...LEARNER, role })
   await heading('Welcome')
@@ -821,4 +822,105 @@ test('cards mark favorites in words', async () => {
   ])
   open('/catalog', LEARNER)
   expect(await screen.findAllByText('Favorite')).toHaveLength(1)
+})
+
+// Consent, history and account deletion
+
+test('a learner is asked once about their activity, and a no is an answer', async () => {
+  const user = open('/catalog', { ...LEARNER, consent: null })
+  await heading('May we use your activity?')
+  expect(screen.queryByRole('navigation')).toBeNull()
+  answers['PUT /auth/me/consent'] = { body: LEARNER }
+  await user.click(screen.getByRole('button', { name: 'No thanks' }))
+  await heading('Welcome')
+  expect(sent('PUT', '/auth/me/consent')).toMatchObject([
+    { body: { allow: false }, csrf: 'csrf-1' },
+  ])
+})
+
+test('topics come before the question, and staff are not asked', async () => {
+  const user = open('/', { ...LEARNER, onboarded: false, consent: null })
+  answers['PUT /auth/me/interests'] = { body: { ...LEARNER, consent: null } }
+  await user.click(await screen.findByRole('button', { name: 'Skip for now' }))
+  await heading('May we use your activity?')
+  cleanup()
+  open('/', { ...LEARNER, role: 'developer', consent: null })
+  await heading('Welcome')
+})
+
+const HISTORY = '/me/history?page=1&page_size=20'
+const past = (content_id: string, title: string | null, rest: object) => ({
+  content_id,
+  title,
+  type: 'video',
+  last_activity_at: '2026-12-11T10:00:00Z',
+  progress: null,
+  feedback: null,
+  ...rest,
+})
+
+function historyAnswer(items: unknown[], total = items.length) {
+  answers[`GET ${HISTORY}`] = { body: { items, total, page: 1, page_size: 20 } }
+}
+
+test('consent can be changed on the data page', async () => {
+  historyAnswer([])
+  const user = open('/your-data', LEARNER)
+  expect(await screen.findByText('Not allowed')).toBeTruthy()
+  expect(await screen.findByText('Nothing is saved.')).toBeTruthy()
+  answers['PUT /auth/me/consent'] = { body: { ...LEARNER, consent: true } }
+  await user.click(screen.getByRole('button', { name: 'Allow' }))
+  expect(await screen.findByText('Allowed')).toBeTruthy()
+  answers['PUT /auth/me/consent'] = { body: LEARNER }
+  await user.click(screen.getByRole('button', { name: 'Stop using my activity' }))
+  expect(await screen.findByText('Not allowed')).toBeTruthy()
+  const choices = sent('PUT', '/auth/me/consent').map((call) => call.body)
+  expect(choices).toEqual([{ allow: true }, { allow: false }])
+})
+
+test('the history is described in words, and deleted after confirmation', async () => {
+  const first = past('a', 'Sleep and memory', {
+    progress: stopped(14),
+    feedback: { ...NO_OPINION, rating: 4, like: false },
+  })
+  const second = past('b', null, { feedback: NO_OPINION })
+  historyAnswer([first, second])
+  const user = open('/your-data', LEARNER)
+  expect(await screen.findByText('Stopped at 0:14 · Rated 4 out of 5 · Disliked')).toBeTruthy()
+  expect(screen.getByText('No longer available')).toBeTruthy()
+  expect(screen.getByText('Feedback removed')).toBeTruthy()
+
+  const name = 'Delete Sleep and memory from your history'
+  await user.click(screen.getByRole('button', { name }))
+  await user.click(screen.getByRole('button', { name: 'Cancel' }))
+  expect(sent('DELETE', '/me/history/a')).toEqual([])
+  answers['DELETE /me/history/a'] = { status: 204 }
+  await user.click(screen.getByRole('button', { name }))
+  historyAnswer([second])
+  await user.click(screen.getByRole('button', { name: 'Delete' }))
+  await waitFor(() => expect(screen.queryByText('Sleep and memory')).toBeNull())
+  expect(document.activeElement?.textContent).toBe('Your history')
+
+  await user.click(screen.getByRole('button', { name: 'Delete all history' }))
+  await user.click(screen.getByRole('button', { name: 'Delete everything' }))
+  expect((await screen.findByRole('alert')).textContent).toContain('cannot be reached')
+  answers['DELETE /me/history'] = { status: 204 }
+  historyAnswer([])
+  await user.click(screen.getByRole('button', { name: 'Delete everything' }))
+  expect(await screen.findByText('Nothing is saved.')).toBeTruthy()
+})
+
+test('deleting the account needs the password', async () => {
+  historyAnswer([])
+  const user = open('/your-data', LEARNER)
+  await user.click(await screen.findByRole('button', { name: 'Delete my account' }))
+  const confirm = screen.getByRole('button', { name: 'Delete my account for good' })
+  await user.click(confirm)
+  expect(screen.getByText('Enter your password.')).toBeTruthy()
+  expect(sent('DELETE', '/auth/me')).toEqual([])
+  answers['DELETE /auth/me'] = { status: 403 }
+  await user.type(field('Your password'), 'wrong')
+  await user.click(confirm)
+  expect(await screen.findByText('Wrong password.')).toBeTruthy()
+  expect(sent('DELETE', '/auth/me')[0]?.body).toEqual({ password: 'wrong' })
 })

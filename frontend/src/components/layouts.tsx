@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router'
 import { ApiError } from '../api/client'
-import { type Account, logOut, needsTopics, useAccount } from '../auth/account'
+import { type Account, logOut, needsConsent, needsTopics, useAccount } from '../auth/account'
 import { Button } from './Button'
 import { Message } from './Message'
 
@@ -12,6 +12,7 @@ const NAVIGATION: { to: string; label: string; roles: Account['role'][] }[] = [
   { to: '/system', label: 'System status', roles: ['developer', 'admin'] },
   { to: '/admin/contents', label: 'Contents', roles: ['admin'] },
   { to: '/activity', label: 'Activity log', roles: ['admin'] },
+  { to: '/your-data', label: 'Your data', roles: ['learner', 'developer', 'admin'] },
 ]
 
 function Wordmark() {
@@ -63,9 +64,10 @@ export function AppLayout() {
   const { data: account } = useAccount()
   const main = useFocusOnNavigation()
   if (!account) return null
-  const links = needsTopics(account)
-    ? []
-    : NAVIGATION.filter((link) => link.roles.includes(account.role))
+  const links =
+    needsTopics(account) || needsConsent(account)
+      ? []
+      : NAVIGATION.filter((link) => link.roles.includes(account.role))
   return (
     <>
       <a className="skip-link" href="#main">
