@@ -1,6 +1,6 @@
 # BUG-004: A database test fails by chance
 
-**Status:** Review · **Severity:** Minor · **Found in:** FEAT-002 (found during FEAT-013) · **Branch:** `fix/BUG-004-random-test`
+**Status:** Done · **Severity:** Minor · **Found in:** FEAT-002 (found during FEAT-013) · **Branch:** `fix/BUG-004-random-test`
 
 ## Steps to reproduce
 
