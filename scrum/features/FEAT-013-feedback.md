@@ -1,6 +1,6 @@
 # FEAT-013: Feedback
 
-**Status:** Review · **Sprint:** 2 · **Points:** 3 · **Branch:** `feature/FEAT-013-feedback`
+**Status:** Done · **Sprint:** 2 · **Points:** 3 · **Branch:** `feature/FEAT-013-feedback`
 **Specification section:** Learner requirement 5; table `feedback`; `PUT /contents/{id}/feedback`
 
 ## User story

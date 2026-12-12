@@ -27,7 +27,7 @@ whose velocity was 31 points: sprints are planned at about 34.
 | FEAT-010 | Catalog and item pages | Must | 5 | 2 | Done |
 | FEAT-011 | Video player with resume, signed links **(gap: progress endpoint; storage not reachable by browsers)** | Must | 8 | 2 | Done |
 | FEAT-012 | PDF viewer | Must | 3 | 2 | Done |
-| FEAT-013 | Feedback: rating, favorite, like, dislike, not interested | Must | 3 | 2 | Review |
+| FEAT-013 | Feedback: rating, favorite, like, dislike, not interested | Must | 3 | 2 | Done |
 | FEAT-014 | Admin management of users and roles **(gap: endpoints)** | Must | 3 | 5 | To do |
 | FEAT-057 | Demo catalog: openly licensed videos and PDFs, labelled as demo content | Should | 3 | 2 | Done |
 
@@ -125,7 +125,7 @@ whose velocity was 31 points: sprints are planned at about 34.
 | BUG-001 | Worker stays unhealthy after the computer sleeps | Minor | FEAT-001 | Done |
 | BUG-002 | PostgreSQL logs the email of a refused duplicate registration | Major | FEAT-003 | Done |
 | BUG-003 | Catalog check constraints have doubled names | Minor | FEAT-008 | Done |
-| BUG-004 | A database test fails by chance, about 1 run in 160 | Minor | FEAT-002 | To do |
+| BUG-004 | A database test fails by chance, about 1 run in 160 | Minor | FEAT-002 | Review |
 
 ## Traceability
 
