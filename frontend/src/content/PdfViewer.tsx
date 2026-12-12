@@ -3,6 +3,7 @@ import { ApiError, request } from '../api/client'
 import type { components } from '../api/schema'
 import { Button } from '../components/Button'
 import { Message } from '../components/Message'
+import { usePageRead } from '../tracking/usePageRead'
 import type { PdfDocument, Problem } from './pdf'
 
 type ContentDetail = components['schemas']['ContentDetail']
@@ -107,6 +108,8 @@ export function PdfViewer({ content }: { content: ContentDetail }) {
     void draw(pdf)
     return () => controller.abort()
   }, [pdf, page, zoom, width])
+
+  usePageRead(content.id, pdf && drawn === page && !pageFailed ? page : null)
 
   const pages = pdf?.numPages ?? 0
 

@@ -857,6 +857,8 @@ const past = (content_id: string, title: string | null, rest: object) => ({
   last_activity_at: '2026-12-11T10:00:00Z',
   progress: null,
   feedback: null,
+  completion: null,
+  pages_read: 0,
   events: 0,
   ...rest,
 })
@@ -982,10 +984,10 @@ test('searches are recorded when submitted, and shown with the data', async () =
   expect(eventsSent()).toMatchObject([{ type: 'search', value: 'python' }])
   cleanup()
 
-  historyAnswer([past('a', 'Sleep', { events: 3 })])
+  historyAnswer([past('a', 'Sleep', { events: 3, completion: 0.999, pages_read: 2 })])
   const body = { items: [{ id: 's', text: 'python', occurred_at: '2026-12-11T10:00:00Z' }] }
   answers[`GET ${SEARCHES}`] = { body: { ...body, total: 1, page: 1, page_size: 20 } }
   open('/your-data', LEARNER)
-  expect(await screen.findByText('3 recorded actions')).toBeTruthy()
+  expect(await screen.findByText('Watched 99% · Read 2 pages · 3 recorded actions')).toBeTruthy()
   expect(await screen.findByText(/python/)).toBeTruthy()
 })

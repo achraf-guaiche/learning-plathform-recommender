@@ -28,6 +28,7 @@ class Entry:
     progress: Progress | None
     feedback: Feedback | None
     events: int
+    pages_read: int
 
 
 def list_entries(
@@ -56,18 +57,22 @@ def list_entries(
     stopped = progress.of_user(db, user_id, ids)
     opinions = feedback.of_user(db, user_id, ids)
     counted = db.execute(
-        select(Event.content_id, func.count())
+        select(
+            Event.content_id,
+            func.count(),
+            func.count(Event.value.distinct()).filter(Event.type == EventType.PDF_VIEW),
+        )
         .where(Event.user_id == user_id, Event.content_id.in_(ids))
         .group_by(Event.content_id)
     )
-    counts = {content_id: number for content_id, number in counted}
+    counts = {content_id: (events, pages) for content_id, events, pages in counted}
     entries = [
         Entry(
             content,
             last_at,
             stopped.get(content.id),
             opinions.get(content.id),
-            counts.get(content.id, 0),
+            *counts.get(content.id, (0, 0)),
         )
         for content, last_at in rows
     ]

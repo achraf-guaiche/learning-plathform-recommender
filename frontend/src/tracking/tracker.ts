@@ -14,6 +14,7 @@ export type TrackedEvent =
   | Omit<Schemas['OpenEvent'], Added>
   | Omit<Schemas['PlayerEvent'], Added>
   | Omit<Schemas['HeartbeatEvent'], Added>
+  | Omit<Schemas['PdfViewEvent'], Added>
   | Omit<Schemas['FeedbackEvent'], Added>
   | Omit<Schemas['SearchEvent'], Added>
 

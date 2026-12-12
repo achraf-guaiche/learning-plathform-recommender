@@ -14,11 +14,13 @@ from app.schemas.events import (
     BatchResult,
     EventInput,
     HeartbeatEvent,
+    PdfViewEvent,
     PlayerEvent,
     Reason,
     RefusedEvent,
     event_adapter,
 )
+from app.services import watched
 
 MAX_AGE = timedelta(hours=24)
 # Left after correcting the clock: the time that the request took.
@@ -69,6 +71,7 @@ def record(
 
     refused: list[RefusedEvent] = []
     rows = []
+    heartbeats: dict[uuid.UUID, watched.Heartbeat] = {}
     for index, event in enumerate(parsed):
         reason: Reason | None = None
         occurred_at = now
@@ -87,17 +90,34 @@ def record(
             type_ = contents.get(event.content_id)
             if type_ is None:
                 reason = "unknown_content"
-            elif isinstance(event, PlayerEvent | HeartbeatEvent) and type_ != ContentType.VIDEO:
+            elif (
+                isinstance(event, PlayerEvent | HeartbeatEvent) and type_ != ContentType.VIDEO
+            ) or (isinstance(event, PdfViewEvent) and type_ != ContentType.PDF):
                 reason = "invalid"
         if event is None or reason:
             refused.append(RefusedEvent(index=index, reason=reason or "invalid"))
             continue
-        rows.append(event.model_dump() | {"user_id": user_id, "occurred_at": min(occurred_at, now)})
+        occurred_at = min(occurred_at, now)
+        rows.append(
+            event.model_dump(exclude={"duration_s"})
+            | {"user_id": user_id, "occurred_at": occurred_at}
+        )
+        if isinstance(event, HeartbeatEvent):
+            heartbeats[event.id] = watched.Heartbeat(
+                content_id=event.content_id,
+                start=event.value[0],
+                end=event.value[1],
+                duration_s=event.duration_s,
+                occurred_at=occurred_at,
+                session_id=event.session_id,
+                recommendation_id=event.recommendation_id,
+            )
 
-    stored = 0
+    stored: set[uuid.UUID] = set()
     if rows:
         # The id is unique for everyone: an event of someone else can never be replaced.
         statement = insert(Event).values(rows).on_conflict_do_nothing(index_elements=[Event.id])
-        stored = len(db.scalars(statement.returning(Event.id)).all())
+        stored = set(db.scalars(statement.returning(Event.id)))
+        watched.add(db, user_id, [h for id_, h in heartbeats.items() if id_ in stored])
     db.commit()
-    return BatchResult(stored=stored, duplicates=len(rows) - stored, refused=refused)
+    return BatchResult(stored=len(stored), duplicates=len(rows) - len(stored), refused=refused)

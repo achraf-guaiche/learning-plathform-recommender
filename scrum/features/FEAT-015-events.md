@@ -1,6 +1,6 @@
 # FEAT-015: Events and browser tracker
 
-**Status:** Review · **Sprint:** 3 · **Points:** 8 · **Branch:** `feature/FEAT-015-events`
+**Status:** Done · **Sprint:** 3 · **Points:** 8 · **Branch:** `feature/FEAT-015-events`
 **Specification section:** "Events to collect" and its rules; table `events`; `POST /events/batch`; "Rate-limit login
 and event routes"
 

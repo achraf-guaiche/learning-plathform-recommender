@@ -2,7 +2,7 @@ import uuid
 from datetime import datetime
 from enum import StrEnum
 
-from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Index, String, func
+from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Index, String, func, text
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -15,6 +15,8 @@ class EventType(StrEnum):
     PAUSE = "pause"
     SEEK = "seek"
     HEARTBEAT = "heartbeat"
+    COMPLETE = "complete"  # made by the server (services/watched.py)
+    PDF_VIEW = "pdf_view"
     FAVORITE = "favorite"
     LIKE = "like"
     DISLIKE = "dislike"
@@ -32,6 +34,13 @@ class Event(Base):
     __table_args__ = (
         CheckConstraint(f"type IN ({', '.join(repr(t.value) for t in EventType)})", name="type"),
         CheckConstraint("(type = 'search') = (content_id IS NULL)", name="content"),
+        Index(
+            "uq_events_complete",
+            "user_id",
+            "content_id",
+            unique=True,
+            postgresql_where=text("type = 'complete'"),
+        ),
         Index("ix_events_user_id_occurred_at", "user_id", "occurred_at"),
         Index("ix_events_content_id_occurred_at", "content_id", "occurred_at"),
     )

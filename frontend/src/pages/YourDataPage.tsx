@@ -21,10 +21,14 @@ type SearchesPage = components['schemas']['SearchesPage']
 const PAGE_SIZE = 20
 
 /** Everything stored about an item, in words. */
-export function describeActivity({ progress, feedback, events }: HistoryItem): string {
+export function describeActivity(item: HistoryItem): string {
+  const { progress, feedback, completion, pages_read: pages, events } = item
   const parts = [
     progress &&
       (progress.finished ? 'Finished' : `Stopped at ${formatDuration(progress.last_position_s)}`),
+    // Rounded down: 100% means all of it.
+    completion ? `Watched ${Math.max(1, Math.floor(completion * 100))}%` : '',
+    pages > 0 && `Read ${pages} ${pages === 1 ? 'page' : 'pages'}`,
     feedback?.rating && `Rated ${feedback.rating} out of 5`,
     feedback?.favorite && 'Favorite',
     feedback?.like === true && 'Liked',

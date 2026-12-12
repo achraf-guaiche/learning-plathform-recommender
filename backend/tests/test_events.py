@@ -45,6 +45,7 @@ def event(type_: str, content: Content | None, value: Any = None, **rest: Any) -
         "content_id": str(content.id) if content else None,
         "value": value,
         "occurred_at": datetime.now(UTC).isoformat(),
+        **({"duration_s": 100} if type_ == "heartbeat" else {}),
         **rest,
     }
 
@@ -75,11 +76,13 @@ def test_every_type_is_stored(
         event("dislike", video, False),
         event("not_interested", video, True),
         event("search", None, "  python  "),
+        event("pdf_view", add(session, "Document", type_=ContentType.PDF), 3),
     ]
-    assert {e["type"] for e in events} == set(EventType)
+    # The server makes "complete" itself.
+    assert {e["type"] for e in events} == set(EventType) - {EventType.COMPLETE}
     response = send(client, headers, *events)
     assert response.status_code == 200, response.text
-    assert response.json() == {"stored": 10, "duplicates": 0, "refused": []}
+    assert response.json() == {"stored": 11, "duplicates": 0, "refused": []}
 
     stored = {e.type: e for e in session.scalars(select(Event))}
     assert {e.user_id for e in stored.values()} == {user.id}
@@ -140,6 +143,11 @@ def test_invalid_events_do_not_lose_the_others(
         (event("heartbeat", video, [0, 3600]), "invalid"),
         (event("heartbeat", video, [1]), "invalid"),
         (event("heartbeat", document, [0, 5]), "invalid"),
+        (event("heartbeat", video, [0, 5], duration_s=0), "invalid"),
+        (event("complete", video, 1), "invalid"),
+        (event("pdf_view", video, 1), "invalid"),
+        (event("pdf_view", document, 0), "invalid"),
+        (event("pdf_view", document, 1.5), "invalid"),
         (event("like", video, "yes"), "invalid"),
         (event("open", video, 3), "invalid"),
         (event("search", video, "python"), "invalid"),

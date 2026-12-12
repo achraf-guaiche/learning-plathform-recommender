@@ -11,11 +11,14 @@ export class WatchedInterval {
   private from: number | null = null
   private to = 0
   private since = 0
+  private duration = 0
 
   constructor(private contentId: string) {}
 
-  /** The player moved forward by itself. */
-  advance(position: number) {
+  /** The player moved forward by itself, in a video of this length. */
+  advance(position: number, duration: number) {
+    // Not known in the first moments, which still count.
+    if (Number.isFinite(duration)) this.duration = duration
     if (this.from === null || position < this.to) {
       this.close()
       this.from = position
@@ -39,8 +42,9 @@ export class WatchedInterval {
   close() {
     if (this.from !== null) {
       const value = [round(this.from), round(this.to)]
-      if ((value[1] as number) > (value[0] as number)) {
-        track({ type: 'heartbeat', content_id: this.contentId, value })
+      // Without a length there is no share to measure.
+      if (this.duration > 0 && (value[1] as number) > (value[0] as number)) {
+        track({ type: 'heartbeat', content_id: this.contentId, value, duration_s: this.duration })
       }
     }
     this.from = null

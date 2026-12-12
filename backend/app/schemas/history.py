@@ -15,6 +15,9 @@ class HistoryItem(BaseModel):
     last_activity_at: datetime
     progress: ProgressOut | None
     feedback: FeedbackOut | None
+    # Share of the video really watched, from 0 to 1, and different PDF pages read.
+    completion: float | None
+    pages_read: int
     # How many actions were recorded, with the person's consent.
     events: int
 

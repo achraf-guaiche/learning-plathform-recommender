@@ -15,7 +15,9 @@ description: Project conventions for recommendation algorithms, training, evalua
 ## Events
 
 - `events` holds actions (`schemas/events.py` gives the value of each type). Ratings are not events: read `feedback`.
-- A heartbeat is an interval really watched. Count unique seconds, never the number of heartbeats or the last position.
+- `progress.completion` is the share of unique seconds watched, filled only with consent (`services/watched.py`). Use it,
+  never the number of heartbeats, the last position or `progress.finished`, which a skip to the end also sets.
+- The server makes one `complete` event per learner and video, at 90%. PDFs have `pdf_view` (page read), no completion.
 - `open` means an item was opened from anywhere; `click` is kept for suggestions (FEAT-024).
 
 ## No leakage
