@@ -1,8 +1,8 @@
 # Product backlog
 
 Source of truth: [the specification](../Learning%20platform%20recommender%20specification.md).
-Items marked **(gap)** are needed but missing from the specification. Points were re-estimated after sprint 1,
-whose velocity was 31 points: sprints are planned at about 34.
+Items marked **(gap)** are needed but missing from the specification. Points were re-estimated after sprint 1.
+Velocity was 31 points in sprint 1 and 36 in sprint 2: sprints are planned at about 34.
 
 ## Epic 1: Foundation (sprint 1)
 
@@ -125,7 +125,7 @@ whose velocity was 31 points: sprints are planned at about 34.
 | BUG-001 | Worker stays unhealthy after the computer sleeps | Minor | FEAT-001 | Done |
 | BUG-002 | PostgreSQL logs the email of a refused duplicate registration | Major | FEAT-003 | Done |
 | BUG-003 | Catalog check constraints have doubled names | Minor | FEAT-008 | Done |
-| BUG-004 | A database test fails by chance, about 1 run in 160 | Minor | FEAT-002 | Review |
+| BUG-004 | A database test fails by chance, about 1 run in 160 | Minor | FEAT-002 | Done |
 
 ## Traceability
 
