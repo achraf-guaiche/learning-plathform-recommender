@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
-import { expectTitle, publishContent, register, uniqueEmail } from './helpers'
+import { expectTitle, publishContent, register, skipOnboarding, uniqueEmail } from './helpers'
 
 const WORD = `zebra${Date.now()}`
 
@@ -13,8 +13,7 @@ test.beforeAll(async ({ browser }) => {
 
 test('a learner searches, filters, opens an item and comes back', async ({ page }) => {
   await register(page, uniqueEmail('catalog'), 'a long password')
-  await page.getByRole('button', { name: 'Skip for now' }).click()
-  await expectTitle(page, 'Welcome')
+  await skipOnboarding(page)
   await page.getByRole('navigation').getByRole('link', { name: 'Catalog' }).click()
   await expectTitle(page, 'Catalog')
 

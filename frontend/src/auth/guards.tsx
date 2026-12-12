@@ -3,7 +3,7 @@ import { Navigate, Outlet, useLocation } from 'react-router'
 import { Button } from '../components/Button'
 import { Message } from '../components/Message'
 import { Page } from '../components/Page'
-import { type Account, needsTopics, useAccount } from './account'
+import { type Account, needsConsent, needsTopics, useAccount } from './account'
 
 function Waiting() {
   const { isError, isFetching, refetch } = useAccount()
@@ -34,6 +34,9 @@ export function RequireAccount() {
   }
   if (needsTopics(account) && location.pathname !== '/topics') {
     return <Navigate to="/topics" replace />
+  }
+  if (!needsTopics(account) && needsConsent(account) && location.pathname !== '/consent') {
+    return <Navigate to="/consent" replace />
   }
   return <Outlet />
 }

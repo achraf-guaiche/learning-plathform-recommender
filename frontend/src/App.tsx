@@ -5,6 +5,7 @@ import { ActivityPage } from './pages/ActivityPage'
 import { ContentEditPage } from './pages/admin/ContentEditPage'
 import { ContentsPage } from './pages/admin/ContentsPage'
 import { CatalogPage } from './pages/CatalogPage'
+import { ConsentPage } from './pages/ConsentPage'
 import { ContentPage } from './pages/ContentPage'
 import { ForgotPasswordPage } from './pages/ForgotPasswordPage'
 import { HomePage } from './pages/HomePage'
@@ -14,6 +15,7 @@ import { RegisterPage } from './pages/RegisterPage'
 import { ResetPasswordPage } from './pages/ResetPasswordPage'
 import { SystemPage } from './pages/SystemPage'
 import { TopicsPage } from './pages/TopicsPage'
+import { YourDataPage } from './pages/YourDataPage'
 
 export function App() {
   return (
@@ -31,6 +33,15 @@ export function App() {
           <Route index element={<HomePage />} />
           <Route path="catalog" element={<CatalogPage />} />
           <Route path="contents/:id" element={<ContentPage />} />
+          <Route path="your-data" element={<YourDataPage />} />
+          <Route
+            path="consent"
+            element={
+              <RequireRole roles={['learner']}>
+                <ConsentPage />
+              </RequireRole>
+            }
+          />
           <Route
             path="topics"
             element={

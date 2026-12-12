@@ -28,7 +28,10 @@ description: Project security and privacy rules. Use when working on authenticat
 
 ## Privacy
 
-- No behavior tracking before consent.
+- No behavior tracking before consent: check `users.consent_at` on the server, in the same transaction as the write.
+- Progress and feedback are saved without consent, for the learner alone: training, dashboards and exports must leave
+  out learners whose `consent_at` is null.
+- A new table about learners' activity goes in `TABLES` of `services/history.py`, so they can see and delete it.
 - Deleting history or an account also removes the events that feed training.
 - Dashboards and exports show salted pseudonyms, never emails or ids.
 - Protect CSV exports against formula injection.

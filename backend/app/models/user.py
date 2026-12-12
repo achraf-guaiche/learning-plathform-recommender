@@ -19,6 +19,7 @@ class User(Base):
     __tablename__ = "users"
     __table_args__ = (
         CheckConstraint("role IN ('learner', 'admin', 'developer')", name="role"),
+        CheckConstraint("consent_at IS NULL OR consent_answered_at IS NOT NULL", name="consent"),
         # Ada@example.com and ada@example.com are the same account.
         Index("uq_users_email_lower", text("lower(email)"), unique=True),
     )
@@ -41,7 +42,10 @@ class User(Base):
     interests: Mapped[list[str]] = mapped_column(ARRAY(String(100)), server_default="{}")
     # When the learner chose topics or skipped them.
     onboarded_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # When the person allowed tracking. Null: not allowed, whatever the reason.
     consent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # When they last answered, yes or no. Null: never asked.
+    consent_answered_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now()

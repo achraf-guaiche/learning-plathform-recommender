@@ -15,6 +15,8 @@ const SCREENS: [Who, string, string][] = [
   ['learner', '/catalog?q=nothing-matches-this', 'Catalog'],
   ['learner', '/contents/{item}', 'Screen check item'],
   ['learner', '/contents/{document}', 'Screen check document'],
+  ['learner', '/your-data', 'Your data'],
+  ['learner', '/consent', 'May we use your activity?'],
   ['learner', '/system', 'No access'],
   ['learner', '/nowhere', 'Page not found'],
   ['admin', '/system', 'System status'],
@@ -45,6 +47,8 @@ test.beforeAll(async ({ browser }) => {
     await register(page, uniqueEmail('screens'), 'a long password')
     await page.getByLabel('History').check()
     await page.getByRole('button', { name: 'Save topics' }).click()
+    await expectTitle(page, 'May we use your activity?')
+    await page.getByRole('button', { name: 'No thanks' }).click()
     await expectTitle(page, 'Welcome')
   })
   await saveSession(browser, 'admin', async (page) => {
@@ -63,6 +67,13 @@ for (const colorScheme of ['light', 'dark'] as const) {
           colorScheme,
           storageState: sessions[who],
         })
+        // Asked once only: show the question again to this account.
+        if (path === '/consent') {
+          await context.route('**/auth/me', async (route) => {
+            const response = await route.fetch()
+            await route.fulfill({ response, json: { ...(await response.json()), consent: null } })
+          })
+        }
         const page = await context.newPage()
         await page.goto(path)
         await expectTitle(page, title)

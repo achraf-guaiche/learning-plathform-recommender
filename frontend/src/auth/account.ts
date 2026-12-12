@@ -62,6 +62,22 @@ export async function saveInterests(client: QueryClient, interests: string[]) {
   setAccount(client, remember(account))
 }
 
+export async function saveConsent(client: QueryClient, allow: boolean) {
+  const account = await request<Account>('PUT', '/auth/me/consent', { allow })
+  setAccount(client, remember(account))
+}
+
+export async function deleteAccount(password: string) {
+  await request('DELETE', '/auth/me', { password })
+  // As when logging out: nothing of the account stays in memory.
+  window.location.assign('/login?account-deleted')
+}
+
+/** Staff are not asked: without an answer, nothing is recorded. They can allow it in "Your data". */
+export function needsConsent(account: Account) {
+  return account.role === 'learner' && account.consent === null
+}
+
 export function needsTopics(account: Account) {
   return account.role === 'learner' && !account.onboarded
 }

@@ -10,6 +10,7 @@ type AuditPage = components['schemas']['AuditPage']
 
 const ACTIONS: Record<string, string> = {
   'user.role_changed': 'Role changed',
+  'user.deleted': 'Account deleted',
   'content.published': 'Content published',
   'content.hidden': 'Content hidden',
   'content.deleted': 'Content deleted',

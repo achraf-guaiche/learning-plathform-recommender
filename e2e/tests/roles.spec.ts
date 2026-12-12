@@ -1,9 +1,9 @@
 import { expect, test } from '@playwright/test'
-import { expectTitle, logIn, PASSWORDS, register, uniqueEmail } from './helpers'
+import { expectTitle, logIn, PASSWORDS, register, skipOnboarding, uniqueEmail } from './helpers'
 
 const STAFF = [
-  { role: 'admin', nav: ['Home', 'Catalog', 'System status', 'Contents', 'Activity log'], activity: 'Activity log' },
-  { role: 'developer', nav: ['Home', 'Catalog', 'System status'], activity: 'No access' },
+  { role: 'admin', nav: ['Home', 'Catalog', 'System status', 'Contents', 'Activity log', 'Your data'], activity: 'Activity log' },
+  { role: 'developer', nav: ['Home', 'Catalog', 'System status', 'Your data'], activity: 'No access' },
 ] as const
 
 for (const { role, nav, activity } of STAFF) {
@@ -26,7 +26,7 @@ for (const { role, nav, activity } of STAFF) {
 
 test('a learner cannot open staff pages', async ({ page }) => {
   await register(page, uniqueEmail('learner'), 'a long password')
-  await page.getByRole('button', { name: 'Skip for now' }).click()
+  await skipOnboarding(page)
   for (const path of ['/system', '/activity']) {
     await page.goto(path)
     await expectTitle(page, 'No access')

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { expectTitle, fillLogin, linkSentTo, logIn, register, uniqueEmail } from './helpers'
+import { expectTitle, fillLogin, linkSentTo, logIn, register, skipOnboarding, uniqueEmail } from './helpers'
 
 const FIRST = 'first long password'
 const SECOND = 'second long password'
@@ -26,20 +26,18 @@ test('a new learner registers and chooses topics, with the keyboard only', async
   await page.keyboard.press('Space')
   await page.getByRole('button', { name: 'Save topics' }).focus()
   await page.keyboard.press('Enter')
+  await expectTitle(page, 'May we use your activity?')
+  await page.goto('/catalog')
+  await expectTitle(page, 'May we use your activity?')
+  await page.getByRole('button', { name: 'Allow', exact: true }).focus()
+  await page.keyboard.press('Enter')
   await expectTitle(page, 'Welcome')
   await expect(page.getByText('Data science')).toBeVisible()
 
   await page.reload()
   await expectTitle(page, 'Welcome')
   await expect(page).toHaveTitle(/^Welcome/)
-  await expect(page.getByRole('navigation').getByRole('link')).toHaveText(['Home', 'Catalog', 'Your topics'])
-})
-
-test('a learner can skip the topics', async ({ page }) => {
-  await register(page, uniqueEmail('skip'), FIRST)
-  await page.getByRole('button', { name: 'Skip for now' }).click()
-  await expectTitle(page, 'Welcome')
-  await expect(page.getByText('You have not chosen any topic yet.')).toBeVisible()
+  await expect(page.getByRole('navigation').getByRole('link')).toHaveText(['Home', 'Catalog', 'Your topics', 'Your data'])
 })
 
 test('errors appear next to their field and typed text is kept', async ({ page }) => {
@@ -56,7 +54,7 @@ test('errors appear next to their field and typed text is kept', async ({ page }
 test('a password reset works from the email link to a new login', async ({ page, browser }) => {
   const email = uniqueEmail('reset')
   await register(page, email, FIRST)
-  await page.getByRole('button', { name: 'Skip for now' }).click()
+  await skipOnboarding(page)
   await page.getByRole('button', { name: 'Log out' }).click()
   await expectTitle(page, 'Log in')
 

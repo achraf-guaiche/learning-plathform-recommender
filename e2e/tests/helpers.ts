@@ -35,6 +35,14 @@ export async function register(page: Page, email: string, password: string) {
   await expectTitle(page, 'What would you like to learn?')
 }
 
+/** Chooses no topic and refuses tracking. */
+export async function skipOnboarding(page: Page) {
+  await page.getByRole('button', { name: 'Skip for now' }).click()
+  await expectTitle(page, 'May we use your activity?')
+  await page.getByRole('button', { name: 'No thanks' }).click()
+  await expectTitle(page, 'Welcome')
+}
+
 /** The link in the latest email sent to this address. */
 export async function linkSentTo(email: string): Promise<string> {
   let link = ''

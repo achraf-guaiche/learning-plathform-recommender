@@ -25,6 +25,9 @@ export function LoginPage() {
         {state?.passwordChanged && !formError && (
           <Message kind="success">Your password has been changed. Log in with the new one.</Message>
         )}
+        {new URLSearchParams(location.search).has('account-deleted') && !formError && (
+          <Message kind="success">Your account and everything saved with it are deleted.</Message>
+        )}
         {formError && <Message kind="error">{formError}</Message>}
         <Field
           label="Email"
