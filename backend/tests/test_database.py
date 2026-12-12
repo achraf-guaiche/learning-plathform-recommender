@@ -1,3 +1,5 @@
+import uuid
+
 import pytest
 from alembic import command
 from alembic.config import Config
@@ -41,7 +43,19 @@ def test_new_user_gets_the_defaults(session: Session) -> None:
     assert user.interests == []
     assert user.consent_at is None
     assert user.created_at.tzinfo is not None
-    assert "ada" not in repr(user)
+
+
+def test_a_printed_user_shows_no_email_or_hash() -> None:
+    # This id contains "ada", as random ones sometimes do (BUG-004).
+    user = User(
+        id=uuid.UUID("aeff35ae-a374-4ffc-ada4-1ada034378a6"),
+        email="ada@example.com",
+        password_hash="secret-hash",
+        role=Role.LEARNER,
+    )
+    assert str(user.id) in repr(user)
+    assert "ada@example.com" not in repr(user)
+    assert "secret-hash" not in repr(user)
 
 
 def test_email_is_unique_ignoring_case(session: Session) -> None:

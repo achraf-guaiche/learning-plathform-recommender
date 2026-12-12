@@ -1,6 +1,6 @@
 # BUG-004: A database test fails by chance
 
-**Status:** To do · **Severity:** Minor · **Found in:** FEAT-002 (found during FEAT-013) · **Branch:** `fix/BUG-004-random-test`
+**Status:** Review · **Severity:** Minor · **Found in:** FEAT-002 (found during FEAT-013) · **Branch:** `fix/BUG-004-random-test`
 
 ## Steps to reproduce
 
@@ -17,10 +17,12 @@ contains a random id in hexadecimal, and `a` and `d` are hexadecimal digits: the
 
 ## Fix
 
-To be planned: look for a text that an id cannot contain, such as `ada@` or `example.com`.
+The check moved to a test of its own, `test_a_printed_user_shows_no_email_or_hash`. It looks for the whole email and
+the password hash, which an id cannot contain. No application code changed.
 
 ## Regression test
 
-The test itself, with an id chosen to contain `ada`.
+The test uses the id of the failed run, which contains `ada`. With that id the old check fails every time and the new
+one passes. The new one still fails when the email is printed on purpose.
 
 **Commit message:** `fix(tests): stop a user test failing by chance (BUG-004)`
