@@ -14,6 +14,7 @@ const SCREENS: [Who, string, string][] = [
   ['learner', '/catalog', 'Catalog'],
   ['learner', '/catalog?q=nothing-matches-this', 'Catalog'],
   ['learner', '/contents/{item}', 'Screen check item'],
+  ['learner', '/contents/{document}', 'Screen check document'],
   ['learner', '/system', 'No access'],
   ['learner', '/nowhere', 'Page not found'],
   ['admin', '/system', 'System status'],
@@ -33,10 +34,13 @@ async function saveSession(browser: Browser, who: Who, start: (page: import('@pl
 }
 
 test.beforeAll(async ({ browser }) => {
-  const [item] = await publishContent(browser, [
+  const [item, document] = await publishContent(browser, [
     { title: 'Screen check item', type: 'video', tag_ids: ['history', 'design'] },
+    { title: 'Screen check document', type: 'pdf' },
   ])
-  for (const screen of SCREENS) screen[1] = screen[1].replace('{item}', item as string)
+  for (const screen of SCREENS) {
+    screen[1] = screen[1].replace('{item}', item as string).replace('{document}', document as string)
+  }
   await saveSession(browser, 'learner', async (page) => {
     await register(page, uniqueEmail('screens'), 'a long password')
     await page.getByLabel('History').check()

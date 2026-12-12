@@ -776,17 +776,128 @@ tbody tr {
   font-weight: 650;
 }
 
-.viewer {
-  display: grid;
-  place-items: center;
+.main .pdf {
+  gap: var(--space-3);
   max-width: 56rem;
-  aspect-ratio: 16 / 9;
-  padding: var(--space-6);
-  background: var(--color-surface);
-  border: 1px dashed var(--color-control);
-  border-radius: var(--radius);
-  color: var(--color-muted);
+}
+
+/* Stays in view on long pages. */
+.pdf__bar {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-6);
+  justify-content: space-between;
+  justify-self: stretch;
+  padding: var(--space-2) 0;
+  background: var(--color-bg);
+}
+
+.pdf__group {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  padding: 0;
+  border: 0;
+}
+
+.pdf__page {
+  width: 3.5rem;
+  height: var(--control-height);
+  padding: 0 var(--space-2);
+  color: inherit;
   text-align: center;
+  background: var(--color-surface);
+  border: 1px solid var(--color-control);
+  border-radius: var(--radius);
+}
+
+.pdf__zoom {
+  min-width: 3.5rem;
+  text-align: center;
+}
+
+.pdf__scroller {
+  justify-self: stretch;
+  min-width: 0;
+  min-height: 12rem;
+  overflow-x: auto;
+}
+
+.pdf__scroller[hidden] {
+  display: none;
+}
+
+/* A page is paper: white in both themes, as its author drew it. */
+.pdf-sheet {
+  --scale-round-x: 1px;
+  --scale-round-y: 1px;
+
+  position: relative;
+  margin-inline: auto;
+  background: #fff;
+}
+
+.pdf-sheet canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* The text over the drawing. The variables are set by PDF.js on each piece. */
+.pdf-text {
+  --min-font-size: 1;
+
+  position: absolute;
+  inset: 0;
+  overflow: clip;
+  color-scheme: only light;
+  line-height: 1;
+  text-align: initial;
+  text-size-adjust: none;
+  forced-color-adjust: none;
+  transform-origin: 0 0;
+}
+
+.pdf-text[data-main-rotation="90"] {
+  transform: rotate(90deg) translateY(-100%);
+}
+
+.pdf-text[data-main-rotation="180"] {
+  transform: rotate(180deg) translate(-100%, -100%);
+}
+
+.pdf-text[data-main-rotation="270"] {
+  transform: rotate(270deg) translateX(-100%);
+}
+
+.pdf-text :is(span, br) {
+  position: absolute;
+  color: transparent;
+  white-space: pre;
+  cursor: text;
+  transform-origin: 0% 0%;
+}
+
+.pdf-text > :not(.markedContent),
+.pdf-text .markedContent span:not(.markedContent) {
+  --font-height: 0;
+  --scale-x: 1;
+  --rotate: 0deg;
+
+  font-size: calc(var(--total-scale-factor) * var(--min-font-size) * var(--font-height));
+  transform: rotate(var(--rotate)) scaleX(var(--scale-x)) scale(calc(1 / var(--min-font-size)));
+}
+
+.pdf-text .markedContent {
+  display: contents;
+}
+
+.pdf-text ::selection {
+  color: transparent;
+  background: rgb(0 90 200 / 0.3);
 }
 
 .main .player {

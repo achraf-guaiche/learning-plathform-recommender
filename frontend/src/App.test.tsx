@@ -626,3 +626,110 @@ test('cards say how far the learner got', async () => {
   expect(await screen.findByText('Stopped at 0:14 of 12:34')).toBeTruthy()
   expect(screen.getAllByText('Finished')).toHaveLength(1)
 })
+
+// PDF viewer
+
+const pdfTools = vi.hoisted(() => ({ openPdf: vi.fn(), drawPage: vi.fn(), problemOf: vi.fn() }))
+// jsdom cannot draw: PDF.js itself is covered by the browser tests.
+vi.mock('./content/pdf', () => pdfTools)
+
+async function openDocument(opened: () => Promise<unknown>) {
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      constructor(private changed: () => void) {}
+      observe(element: Element) {
+        Object.defineProperty(element, 'clientWidth', { value: 600, configurable: true })
+        this.changed()
+      }
+      disconnect() {}
+    },
+  )
+  pdfTools.openPdf.mockReset().mockImplementation(() => ({ promise: opened(), destroy: vi.fn() }))
+  pdfTools.drawPage.mockReset().mockResolvedValue(undefined)
+  answers[`GET ${VIDEO}`] = { body: { ...ITEM, type: 'pdf', transcript: null, progress: null } }
+  answers[`GET ${VIDEO}/stream`] = { body: { url: '/file?1', expires_at: '' } }
+  return open(VIDEO, LEARNER)
+}
+
+/** Page and width of the latest drawing. */
+const lastDrawing = () => {
+  const call = pdfTools.drawPage.mock.lastCall
+  return [call?.[1], call?.[3]]
+}
+
+test('a document opens, and every page can be reached', async () => {
+  const user = await openDocument(async () => ({ numPages: 12 }))
+  expect(await screen.findByText('Page 1 of 12')).toBeTruthy()
+  expect(pdfTools.openPdf).toHaveBeenCalledWith('/file?1')
+  expect(lastDrawing()).toEqual([1, 600])
+  const previous = screen.getByRole<HTMLButtonElement>('button', { name: 'Previous' })
+  const next = screen.getByRole<HTMLButtonElement>('button', { name: 'Next' })
+  expect(previous.disabled).toBe(true)
+
+  await user.click(next)
+  expect(await screen.findByText('Page 2 of 12')).toBeTruthy()
+
+  const field = screen.getByRole<HTMLInputElement>('textbox', { name: 'Page' })
+  for (const [typed, page] of [
+    ['7', 7],
+    ['99', 12],
+    ['0', 1],
+    ['abc', 1],
+  ] as const) {
+    await user.clear(field)
+    await user.type(field, `${typed}{Enter}`)
+    expect(await screen.findByText(`Page ${page} of 12`)).toBeTruthy()
+    expect(field.value).toBe(String(page))
+  }
+  await user.clear(field)
+  await user.type(field, '12')
+  await user.tab() // leaving the field is enough
+  expect(await screen.findByText('Page 12 of 12')).toBeTruthy()
+  expect(next.disabled).toBe(true)
+})
+
+test('a document can be enlarged', async () => {
+  const user = await openDocument(async () => ({ numPages: 2 }))
+  await screen.findByText('Page 1 of 2')
+  await user.click(screen.getByRole('button', { name: 'Zoom in' }))
+  expect(screen.getByText('125%')).toBeTruthy()
+  await waitFor(() => expect(lastDrawing()).toEqual([1, 750]))
+})
+
+test.each([
+  ['damaged', /is damaged/],
+  ['protected', /protected by a password/],
+  ['missing', /no longer available/],
+])('a %s document says so and can be tried again', async (problem, message) => {
+  pdfTools.problemOf.mockReturnValue(problem)
+  const user = await openDocument(() => Promise.reject(new Error(problem)))
+  expect(await screen.findByText(message)).toBeTruthy()
+  expect(screen.queryByRole('button', { name: 'Next' })).toBeNull()
+  pdfTools.openPdf.mockReturnValue({
+    promise: Promise.resolve({ numPages: 1 }),
+    destroy: vi.fn(),
+  })
+  await user.click(screen.getByRole('button', { name: 'Try again' }))
+  expect(await screen.findByText('Page 1 of 1')).toBeTruthy()
+})
+
+test('an expired link is replaced on the same page, once', async () => {
+  const user = await openDocument(async () => ({ numPages: 12 }))
+  await screen.findByText('Page 1 of 12')
+  answers[`GET ${VIDEO}/stream`] = { body: { url: '/file?2', expires_at: '' } }
+  pdfTools.drawPage.mockRejectedValueOnce(new Error('403'))
+  await user.click(screen.getByRole('button', { name: 'Next' }))
+  expect(await screen.findByText('Page 2 of 12')).toBeTruthy()
+  expect(pdfTools.openPdf).toHaveBeenLastCalledWith('/file?2')
+
+  // Failing again at once: this page is damaged, but the others can still be read.
+  const opened = pdfTools.openPdf.mock.calls.length
+  pdfTools.drawPage.mockRejectedValueOnce(new Error('damaged page'))
+  await user.click(screen.getByRole('button', { name: 'Next' }))
+  expect(await screen.findByText('Page 3 could not be shown.')).toBeTruthy()
+  expect(pdfTools.openPdf.mock.calls.length).toBe(opened)
+  await user.click(screen.getByRole('button', { name: 'Next' }))
+  expect(await screen.findByText('Page 4 of 12')).toBeTruthy()
+  expect(screen.queryByText('Page 3 could not be shown.')).toBeNull()
+})

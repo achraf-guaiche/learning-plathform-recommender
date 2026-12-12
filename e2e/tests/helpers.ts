@@ -50,10 +50,39 @@ export async function linkSentTo(email: string): Promise<string> {
   return link.replace(/^http:\/\/[^/]+/, '')
 }
 
-// A real 20-second clip, so that it plays. A PDF only needs to start with "%PDF-".
+/** A small valid PDF, one line of text per page. `script` runs on opening, in viewers that allow it. */
+export function makePdf(pages: string[], script = ''): Buffer {
+  const kids = pages.map((_, i) => `${4 + i * 2} 0 R`).join(' ')
+  const action = script && ` /OpenAction << /S /JavaScript /JS (${script}) >>`
+  const objects = [
+    `<< /Type /Catalog /Pages 2 0 R${action} >>`,
+    `<< /Type /Pages /Kids [${kids}] /Count ${pages.length} >>`,
+    '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',
+    ...pages.flatMap((text, i) => {
+      const drawing = `BT /F1 24 Tf 60 760 Td (${text}) Tj ET`
+      return [
+        `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents ${5 + i * 2} 0 R /Resources << /Font << /F1 3 0 R >> >> >>`,
+        `<< /Length ${drawing.length} >>\nstream\n${drawing}\nendstream`,
+      ]
+    }),
+  ]
+  let file = '%PDF-1.7\n'
+  const offsets = objects.map((object, i) => {
+    const offset = file.length
+    file += `${i + 1} 0 obj\n${object}\nendobj\n`
+    return `${String(offset).padStart(10, '0')} 00000 n \n`
+  })
+  const size = objects.length + 1
+  const table = `xref\n0 ${size}\n0000000000 65535 f \n${offsets.join('')}`
+  return Buffer.from(
+    `${file}${table}trailer\n<< /Size ${size} /Root 1 0 R >>\nstartxref\n${file.length}\n%%EOF\n`,
+  )
+}
+
+// A real 20-second clip and a real document, so that they can be shown.
 export const FILES = {
   video: readFileSync('fixtures/clip.mp4'),
-  pdf: Buffer.from('%PDF-1.7\n1 0 obj\n<< /Type /Catalog >>\nendobj\ntrailer\n<<>>\n%%EOF\n'),
+  pdf: makePdf(['Page one', 'Page two', 'Page three']),
 }
 
 type NewContent = {
@@ -63,6 +92,8 @@ type NewContent = {
   language?: string
   category_id?: string
   tag_ids?: string[]
+  /** In place of the usual file of this type. */
+  file?: Buffer
 }
 
 /** Publishes content through the admin API, in a page of its own. Returns its id. */
@@ -73,7 +104,7 @@ export async function publishContent(browser: Browser, contents: NewContent[]): 
   const { csrf_token: csrf } = await (await page.request.get('/api/v1/auth/me')).json()
   const headers = { 'X-CSRF-Token': csrf }
   const ids = []
-  for (const content of contents) {
+  for (const { file, ...content } of contents) {
     const created = await page.request.post('/api/v1/admin/contents', {
       headers,
       data: {
@@ -90,7 +121,7 @@ export async function publishContent(browser: Browser, contents: NewContent[]): 
     const path = `/api/v1/admin/contents/${id}`
     const uploaded = await page.request.put(`${path}/file`, {
       headers: { ...headers, 'Content-Type': 'application/octet-stream' },
-      data: FILES[content.type],
+      data: file ?? FILES[content.type],
     })
     expect(uploaded.status()).toBe(200)
     expect((await page.request.post(`${path}/publish`, { headers })).status()).toBe(200)
