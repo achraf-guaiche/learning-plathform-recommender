@@ -33,6 +33,8 @@ description: Project UI/UX and React conventions. Use when creating or changing 
 - A page limited to a role needs `RequireRole` in `App.tsx` and an entry in `NAVIGATION`.
 - PDF.js is used only through `src/content/pdf.ts`, imported with `import()`. Never add its sandbox: scripts inside
   PDFs must not run. Its data files are published by a plugin in `vite.config.ts`.
+- Record an action with `track()` from `src/tracking/tracker.ts`: it does nothing without consent. A new event type
+  also needs its schema in `backend/app/schemas/events.py` and a migration for the check on `events.type`.
 - Server data goes through a query library; avoid copying it into local state.
 - Algorithm settings forms are generated from `params_model`; never hard-code one.
 - Load the `dataviz` skill before writing any chart.

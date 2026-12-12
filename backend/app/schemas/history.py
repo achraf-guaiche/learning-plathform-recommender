@@ -15,10 +15,25 @@ class HistoryItem(BaseModel):
     last_activity_at: datetime
     progress: ProgressOut | None
     feedback: FeedbackOut | None
+    # How many actions were recorded, with the person's consent.
+    events: int
 
 
 class HistoryPage(BaseModel):
     items: list[HistoryItem]
+    total: int
+    page: int
+    page_size: int
+
+
+class SearchItem(BaseModel):
+    id: uuid.UUID
+    text: str
+    occurred_at: datetime
+
+
+class SearchesPage(BaseModel):
+    items: list[SearchItem]
     total: int
     page: int
     page_size: int

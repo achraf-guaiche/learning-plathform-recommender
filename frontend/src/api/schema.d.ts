@@ -378,6 +378,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/events/batch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Record Events
+         * @description What the learner did, in order. Sending a batch again is safe: each event is stored once.
+         *
+         *     Answers 403 without consent, and 200 even if some events are refused.
+         */
+        post: operations["record_events_api_v1_events_batch_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/contents/{content_id}/stream": {
         parameters: {
             query?: never;
@@ -474,6 +496,24 @@ export interface paths {
         post?: never;
         /** Delete History */
         delete: operations["delete_history_api_v1_me_history_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/history/searches": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Searches */
+        get: operations["list_searches_api_v1_me_history_searches_get"];
+        put?: never;
+        post?: never;
+        /** Delete Searches */
+        delete: operations["delete_searches_api_v1_me_history_searches_delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -602,6 +642,15 @@ export interface components {
             /** Next Before */
             next_before: number | null;
         };
+        /** BatchResult */
+        BatchResult: {
+            /** Stored */
+            stored: number;
+            /** Duplicates */
+            duplicates: number;
+            /** Refused */
+            refused: components["schemas"]["RefusedEvent"][];
+        };
         /** Checks */
         Checks: {
             /** Database */
@@ -726,6 +775,51 @@ export interface components {
              */
             password: string;
         };
+        /** EventBatch */
+        EventBatch: {
+            /**
+             * Sent At
+             * Format: date-time
+             */
+            sent_at: string;
+            /** Events */
+            events: (components["schemas"]["OpenEvent"] | components["schemas"]["PlayerEvent"] | components["schemas"]["HeartbeatEvent"] | components["schemas"]["FeedbackEvent"] | components["schemas"]["SearchEvent"])[];
+        };
+        /** FeedbackEvent */
+        FeedbackEvent: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Session Id
+             * Format: uuid
+             */
+            session_id: string;
+            /**
+             * Occurred At
+             * Format: date-time
+             */
+            occurred_at: string;
+            /** Recommendation Id */
+            recommendation_id?: string | null;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "dislike" | "favorite" | "like" | "not_interested";
+            /**
+             * Content Id
+             * Format: uuid
+             */
+            content_id: string;
+            /**
+             * Value
+             * @description On or off
+             */
+            value: boolean;
+        };
         /**
          * FeedbackInput
          * @description Only the fields sent are changed. Null removes a rating, a like or a dislike.
@@ -778,6 +872,41 @@ export interface components {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
         };
+        /** HeartbeatEvent */
+        HeartbeatEvent: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Session Id
+             * Format: uuid
+             */
+            session_id: string;
+            /**
+             * Occurred At
+             * Format: date-time
+             */
+            occurred_at: string;
+            /** Recommendation Id */
+            recommendation_id?: string | null;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "heartbeat";
+            /**
+             * Content Id
+             * Format: uuid
+             */
+            content_id: string;
+            /**
+             * Value
+             * @description Interval watched: first and last second
+             */
+            value: number[];
+        };
         /** HistoryItem */
         HistoryItem: {
             /**
@@ -795,6 +924,8 @@ export interface components {
             last_activity_at: string;
             progress: components["schemas"]["ProgressOut"] | null;
             feedback: components["schemas"]["FeedbackOut"] | null;
+            /** Events */
+            events: number;
         };
         /** HistoryPage */
         HistoryPage: {
@@ -855,6 +986,73 @@ export interface components {
             /** Message */
             message: string;
         };
+        /** OpenEvent */
+        OpenEvent: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Session Id
+             * Format: uuid
+             */
+            session_id: string;
+            /**
+             * Occurred At
+             * Format: date-time
+             */
+            occurred_at: string;
+            /** Recommendation Id */
+            recommendation_id?: string | null;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "open";
+            /**
+             * Content Id
+             * Format: uuid
+             */
+            content_id: string;
+            /** Value */
+            value?: null;
+        };
+        /** PlayerEvent */
+        PlayerEvent: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Session Id
+             * Format: uuid
+             */
+            session_id: string;
+            /**
+             * Occurred At
+             * Format: date-time
+             */
+            occurred_at: string;
+            /** Recommendation Id */
+            recommendation_id?: string | null;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "pause" | "play" | "seek";
+            /**
+             * Content Id
+             * Format: uuid
+             */
+            content_id: string;
+            /**
+             * Value
+             * @description Second of the video
+             */
+            value: number;
+        };
         /** ProgressInput */
         ProgressInput: {
             /** Position S */
@@ -885,6 +1083,16 @@ export interface components {
              */
             status: "ready" | "unavailable";
             checks: components["schemas"]["Checks"];
+        };
+        /** RefusedEvent */
+        RefusedEvent: {
+            /** Index */
+            index: number;
+            /**
+             * Reason
+             * @enum {string}
+             */
+            reason: "invalid" | "unknown_content" | "too_old" | "in_the_future";
         };
         /** RegisterRequest */
         RegisterRequest: {
@@ -925,6 +1133,61 @@ export interface components {
          * @enum {string}
          */
         Role: "learner" | "admin" | "developer";
+        /** SearchEvent */
+        SearchEvent: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Session Id
+             * Format: uuid
+             */
+            session_id: string;
+            /**
+             * Occurred At
+             * Format: date-time
+             */
+            occurred_at: string;
+            /** Recommendation Id */
+            recommendation_id?: string | null;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "search";
+            /** Content Id */
+            content_id?: null;
+            /** Value */
+            value: string;
+        };
+        /** SearchItem */
+        SearchItem: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Text */
+            text: string;
+            /**
+             * Occurred At
+             * Format: date-time
+             */
+            occurred_at: string;
+        };
+        /** SearchesPage */
+        SearchesPage: {
+            /** Items */
+            items: components["schemas"]["SearchItem"][];
+            /** Total */
+            total: number;
+            /** Page */
+            page: number;
+            /** Page Size */
+            page_size: number;
+        };
         /**
          * Status
          * @enum {string}
@@ -1687,6 +1950,39 @@ export interface operations {
             };
         };
     };
+    record_events_api_v1_events_batch_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EventBatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BatchResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_file_link_api_v1_contents__content_id__stream_get: {
         parameters: {
             query?: never;
@@ -1846,6 +2142,56 @@ export interface operations {
         };
     };
     delete_history_api_v1_me_history_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    list_searches_api_v1_me_history_searches_get: {
+        parameters: {
+            query?: {
+                page?: number;
+                page_size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SearchesPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_searches_api_v1_me_history_searches_delete: {
         parameters: {
             query?: never;
             header?: never;

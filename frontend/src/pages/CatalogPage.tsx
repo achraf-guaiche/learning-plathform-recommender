@@ -8,6 +8,7 @@ import { Message } from '../components/Message'
 import { Page } from '../components/Page'
 import { ContentCard } from '../content/ContentCard'
 import { LANGUAGES, LEVEL_LABELS, TYPE_LABELS } from '../content/format'
+import { track } from '../tracking/tracker'
 import { useTopics } from './TopicsPage'
 
 type ContentPage = components['schemas']['ContentPage']
@@ -115,6 +116,8 @@ export function CatalogPage() {
     event.preventDefault()
     const text = new FormData(event.currentTarget).get('q')
     const value = typeof text === 'string' ? text.trim().slice(0, 100) : ''
+    // Here and not when the address changes: going back or reloading is not a new search.
+    if (value) track({ type: 'search', value })
     update((next) => (value ? next.set('q', value) : next.delete('q')))
   }
 

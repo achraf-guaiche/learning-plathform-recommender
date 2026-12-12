@@ -8,12 +8,17 @@ from dataclasses import dataclass
 from datetime import datetime
 
 from sqlalchemy import delete, func, select, union_all
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import InstrumentedAttribute, Session
 
-from app.models import Content, Feedback, Progress
+from app.models import Content, Event, EventType, Feedback, Progress
 from app.services import feedback, progress
 
-TABLES = (Progress, Feedback)
+# Each table with its time column.
+TABLES: dict[type[Progress] | type[Feedback] | type[Event], InstrumentedAttribute[datetime]] = {
+    Progress: Progress.updated_at,
+    Feedback: Feedback.updated_at,
+    Event: Event.occurred_at,
+}
 
 
 @dataclass(frozen=True)
@@ -22,6 +27,7 @@ class Entry:
     last_activity_at: datetime
     progress: Progress | None
     feedback: Feedback | None
+    events: int
 
 
 def list_entries(
@@ -30,11 +36,13 @@ def list_entries(
     """One entry per content, latest activity first, and the total number."""
     activity = union_all(
         *(
-            select(table.content_id, table.updated_at).where(table.user_id == user_id)
-            for table in TABLES
+            select(table.content_id, time.label("at")).where(
+                table.user_id == user_id, table.content_id.is_not(None)
+            )
+            for table, time in TABLES.items()
         )
     ).subquery()
-    last = func.max(activity.c.updated_at).label("last")
+    last = func.max(activity.c.at).label("last")
     grouped = select(activity.c.content_id, last).group_by(activity.c.content_id).subquery()
     total = db.scalar(select(func.count()).select_from(grouped)) or 0
     rows = db.execute(
@@ -47,11 +55,38 @@ def list_entries(
     ids = [content.id for content, _ in rows]
     stopped = progress.of_user(db, user_id, ids)
     opinions = feedback.of_user(db, user_id, ids)
+    counted = db.execute(
+        select(Event.content_id, func.count())
+        .where(Event.user_id == user_id, Event.content_id.in_(ids))
+        .group_by(Event.content_id)
+    )
+    counts = {content_id: number for content_id, number in counted}
     entries = [
-        Entry(content, last_at, stopped.get(content.id), opinions.get(content.id))
+        Entry(
+            content,
+            last_at,
+            stopped.get(content.id),
+            opinions.get(content.id),
+            counts.get(content.id, 0),
+        )
         for content, last_at in rows
     ]
     return entries, total
+
+
+def list_searches(
+    db: Session, user_id: uuid.UUID, page: int, page_size: int
+) -> tuple[list[Event], int]:
+    """Latest first, and the total number."""
+    mine = select(Event).where(Event.user_id == user_id, Event.type == EventType.SEARCH)
+    total = db.scalar(select(func.count()).select_from(mine.subquery())) or 0
+    ordered = mine.order_by(Event.occurred_at.desc(), Event.id)
+    return list(db.scalars(ordered.limit(page_size).offset((page - 1) * page_size))), total
+
+
+def forget_searches(db: Session, user_id: uuid.UUID) -> None:
+    db.execute(delete(Event).where(Event.user_id == user_id, Event.type == EventType.SEARCH))
+    db.commit()
 
 
 def forget(db: Session, user_id: uuid.UUID, content_id: uuid.UUID | None = None) -> None:

@@ -11,7 +11,7 @@ from app.errors import install_error_handlers
 from app.logs import configure_logging
 from app.metrics import register_queue_collector
 from app.middleware import RequestLogMiddleware
-from app.routers import admin, auth, catalog, files, health, history, metrics
+from app.routers import admin, auth, catalog, events, files, health, history, metrics
 from app.storage import ensure_bucket
 
 logger = logging.getLogger(__name__)
@@ -41,6 +41,7 @@ def create_app() -> FastAPI:
         admin.router,
         auth.router,
         catalog.router,
+        events.router,
         files.router,
         health.router,
         history.router,

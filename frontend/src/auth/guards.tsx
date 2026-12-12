@@ -1,8 +1,9 @@
-import type { ReactNode } from 'react'
+import { type ReactNode, useEffect } from 'react'
 import { Navigate, Outlet, useLocation } from 'react-router'
 import { Button } from '../components/Button'
 import { Message } from '../components/Message'
 import { Page } from '../components/Page'
+import { startTracking } from '../tracking/tracker'
 import { type Account, needsConsent, needsTopics, useAccount } from './account'
 
 function Waiting() {
@@ -28,6 +29,8 @@ function Waiting() {
 export function RequireAccount() {
   const { data: account } = useAccount()
   const location = useLocation()
+  const tracked = account?.consent ? account.id : null
+  useEffect(() => (tracked ? startTracking(tracked) : undefined), [tracked])
   if (account === undefined) return <Waiting />
   if (account === null) {
     return <Navigate to="/login" replace state={{ from: location.pathname }} />
