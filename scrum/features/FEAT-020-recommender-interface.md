@@ -1,6 +1,6 @@
 # FEAT-020: Recommender interface, registry, dataset and configurations
 
-**Status:** Review · **Sprint:** 3 · **Points:** 5 · **Branch:** `feature/FEAT-020-recommender-interface`
+**Status:** Done · **Sprint:** 3 · **Points:** 5 · **Branch:** `feature/FEAT-020-recommender-interface`
 **Specification section:** "Common interface"; table `algorithm_configs`; `GET /admin/algorithms`, `POST /admin/configs`
 
 ## User story
