@@ -9,8 +9,8 @@ import logging
 import threading
 import time
 import uuid
-from collections.abc import Callable, Collection, Sequence
-from dataclasses import dataclass, field
+from collections.abc import Sequence
+from dataclasses import dataclass
 
 from sqlalchemy import ARRAY, Text, Uuid, and_, any_, cast, func, or_, select
 from sqlalchemy.orm import Session
@@ -20,7 +20,6 @@ from app.models import (
     Content,
     Event,
     Feedback,
-    Level,
     Progress,
     RecommendationLog,
     Role,
@@ -32,13 +31,13 @@ from app.models import (
 from app.recommenders.algorithms.popularity import INTEREST, UniqueLearners
 from app.recommenders.base import Scored
 from app.recommenders.dataset import allowed_learners
-from app.recommenders.options import WINDOW, Candidate, ListOptions, pick, similarity
+from app.recommenders.listing import LEVELS, Info, Listing, allowed_levels
+from app.recommenders.options import ListOptions, similarity
 from app.services import serving
 from app.services.watched import COMPLETE_AT
 
 logger = logging.getLogger(__name__)
 
-LEVELS = list(Level)
 TOPICS = "topics"
 SHARED_TAGS = "shared_tags"
 POPULARITY_TTL_S = 600
@@ -117,71 +116,33 @@ popularity = Popularity()
 
 
 @dataclass(frozen=True)
-class _Info:
-    category: str
-    level: int
-    tags: frozenset[str]
-
-
-@dataclass
-class _Listing:
-    """One list being made."""
+class _Published:
+    """What learners may see, read now: a model can be older than the last change."""
 
     db: Session
-    n: int
-    options: ListOptions
-    excluded: Collection[str]
-    chosen: list[Candidate] = field(default_factory=list)
-    _known: dict[str, _Info | None] = field(default_factory=dict)
-    _bounded: bool = False
 
-    def _describe(self, ids: Sequence[str]) -> None:
-        """Read what is published, now: a model can be older than the last change."""
-        if not (new := [id_ for id_ in ids if id_ not in self._known]):
-            return
-        self._known.update(dict.fromkeys(new))
+    def describe(self, ids: Sequence[str]) -> dict[str, Info]:
         rows = self.db.execute(
             select(Content.id, Content.category_id, Content.level)
             .add_columns(func.array_agg(content_tags.c.tag_id))
             .outerjoin(content_tags, content_tags.c.content_id == Content.id)
             .where(
                 # One array: thousands of separate values are slow to send.
-                Content.id == any_(cast([uuid.UUID(id_) for id_ in new], ARRAY(Uuid))),
+                Content.id == any_(cast([uuid.UUID(id_) for id_ in ids], ARRAY(Uuid))),
                 Content.status == Status.PUBLISHED,
             )
             .group_by(Content.id)
         )
-        for id_, category, level, tags in rows:
-            known = frozenset(tag for tag in tags if tag is not None)
-            self._known[str(id_)] = _Info(category, LEVELS.index(level), known)
+        return {
+            str(id_): Info(
+                category, LEVELS.index(level), frozenset(tag for tag in tags if tag is not None)
+            )
+            for id_, category, level, tags in rows
+        }
 
-    def add(self, ranked: Callable[[int], list[Scored]], levels: range | None) -> int:
-        """Complete the list from a ranking, asked for its first k contents. Returns how many."""
-        before = len(self.chosen)
-        asked = WINDOW + len(self.excluded) + before
-        while len(self.chosen) < self.n:
-            ranking = ranked(asked)
-            left = [s for s in ranking if s.content_id not in self.excluded]
-            self._describe([s.content_id for s in left])
-            pool = [
-                Candidate(s.content_id, s.score, info.category, info.tags)
-                for s in left
-                if (info := self._known[s.content_id]) is not None
-                and (levels is None or info.level in levels)
-            ]
-            chosen = pick(pool, self.chosen[:before], self.n, self.options)
-            if len(chosen) >= self.n or len(ranking) < asked:
-                self.chosen = chosen
-                break
-            if not self._bounded:
-                # No need to read the whole catalog for more than the category limit allows.
-                self._bounded = True
-                categories = select(func.count(Content.category_id.distinct()))
-                count = self.db.scalar(categories.where(Content.status == Status.PUBLISHED)) or 0
-                self.n = min(self.n, count * self.options.max_per_category)
-                continue
-            asked *= 4
-        return len(self.chosen) - before
+    def count_categories(self) -> int:
+        categories = select(func.count(Content.category_id.distinct()))
+        return self.db.scalar(categories.where(Content.status == Status.PUBLISHED)) or 0
 
 
 def _history(db: Session, user_id: uuid.UUID) -> tuple[set[str], set[str], int | None]:
@@ -230,8 +191,8 @@ def for_user(db: Session, user: User, limit: int | None = None) -> Found:
     published = serving.live(db)
     options = published.options if published else ListOptions()
     refused, finished, level = _history(db, user.id)
-    listing = _Listing(
-        db,
+    listing = Listing(
+        _Published(db),
         limit or options.top_n,
         options,
         refused | finished if options.exclude_completed else refused,
@@ -239,9 +200,7 @@ def for_user(db: Session, user: User, limit: int | None = None) -> Found:
     if not _tracked(user):
         return _from_topics(db, user, listing)
 
-    levels = None
-    if options.level_filter == "same_or_next" and level is not None:
-        levels = range(level, level + 2)
+    levels = allowed_levels(options, level)
     run_id, problem = None, None
     reasons: dict[str, str] = {}
     try:
@@ -261,11 +220,7 @@ def for_user(db: Session, user: User, limit: int | None = None) -> Found:
         listing.chosen, reasons = [], {}
     from_model = len(listing.chosen)
     if options.fallback == "popularity" or problem is not None:
-        popular = popularity.get(db)
-        listing.add(lambda k: popular[:k], levels)
-        if levels is not None and levels.start > 0:
-            # Never harder; easier is better than nothing.
-            listing.add(lambda k: popular[:k], range(levels.start))
+        listing.complete(popularity.get(db), levels)
     items = [
         Item(c.content_id, c.score, reasons.get(c.content_id) or _popular_reason(c.score))
         for c in listing.chosen
@@ -288,7 +243,7 @@ def for_user(db: Session, user: User, limit: int | None = None) -> Found:
     return Found(log_id, published.algorithm, published.version, items)
 
 
-def _from_topics(db: Session, user: User, listing: _Listing) -> Found:
+def _from_topics(db: Session, user: User, listing: Listing) -> Found:
     """Popular contents of the topics chosen, then the others. Nothing is recorded."""
     popular = popularity.get(db)
     tagged = select(content_tags.c.content_id).where(content_tags.c.tag_id.in_(user.interests))

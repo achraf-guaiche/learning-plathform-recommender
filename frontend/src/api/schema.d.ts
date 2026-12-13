@@ -118,6 +118,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/evaluations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start Evaluation
+         * @description Compare configurations on past data, in the background. Popularity and Random are added.
+         */
+        post: operations["start_evaluation_api_v1_admin_evaluations_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/evaluations/{evaluation_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Evaluation
+         * @description Its progress, then its results.
+         */
+        get: operations["get_evaluation_api_v1_admin_evaluations__evaluation_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/contents": {
         parameters: {
             query?: never;
@@ -981,6 +1021,107 @@ export interface components {
              */
             password: string;
         };
+        /** EvaluatedConfig */
+        EvaluatedConfig: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Algorithm */
+            algorithm: string;
+            /** Version */
+            version: number;
+        };
+        /** EvaluationInput */
+        EvaluationInput: {
+            /** Config Ids */
+            config_ids: string[];
+            /**
+             * Part
+             * @default validation
+             * @enum {string}
+             */
+            part: "validation" | "test";
+            /**
+             * Split
+             * @default 70/15/15
+             * @enum {string}
+             */
+            split: "70/15/15" | "60/20/20";
+            /**
+             * K
+             * @default [
+             *       5,
+             *       10
+             *     ]
+             */
+            k: number[];
+            /**
+             * Seed
+             * @default 42
+             */
+            seed: number;
+            /** Data Cutoff */
+            data_cutoff?: string | null;
+        };
+        /** EvaluationOut */
+        EvaluationOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            status: components["schemas"]["RunStatus"];
+            /**
+             * Part
+             * @enum {string}
+             */
+            part: "validation" | "test";
+            /**
+             * Split
+             * @enum {string}
+             */
+            split: "70/15/15" | "60/20/20";
+            /** K */
+            k: number[];
+            /** Seed */
+            seed: number;
+            /**
+             * Data Cutoff
+             * Format: date-time
+             */
+            data_cutoff: string;
+            /** Configs */
+            configs: components["schemas"]["EvaluatedConfig"][];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Started At */
+            started_at: string | null;
+            /** Finished At */
+            finished_at: string | null;
+            /** Error */
+            error: string | null;
+            /** Duration S */
+            duration_s: number | null;
+            /** Memory Mb */
+            memory_mb: number | null;
+            /** Data */
+            data: {
+                [key: string]: unknown;
+            } | null;
+            /** Versions */
+            versions: {
+                [key: string]: string;
+            } | null;
+            /** Note */
+            note: string | null;
+            /** Results */
+            results: components["schemas"]["ResultOut"][];
+        };
         /** EventBatch */
         EventBatch: {
             /**
@@ -1464,6 +1605,36 @@ export interface components {
              */
             email: string;
         };
+        /** ResultOut */
+        ResultOut: {
+            /** Algorithm */
+            algorithm: string;
+            /** Config Id */
+            config_id: string | null;
+            /**
+             * Learner Group
+             * @enum {string}
+             */
+            learner_group: "all" | "real" | "simulated";
+            /** Metric */
+            metric: string;
+            /** K */
+            k: number | null;
+            /** Value */
+            value: number;
+            /** Low */
+            low: number | null;
+            /** High */
+            high: number | null;
+            /** Learners */
+            learners: number | null;
+            /** Gain */
+            gain: number | null;
+            /** Gain Low */
+            gain_low: number | null;
+            /** Gain High */
+            gain_high: number | null;
+        };
         /**
          * Role
          * @enum {string}
@@ -1761,6 +1932,70 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ModelRunPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    start_evaluation_api_v1_admin_evaluations_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EvaluationInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EvaluationOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_evaluation_api_v1_admin_evaluations__evaluation_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                evaluation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EvaluationOut"];
                 };
             };
             /** @description Validation Error */

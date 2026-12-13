@@ -25,7 +25,7 @@ from app.queueing import (
     get_redis,
     get_training_queue,
 )
-from app.services import training
+from app.services import evaluation, training
 
 # An idle worker reports to Redis shortly before this delay ends.
 WORKER_TTL_S = 60
@@ -56,13 +56,14 @@ class ResilientWorker(Worker):
 
 
 class TrainingWorker(ResilientWorker):
-    """Also looks, every minute or two while idle, for nightly and interrupted trainings."""
+    """Also looks, every minute or two while idle, for nightly trainings and interrupted runs."""
 
     def run_maintenance_tasks(self) -> None:
         super().run_maintenance_tasks()  # type: ignore[no-untyped-call]
         try:
             with Session(get_engine()) as db:
                 training.maintain(db)
+                evaluation.maintain(db)
         except Exception as exc:  # the worker must survive a database restart
             self.log.warning("Worker %s: maintenance failed: %s", self.name, type(exc).__name__)
         finally:

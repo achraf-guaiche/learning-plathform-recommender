@@ -1,50 +1,31 @@
-"""Trains saved configurations in the background, and keeps a record of each training.
-
-A training holds a PostgreSQL lock for as long as its process lives. PostgreSQL releases it when
-the process disappears, for any reason, so a training that still says "running" without its lock
-was interrupted.
-"""
+"""Trains saved configurations in the background, and keeps a record of each training."""
 
 import logging
-import platform
-import resource
 import time
 import uuid
-from collections.abc import Iterator
-from contextlib import contextmanager, suppress
 from datetime import UTC, datetime, timedelta
 from datetime import time as day_time
 from typing import Any
 
-import numpy as np
-import scipy
 from botocore.exceptions import BotoCoreError, ClientError
-from rq.exceptions import DuplicateJobError, NoSuchJobError
-from rq.job import Job, JobStatus
-from rq.timeouts import JobTimeoutException
-from sqlalchemy import ColumnElement, Engine, and_, func, or_, select, update
+from sqlalchemy import and_, func, or_, select, update
 from sqlalchemy.dialects.postgresql import distinct_on, insert
-from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session, aliased, joinedload
 
 from app.config import get_settings
 from app.models import AlgorithmConfig, ConfigStatus, ModelRun, RunStatus
-from app.queueing import get_redis, get_training_queue
 from app.recommenders import artifact, dataset, registry
 from app.recommenders.base import Recommender
+from app.services import runs
 from app.storage import ensure_bucket, get_s3
 
 logger = logging.getLogger(__name__)
 
 NIGHTLY_AT = day_time(3, tzinfo=UTC)
-TIMEOUT = timedelta(hours=2)
 MODELS_KEPT = 3
 # Models contain traces of the learners they learned from. Those of a configuration that is not
 # trained any more would otherwise keep deleted data for ever.
 MODEL_MAX_AGE = timedelta(days=30)
-# Time for a request to reach the queue after its row is saved.
-QUEUE_DELAY = timedelta(minutes=1)
-INTERRUPTED = "Interrupted: the training process stopped before the end. Start it again."
 
 
 class UnknownConfig(Exception):
@@ -55,18 +36,7 @@ class UnknownConfig(Exception):
 
 
 def _enqueue(run_id: uuid.UUID) -> None:
-    # Suppressed: another worker has just queued it.
-    with suppress(DuplicateJobError):
-        get_training_queue().enqueue(
-            "app.jobs.train_model",
-            str(run_id),
-            # One job per run, found again by maintain().
-            job_id=str(run_id),
-            unique=True,
-            job_timeout=int(TIMEOUT.total_seconds()),
-            result_ttl=0,
-            failure_ttl=24 * 3600,
-        )
+    runs.enqueue("app.jobs.train_model", run_id)
 
 
 def _with_config() -> Any:
@@ -109,37 +79,6 @@ def list_runs(
 # Training
 
 
-def _lock_key(run_id: uuid.UUID) -> ColumnElement[int]:
-    return func.hashtextextended(f"model-run:{run_id}", 0)
-
-
-@contextmanager
-def alive(engine: Engine, run_id: uuid.UUID) -> Iterator[None]:
-    """On a connection of its own, which closes with the process."""
-    with engine.connect().execution_options(isolation_level="AUTOCOMMIT") as connection:
-        connection.execute(select(func.pg_advisory_lock(_lock_key(run_id))))
-        try:
-            yield
-        finally:
-            connection.execute(select(func.pg_advisory_unlock(_lock_key(run_id))))
-
-
-def _describe(error: Exception) -> str:
-    """For the team. Database and storage errors can contain addresses or data: only their type."""
-    name = type(error).__name__
-    if isinstance(error, JobTimeoutException):
-        return f"Stopped: it took more than {TIMEOUT.total_seconds() / 3600:g} hours."
-    if isinstance(error, MemoryError):
-        return "Not enough memory."
-    if isinstance(error, SQLAlchemyError):
-        return f"The database refused or did not answer ({name})."
-    if isinstance(error, BotoCoreError | ClientError):
-        return f"The file storage refused or did not answer ({name})."
-    if isinstance(error, registry.UnknownAlgorithm):
-        return f"The algorithm {error} does not exist any more."
-    return f"{name}: {error}"[:500]
-
-
 def _store(key: str, model: Recommender, sample: list[str]) -> int:
     """Save the model, then prove that the saved one gives the same answers."""
     content = artifact.dump(model)
@@ -166,31 +105,9 @@ def _delete_file(key: str) -> bool:
     return True
 
 
-def _finish(db: Session, run_id: uuid.UUID, status: RunStatus, **values: Any) -> bool:
-    """False when the run was declared interrupted in the meantime."""
-    finished = db.scalar(
-        update(ModelRun)
-        .where(ModelRun.id == run_id, ModelRun.status == RunStatus.RUNNING)
-        .values(status=status, finished_at=datetime.now(UTC), **values)
-        .returning(ModelRun.id)
-        .execution_options(synchronize_session=False)
-    )
-    db.commit()
-    return finished is not None
-
-
 def execute(db: Session, run_id: uuid.UUID) -> None:
-    """Train one queued run. The caller holds `alive(run_id)`."""
-    claimed = db.scalar(
-        update(ModelRun)
-        .where(ModelRun.id == run_id, ModelRun.status == RunStatus.QUEUED)
-        .values(status=RunStatus.RUNNING, started_at=datetime.now(UTC))
-        .returning(ModelRun.id)
-        .execution_options(synchronize_session=False)
-    )
-    db.commit()
-    if claimed is None:
-        logger.info("training already done or started", extra={"run_id": str(run_id)})
+    """Train one queued run. The caller holds `runs.alive(run_id)`."""
+    if not runs.claim(db, ModelRun, run_id):
         return
     started = time.monotonic()
     key = None
@@ -207,20 +124,17 @@ def execute(db: Session, run_id: uuid.UUID) -> None:
         model.fit(data, params)
         key = destination
         size = _store(key, model, data.user_ids[:20])
-        stored = _finish(
+        stored = runs.finish(
             db,
+            ModelRun,
             run_id,
             RunStatus.SUCCEEDED,
             artifact_key=key,
             artifact_bytes=size,
             duration_s=round(time.monotonic() - started, 2),
-            memory_mb=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss // 1024,
+            memory_mb=runs.peak_memory_mb(),
             data=data.summary(),
-            versions={
-                "python": platform.python_version(),
-                "numpy": np.__version__,
-                "scipy": scipy.__version__,
-            },
+            versions=runs.versions(),
         )
         if not stored:
             _delete_file(key)
@@ -228,11 +142,12 @@ def execute(db: Session, run_id: uuid.UUID) -> None:
         db.rollback()
         if key is not None:
             _delete_file(key)
-        _finish(
+        runs.finish(
             db,
+            ModelRun,
             run_id,
             RunStatus.FAILED,
-            error=_describe(exc),
+            error=runs.describe(exc),
             duration_s=round(time.monotonic() - started, 2),
         )
         # The worker logs it, and counts a failed job.
@@ -299,37 +214,6 @@ def latest_night(now: datetime) -> datetime:
     return today if now >= today else today - timedelta(days=1)
 
 
-def _fail_interrupted(db: Session) -> None:
-    for run_id in db.scalars(select(ModelRun.id).where(ModelRun.status == RunStatus.RUNNING)).all():
-        # Obtained only if the process that held it is gone. Released by the commit.
-        gone = db.scalar(select(func.pg_try_advisory_xact_lock(_lock_key(run_id))))
-        if gone and _finish(db, run_id, RunStatus.FAILED, error=INTERRUPTED):
-            logger.warning("training interrupted", extra={"run_id": str(run_id)})
-        db.commit()
-
-
-def _queue_forgotten(db: Session, now: datetime) -> None:
-    """Rows whose job never reached Redis, or was lost with it."""
-    waiting = select(ModelRun.id).where(
-        ModelRun.status == RunStatus.QUEUED, ModelRun.created_at < now - QUEUE_DELAY
-    )
-    for run_id in db.scalars(waiting).all():
-        try:
-            status = Job.fetch(str(run_id), connection=get_redis()).get_status()
-        except NoSuchJobError:
-            _enqueue(run_id)
-            continue
-        if status in (JobStatus.FAILED, JobStatus.STOPPED, JobStatus.CANCELED):
-            # The worker stopped before the training could begin.
-            db.execute(
-                update(ModelRun)
-                .where(ModelRun.id == run_id, ModelRun.status == RunStatus.QUEUED)
-                .values(status=RunStatus.FAILED, finished_at=now, error=INTERRUPTED)
-                .execution_options(synchronize_session=False)
-            )
-    db.commit()
-
-
 def _queue_nightly(db: Session, now: datetime) -> None:
     """Also after 3:00, if the computer was off or asleep."""
     night = latest_night(now)
@@ -352,6 +236,5 @@ def _queue_nightly(db: Session, now: datetime) -> None:
 
 def maintain(db: Session, now: datetime | None = None) -> None:
     now = now or datetime.now(UTC)
-    _fail_interrupted(db)
-    _queue_forgotten(db, now)
+    runs.maintain(db, ModelRun, _enqueue, now)
     _queue_nightly(db, now)

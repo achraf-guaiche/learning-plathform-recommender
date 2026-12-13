@@ -31,7 +31,8 @@ from app.schemas.algorithms import (
     ModelRunPage,
 )
 from app.schemas.audit import AuditEntryOut, AuditPage
-from app.services import admin_content, audit, configs, files, training
+from app.schemas.evaluations import EvaluationInput, EvaluationOut
+from app.services import admin_content, audit, configs, evaluation, files, training
 
 # Developers and admins by default; add require_admin to a route to restrict it further.
 router = APIRouter(
@@ -131,6 +132,39 @@ def list_model_runs(
     runs, total = training.list_runs(db, config_id, page, page_size)
     items = [ModelRunOut.of(run) for run in runs]
     return ModelRunPage(items=items, total=total, page=page, page_size=page_size)
+
+
+@router.post("/evaluations", status_code=202, tags=ALGORITHM_TAG)
+def start_evaluation(body: EvaluationInput, current: DeveloperAuth, db: Db) -> EvaluationOut:
+    """Compare configurations on past data, in the background. Popularity and Random are added."""
+    try:
+        run = evaluation.request(
+            db,
+            body.config_ids,
+            current.user.id,
+            part=body.part,
+            split=body.split,
+            k=body.k,
+            seed=body.seed,
+            data_cutoff=body.data_cutoff,
+        )
+    except evaluation.UnknownConfig:
+        raise HTTPException(404, "One of these configurations does not exist") from None
+    except evaluation.Busy:
+        raise HTTPException(409, "Another evaluation is not finished yet") from None
+    except evaluation.TestAlreadyUsed as exc:
+        message = f"Already measured on the test part: {exc}. Save a new version to use it again"
+        raise HTTPException(409, message) from None
+    return EvaluationOut.of(run)
+
+
+@router.get("/evaluations/{evaluation_id}", tags=ALGORITHM_TAG)
+def get_evaluation(evaluation_id: uuid.UUID, db: Db) -> EvaluationOut:
+    """Its progress, then its results."""
+    run = evaluation.find(db, evaluation_id)
+    if run is None:
+        raise HTTPException(404, "This evaluation does not exist")
+    return EvaluationOut.of(run, evaluation.results(db, run.id))
 
 
 # Contents: admins only.
