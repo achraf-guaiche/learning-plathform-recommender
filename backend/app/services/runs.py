@@ -12,6 +12,7 @@ import uuid
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager, suppress
 from datetime import UTC, datetime, timedelta
+from importlib.metadata import version
 from typing import Any
 
 import numpy as np
@@ -129,6 +130,8 @@ def versions() -> dict[str, str]:
         "python": platform.python_version(),
         "numpy": np.__version__,
         "scipy": scipy.__version__,
+        # Not imported here: only some algorithms need it.
+        "scikit-learn": version("scikit-learn"),
     }
 
 

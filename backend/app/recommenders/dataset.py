@@ -230,6 +230,19 @@ def _item(content: Content) -> Item:
     )
 
 
+def published_items(db: Session) -> list[Item]:
+    """The catalog as it is now, for what does not depend on learners."""
+    return [
+        _item(content)
+        for content in db.scalars(
+            select(Content)
+            .where(Content.status == Status.PUBLISHED)
+            .options(selectinload(Content.tags))
+            .order_by(Content.id)
+        )
+    ]
+
+
 def _simulated(include: bool | None) -> bool:
     return get_settings().environment != "production" if include is None else include
 

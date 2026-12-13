@@ -112,7 +112,7 @@ def test_a_training_is_recorded_with_its_model(
     assert run.status == "succeeded"
     assert run.data and run.versions
     assert (run.data["learners"], run.data["simulated_learners"], run.data["items"]) == (4, 0, 4)
-    assert set(run.versions) == {"python", "numpy", "scipy"}
+    assert set(run.versions) == {"python", "numpy", "scipy", "scikit-learn"}
     assert run.artifact_bytes == len(stored(run.artifact_key) or b"")
     assert training.read_model(run.artifact_key or "").recommend("someone", 3)
 

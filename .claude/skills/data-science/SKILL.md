@@ -17,6 +17,8 @@ description: Project conventions for recommendation algorithms, training, evalua
   `recommenders/options.py` and `services/recommendations.py`, for all algorithms.
 - `recommend` and `explain` run in a request, `explain` once per item: prepare everything in `fit`, and do not convert a
   list to an array in them.
+- Never turn a whole text or catalog matrix dense in a request. `features.compact` removes the columns that compare
+  nothing. Time a full request under the target size: the algorithm alone hides the cost of `explain` (FEAT-026).
 - Return fewer items rather than invented scores: a missing score is not zero.
 
 ## Events
