@@ -1,6 +1,6 @@
 # BUG-005: The password reset test fails by chance
 
-**Status:** Review · **Severity:** Minor · **Found in:** FEAT-006 (GitHub run after FEAT-020) · **Branch:** `fix/BUG-005-reset-test`
+**Status:** Done · **Severity:** Minor · **Found in:** FEAT-006 (GitHub run after FEAT-020) · **Branch:** `fix/BUG-005-reset-test`
 
 ## Steps to reproduce
 
