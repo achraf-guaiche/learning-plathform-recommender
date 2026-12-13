@@ -46,7 +46,7 @@ Velocity was 31 points in sprint 1 and 36 in sprint 2: sprints are planned at ab
 | ID | Item | Priority | Points | Sprint | Status |
 | --- | --- | --- | --- | --- | --- |
 | FEAT-020 | Recommender interface, registry, dataset loader, configuration tables | Must | 5 | 3 | Done |
-| FEAT-021 | Training jobs in the worker, model runs, nightly retraining | Must | 5 | 3 | Review |
+| FEAT-021 | Training jobs in the worker, model runs, nightly retraining | Must | 5 | 3 | Done |
 | FEAT-022 | Ten baseline and popularity algorithms | Must | 5 | 4 | To do |
 | FEAT-023 | Recommendation and similar APIs, logs, shared options, fallback | Must | 8 | 4 | To do |
 | FEAT-024 | "Recommended for you" and "Similar content" with reasons | Must | 3 | 4 | To do |
@@ -126,7 +126,7 @@ Velocity was 31 points in sprint 1 and 36 in sprint 2: sprints are planned at ab
 | BUG-002 | PostgreSQL logs the email of a refused duplicate registration | Major | FEAT-003 | Done |
 | BUG-003 | Catalog check constraints have doubled names | Minor | FEAT-008 | Done |
 | BUG-004 | A database test fails by chance, about 1 run in 160 | Minor | FEAT-002 | Done |
-| BUG-005 | The password reset test fails by chance on GitHub | Minor | FEAT-006 | Review |
+| BUG-005 | The password reset test fails by chance on GitHub | Minor | FEAT-006 | Done |
 
 ## Traceability
 

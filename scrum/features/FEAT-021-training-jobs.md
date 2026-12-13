@@ -1,6 +1,6 @@
 # FEAT-021: Training jobs
 
-**Status:** Review · **Sprint:** 3 · **Points:** 5 · **Branch:** `feature/FEAT-021-training-jobs`
+**Status:** Done · **Sprint:** 3 · **Points:** 5 · **Branch:** `feature/FEAT-021-training-jobs`
 **Specification section:** "Training runs in the worker"; table `model_runs`; `POST /admin/configs/{id}/train`;
 "Retraining: nightly, plus on demand"
 

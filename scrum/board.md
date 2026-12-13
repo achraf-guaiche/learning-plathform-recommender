@@ -1,13 +1,12 @@
-# Board: sprint 3
+# Board: sprint 4
 
 | To do | In progress | Review | Done |
 | --- | --- | --- | --- |
-| | | BUG-005 Reset test fails by chance | FEAT-016 Consent, history, account deletion |
-| | | FEAT-021 Training jobs | FEAT-015 Events and tracker |
-| | | | FEAT-017 Watched time and completion |
-| | | | FEAT-018 Simulated learners |
-| | | | FEAT-020 Recommender interface |
-| | | | FEAT-006 CI (from sprint 1) |
+| FEAT-022 Baseline and popularity algorithms | | | |
+| FEAT-023 Recommendation APIs, fallback | | | |
+| FEAT-024 Recommendations on screen | | | |
+| FEAT-025 Offline evaluation | | | |
+| FEAT-026 Content-based algorithms | | | |
 
-**Goal:** the platform records what learners do, with their consent, and can train a first recommender.
-**Blocked:** nothing. **Open bugs:** BUG-005, fixed, waiting for a green run on GitHub. Earlier sprints: see `sprints/`.
+**Goal:** learners see recommendations with a reason, and the team can measure whether an algorithm beats Popularity.
+**Blocked:** nothing. **Open bugs:** none. Earlier sprints: see `sprints/`.
