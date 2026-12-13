@@ -914,7 +914,7 @@ export interface components {
              */
             sent_at: string;
             /** Events */
-            events: (components["schemas"]["OpenEvent"] | components["schemas"]["PlayerEvent"] | components["schemas"]["HeartbeatEvent"] | components["schemas"]["PdfViewEvent"] | components["schemas"]["FeedbackEvent"] | components["schemas"]["SearchEvent"])[];
+            events: (components["schemas"]["SuggestionEvent"] | components["schemas"]["OpenEvent"] | components["schemas"]["PlayerEvent"] | components["schemas"]["HeartbeatEvent"] | components["schemas"]["PdfViewEvent"] | components["schemas"]["FeedbackEvent"] | components["schemas"]["SearchEvent"])[];
         };
         /** FeedbackEvent */
         FeedbackEvent: {
@@ -1433,6 +1433,44 @@ export interface components {
          * @enum {string}
          */
         Status: "draft" | "published" | "hidden";
+        /** SuggestionEvent */
+        SuggestionEvent: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Session Id
+             * Format: uuid
+             */
+            session_id: string;
+            /**
+             * Occurred At
+             * Format: date-time
+             */
+            occurred_at: string;
+            /**
+             * Recommendation Id
+             * Format: uuid
+             */
+            recommendation_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "click" | "impression";
+            /**
+             * Content Id
+             * Format: uuid
+             */
+            content_id: string;
+            /**
+             * Value
+             * @description Position in the list, from 1
+             */
+            value: number;
+        };
         /** ValidationError */
         ValidationError: {
             /** Location */

@@ -1,4 +1,4 @@
-"""Baselines (chapter 2 of the course). The popularity family comes with FEAT-022."""
+"""Baselines (chapter 2 of the course). See popularity.py for the others of this chapter."""
 
 import hashlib
 

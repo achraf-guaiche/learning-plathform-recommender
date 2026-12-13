@@ -30,10 +30,21 @@ def small_dataset(users: int = 12, items: int = 8) -> Dataset:
         values = np.round(rng.uniform(low, high, shape), 2).astype(np.float32)
         return csr_array(np.where(rng.random(shape) < density, values, 0))
 
-    opens = np.argwhere(rng.random(shape) < 0.5)
-    count = len(opens)
+    # Several types over 40 days, so that every algorithm has something to learn from.
+    cutoff = datetime(2026, 12, 1, tzinfo=UTC)
+    pairs = np.argwhere(rng.random((*shape, 6)) < 0.5)
+    count = len(pairs)
+    codes = [
+        EVENT_TYPES.index(EventType.OPEN),
+        EVENT_TYPES.index(EventType.OPEN),
+        EVENT_TYPES.index(EventType.PLAY),
+        EVENT_TYPES.index(EventType.COMPLETE),
+        EVENT_TYPES.index(EventType.IMPRESSION),
+        EVENT_TYPES.index(EventType.CLICK),
+    ]
+    ages = np.sort(rng.uniform(0.1, 40, count))[::-1]
     return Dataset(
-        cutoff=datetime(2026, 12, 1, tzinfo=UTC),
+        cutoff=cutoff,
         user_ids=[f"u{i:02}" for i in range(users)],
         interests=[("design",) if i % 2 else ("programming", "design") for i in range(users)],
         simulated=np.ones(users, dtype=np.bool_),
@@ -54,11 +65,11 @@ def small_dataset(users: int = 12, items: int = 8) -> Dataset:
             for i in range(items)
         ],
         events=Events(
-            user=opens[:, 0].astype(np.int32),
-            item=opens[:, 1].astype(np.int32),
-            type=np.full(count, EVENT_TYPES.index(EventType.OPEN), dtype=np.int8),
+            user=pairs[:, 0].astype(np.int32),
+            item=pairs[:, 1].astype(np.int32),
+            type=np.array(codes, dtype=np.int8)[pairs[:, 2]],
             value=np.full(count, np.nan, dtype=np.float32),
-            at=1_790_000_000_000_000 + np.arange(count, dtype=np.int64) * 60_000_000,
+            at=(cutoff.timestamp() * 1_000_000 - ages * 86_400_000_000).astype(np.int64),
         ),
         completion=matrix(0.1, 1),
         ratings=csr_array(np.ceil(matrix(0.1, 5).toarray())),
@@ -80,6 +91,7 @@ def test_every_algorithm_respects_the_contract(algorithm: type[Recommender]) -> 
     again.fit(small_dataset(), params)
     restored = artifact.load(artifact.dump(model))
     assert type(restored) is algorithm
+    assert model.recommend(data.user_ids[0], 5)  # or nothing below is checked
     for user in [*data.user_ids, "unknown"]:
         ranked = model.recommend(user, 5)
         ids = [item.content_id for item in ranked]

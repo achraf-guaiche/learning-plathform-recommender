@@ -66,6 +66,8 @@ def test_every_type_is_stored(
 ) -> None:
     suggestion = str(uuid.uuid4())
     events = [
+        event("impression", video, 3, recommendation_id=suggestion),
+        event("click", video, 3, recommendation_id=suggestion),
         event("open", video, recommendation_id=suggestion),
         event("play", video, 0),
         event("heartbeat", video, [0, 10.5]),
@@ -82,7 +84,7 @@ def test_every_type_is_stored(
     assert {e["type"] for e in events} == set(EventType) - {EventType.COMPLETE}
     response = send(client, headers, *events)
     assert response.status_code == 200, response.text
-    assert response.json() == {"stored": 11, "duplicates": 0, "refused": []}
+    assert response.json() == {"stored": 13, "duplicates": 0, "refused": []}
 
     stored = {e.type: e for e in session.scalars(select(Event))}
     assert {e.user_id for e in stored.values()} == {user.id}
@@ -90,6 +92,7 @@ def test_every_type_is_stored(
     assert stored["search"].value == "python"
     assert stored["search"].content_id is None
     assert stored["like"].value is True
+    assert stored["impression"].value == stored["click"].value == 3
     assert str(stored["open"].recommendation_id) == suggestion
     assert str(stored["open"].session_id) == VISIT
 
@@ -136,6 +139,8 @@ def test_invalid_events_do_not_lose_the_others(
         ("not an event", "invalid"),
         (event("dance", video), "invalid"),
         (event("play", video), "invalid"),
+        (event("impression", video, 1), "invalid"),  # from which recommendation?
+        (event("click", video, 0, recommendation_id=VISIT), "invalid"),
         (event("play", video, -1), "invalid"),
         (event("play", None, 1), "invalid"),
         (event("play", document, 1), "invalid"),
