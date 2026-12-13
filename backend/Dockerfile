@@ -1,7 +1,10 @@
 FROM ghcr.io/astral-sh/uv:0.13.14 AS uv
 
 FROM python:3.12.16-slim-trixie AS base
+# One thread per calculation: requests already run side by side, and lists are small.
+# With more, the threads wait for each other, and a list takes twice as long (FEAT-026).
 ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 \
+    OPENBLAS_NUM_THREADS=1 \
     UV_PROJECT_ENVIRONMENT=/opt/venv UV_PYTHON_DOWNLOADS=never UV_LINK_MODE=copy \
     PATH="/opt/venv/bin:$PATH"
 WORKDIR /app

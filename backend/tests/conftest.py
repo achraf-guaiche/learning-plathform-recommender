@@ -21,7 +21,7 @@ from app.config import get_settings  # noqa: E402
 from app.database import get_db, get_engine  # noqa: E402
 from app.main import create_app  # noqa: E402
 from app.queueing import get_redis  # noqa: E402
-from app.services import recommendations, serving  # noqa: E402
+from app.services import recommendations, serving, similar  # noqa: E402
 
 
 @pytest.fixture(scope="session")
@@ -73,6 +73,7 @@ def empty_caches(monkeypatch: pytest.MonkeyPatch) -> None:
     recommendations.popularity.clear()
     monkeypatch.setattr(serving, "models", serving.ModelCache())
     monkeypatch.setattr(serving, "WAIT_S", 10)
+    monkeypatch.setattr(similar, "index", similar.IndexCache())
 
 
 @pytest.fixture

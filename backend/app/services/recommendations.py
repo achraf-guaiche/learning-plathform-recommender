@@ -24,16 +24,16 @@ from app.models import (
     RecommendationLog,
     Role,
     Status,
-    Tag,
     User,
     content_tags,
 )
+from app.recommenders.algorithms.content_based import BlockCombination
 from app.recommenders.algorithms.popularity import INTEREST, UniqueLearners
 from app.recommenders.base import Scored
 from app.recommenders.dataset import allowed_learners
 from app.recommenders.listing import LEVELS, Info, Listing, allowed_levels
 from app.recommenders.options import ListOptions, similarity
-from app.services import serving
+from app.services import serving, similar
 from app.services.watched import COMPLETE_AT
 
 logger = logging.getLogger(__name__)
@@ -266,42 +266,54 @@ def _from_topics(db: Session, user: User, listing: Listing) -> Found:
     return Found(None, TOPICS if count else UniqueLearners.name, None, items)
 
 
-def similar_to(db: Session, user: User, content: Content, limit: int | None = None) -> Found:
-    """By share of common tags, until content-based algorithms exist (FEAT-026)."""
-    started = time.perf_counter()
-    refused, finished, _ = _history(db, user.id)
-    labels = {tag.id: tag.label for tag in content.tags}
+def _similar(db: Session, content: Content, hidden: set[str], n: int) -> tuple[str, list[Scored]]:
+    """By words, tags and category when the index knows this content, else by shared tags."""
+    if found := similar.index.get(db):
+        ranked = found.closest(str(content.id), n, hidden)
+        if ranked is not None:
+            return BlockCombination.name, ranked
+    labels = [tag.id for tag in content.tags]
     sharing = select(content_tags.c.content_id).where(content_tags.c.tag_id.in_(labels))
     rows = db.execute(
-        select(Content.id, Content.category_id, func.array_agg(Tag.id))
+        select(Content.id, Content.category_id, func.array_agg(content_tags.c.tag_id))
         .join(content_tags, content_tags.c.content_id == Content.id)
-        .join(Tag, Tag.id == content_tags.c.tag_id)
         .where(
             and_(Content.id.in_(sharing), Content.id != content.id),
             Content.status == Status.PUBLISHED,
         )
         .group_by(Content.id)
     ).all()
-    hidden = refused | finished
     own = frozenset(labels)
-    ranked = sorted(
-        (
-            # Among equals, the same category first.
-            (-similarity(own, frozenset(tags)), category != content.category_id, str(id_), tags)
-            for id_, category, tags in rows
-            if str(id_) not in hidden
-        ),
-        key=lambda row: row[:3],
+    ordered = sorted(
+        # Among equals, the same category first.
+        (-similarity(own, frozenset(tags)), category != content.category_id, str(id_))
+        for id_, category, tags in rows
+        if str(id_) not in hidden
     )
-    items = [
-        Item(
-            id_,
-            -negative,
-            "Also about " + " and ".join(sorted(labels[tag] for tag in tags if tag in labels)[:2]),
-        )
-        for negative, _, id_, tags in ranked[: limit or ListOptions().top_n]
-    ]
+    return SHARED_TAGS, [Scored(id_, -negative) for negative, _, id_ in ordered[:n]]
+
+
+def similar_to(db: Session, user: User, content: Content, limit: int | None = None) -> Found:
+    started = time.perf_counter()
+    refused, finished, _ = _history(db, user.id)
+    algorithm, ranked = _similar(db, content, refused | finished, limit or ListOptions().top_n)
+    # Read now: the index can be older than the last change.
+    infos = _Published(db).describe([s.content_id for s in ranked])
+    labels = {tag.id: tag.label for tag in content.tags}
+    items = []
+    for scored in ranked:
+        info = infos.get(scored.content_id)
+        if info is None:
+            continue
+        shared = sorted(labels[tag] for tag in info.tags if tag in labels)[:2]
+        if shared:
+            reason = "Also about " + " and ".join(shared)
+        elif info.category == content.category_id:
+            reason = "In the same category"
+        else:
+            reason = "Described with similar words"
+        items.append(Item(scored.content_id, scored.score, reason))
     log_id = None
     if _tracked(user):
         log_id = _record(db, user, items, started, source="similar", similar_to=content.id)
-    return Found(log_id, SHARED_TAGS, None, items)
+    return Found(log_id, algorithm, None, items)

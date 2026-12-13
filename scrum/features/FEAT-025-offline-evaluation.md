@@ -1,6 +1,6 @@
 # FEAT-025: Offline evaluation
 
-**Status:** Review · **Sprint:** 4 · **Points:** 8 · **Branch:** `feature/FEAT-025-offline-evaluation`
+**Status:** Done · **Sprint:** 4 · **Points:** 8 · **Branch:** `feature/FEAT-025-offline-evaluation`
 **Specification section:** "Offline metrics"; tables `evaluation_runs`, `evaluation_results`; `POST /admin/evaluations`,
 `GET /admin/evaluations/{id}`
 

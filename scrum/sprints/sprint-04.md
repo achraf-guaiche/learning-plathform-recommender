@@ -10,9 +10,12 @@
 | 3 | FEAT-024 | "Recommended for you" and "Similar content" with reasons | 3 | FEAT-023 |
 | 4 | FEAT-025 | Offline evaluation: chronological split, metrics, bootstrap intervals | 8 | FEAT-022 |
 | 5 | FEAT-026 | Tag multi-hot, TF-IDF, recency, Rocchio, block combination, video signals | 8 | FEAT-020, FEAT-025 |
+| 6 | FEAT-014 | Admin management of users and roles (postponed from sprint 2) | 3 | FEAT-004 |
+| 7 | FEAT-019 | MovieLens import (postponed from sprint 3) | 3 | FEAT-025 |
 
-**Total:** 32 points, against velocities of 31, 36 and 33. If time is short, FEAT-026 moves to sprint 5: nothing else in
-this sprint depends on it.
+**Total:** 38 points, against velocities of 31, 36 and 33. The sprint started with 32. The team then added FEAT-014 and
+FEAT-019, the last open items of earlier epics. If time is short, they go back to sprint 5: nothing else in this sprint
+depends on them.
 
 FEAT-025 comes before FEAT-026, so that each new algorithm is measured as soon as it exists.
 
@@ -32,7 +35,7 @@ FEAT-025 comes before FEAT-026, so that each new algorithm is measured as soon a
 
 | Risk | Plan |
 | --- | --- |
-| Good results only because the simulator follows topics | Say it beside every result. MovieLens (FEAT-019, sprint 5) gives a second opinion |
+| Good results only because the simulator follows topics | Say it beside every result. MovieLens (FEAT-019) gives a second opinion |
 | 24 items: a list of 10 covers almost half of the catalog | Compare with Random and Popularity on the same data; show the size of the catalog |
 | The evaluation sees the future | Chronological split; everything fitted on the training part only; deliberate leaks as tests |
 | Topics, titles and tags have no history (FEAT-020) | State it as a limit of the results of FEAT-026 |

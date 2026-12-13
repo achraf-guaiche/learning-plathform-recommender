@@ -28,7 +28,7 @@ Velocity was 31 points in sprint 1 and 36 in sprint 2: sprints are planned at ab
 | FEAT-011 | Video player with resume, signed links **(gap: progress endpoint; storage not reachable by browsers)** | Must | 8 | 2 | Done |
 | FEAT-012 | PDF viewer | Must | 3 | 2 | Done |
 | FEAT-013 | Feedback: rating, favorite, like, dislike, not interested | Must | 3 | 2 | Done |
-| FEAT-014 | Admin management of users and roles **(gap: endpoints)** | Must | 3 | 5 | To do |
+| FEAT-014 | Admin management of users and roles **(gap: endpoints)** | Must | 3 | 4 | To do |
 | FEAT-057 | Demo catalog: openly licensed videos and PDFs, labelled as demo content | Should | 3 | 2 | Done |
 
 ## Epic 3: Data (sprint 3)
@@ -39,7 +39,7 @@ Velocity was 31 points in sprint 1 and 36 in sprint 2: sprints are planned at ab
 | FEAT-016 | Consent; view and delete history; delete account **(gap: endpoints)** | Must | 5 | 3 | Done |
 | FEAT-017 | Unique watched intervals, completion, PDF page views | Must | 5 | 3 | Done |
 | FEAT-018 | Simulator of test learners, labelled as simulated | Must | 5 | 3 | Done |
-| FEAT-019 | MovieLens import; MOOCCube optional, subject to its terms | Must | 3 | 5 | To do |
+| FEAT-019 | MovieLens import; MOOCCube optional, subject to its terms | Must | 3 | 4 | To do |
 
 ## Epic 4: Baselines and evaluation (sprints 3 and 4)
 
@@ -50,13 +50,13 @@ Velocity was 31 points in sprint 1 and 36 in sprint 2: sprints are planned at ab
 | FEAT-022 | Ten baseline and popularity algorithms | Must | 5 | 4 | Done |
 | FEAT-023 | Recommendation and similar APIs, logs, shared options, fallback, publish route | Must | 8 | 4 | Done |
 | FEAT-024 | "Recommended for you" and "Similar content" with reasons | Must | 3 | 4 | Done |
-| FEAT-025 | Offline evaluation: chronological split, metrics, bootstrap intervals | Must | 8 | 4 | Review |
+| FEAT-025 | Offline evaluation: chronological split, metrics, bootstrap intervals | Must | 8 | 4 | Done |
 
 ## Epic 5: Content-based (sprint 4)
 
 | ID | Item | Priority | Points | Sprint | Status |
 | --- | --- | --- | --- | --- | --- |
-| FEAT-026 | Tag multi-hot, TF-IDF, recency, Rocchio, block combination, video signals | Must | 8 | 4 | To do |
+| FEAT-026 | Tag multi-hot, TF-IDF, recency, Rocchio, block combination, video signals | Must | 8 | 4 | Review |
 | FEAT-027 | Multilingual embeddings and MMR re-ranking | Must | 5 | 5 | To do |
 
 ## Epic 6: Collaborative and factorization (sprints 5 and 6)
