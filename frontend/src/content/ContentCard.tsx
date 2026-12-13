@@ -39,19 +39,34 @@ export function ProgressLabel({
   )
 }
 
-export function ContentCard({ content, from }: { content: ContentSummary; from?: string }) {
+export function ContentCard({
+  content,
+  from,
+  reason,
+  suggestion,
+  onOpen,
+}: {
+  content: ContentSummary
+  from?: string
+  /** Why it is suggested. */
+  reason?: string
+  /** The list it was suggested in. */
+  suggestion?: string
+  onOpen?: () => void
+}) {
   return (
     <article className="content-card">
       <TypeLabel content={content} />
       <h2 className="content-card__title">
         {/* The link covers the whole card (see .content-card__title a::after). */}
-        <Link to={`/contents/${content.id}`} state={{ from }}>
+        <Link to={`/contents/${content.id}`} state={{ from, suggestion }} onClick={onOpen}>
           {content.title}
         </Link>
       </h2>
       <p className="content-card__meta">
         {LEVEL_LABELS[content.level]} · {languageLabel(content.language)} · {content.category.label}
       </p>
+      {reason && <p className="content-card__reason">{reason}</p>}
       {content.feedback?.favorite && (
         <p className="favorite">
           <Icon name="heart" />

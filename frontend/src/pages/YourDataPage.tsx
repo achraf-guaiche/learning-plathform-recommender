@@ -11,6 +11,7 @@ import { Message } from '../components/Message'
 import { Page } from '../components/Page'
 import { type Errors, FieldErrors, useForm } from '../components/useForm'
 import { formatDate, formatDuration, TYPE_LABELS } from '../content/format'
+import { forgetSuggestions } from '../content/suggestionCache'
 import { forgetWaiting } from '../tracking/tracker'
 import { ConsentText } from './ConsentPage'
 
@@ -147,6 +148,7 @@ function History() {
     retry: false,
   })
   const items = history.data?.pages.flatMap((page) => page.items) ?? []
+  const lists = history.data?.pages[0]?.suggestion_lists ?? 0
 
   async function forget(path: string) {
     // Not sent yet, so it would come back after the deletion.
@@ -155,6 +157,7 @@ function History() {
     // Nothing deleted may stay in memory: cards, item pages, resume positions.
     client.removeQueries({ queryKey: ['content'] })
     client.removeQueries({ queryKey: ['catalog'] })
+    forgetSuggestions(client)
     await client.invalidateQueries({ queryKey: ['history'] })
     title.current?.focus()
   }
@@ -185,7 +188,15 @@ function History() {
           Loading your history…
         </p>
       )}
-      {history.data && items.length === 0 && <p className="empty">Nothing is saved.</p>}
+      {history.data && items.length === 0 && lists === 0 && (
+        <p className="empty">Nothing is saved.</p>
+      )}
+      {lists > 0 && (
+        <p>
+          {lists === 1 ? '1 list' : `${lists} lists`} of suggestions shown to you, and which ones
+          you saw, are saved too. Deleting all history deletes them.
+        </p>
+      )}
       {items.length > 0 && (
         <ul className="history__list">
           {items.map((item) => (
@@ -226,7 +237,7 @@ function History() {
             {history.isFetchingNextPage ? 'Loading…' : 'Show older items'}
           </Button>
         )}
-        {items.length > 0 && (
+        {(items.length > 0 || lists > 0) && (
           <ConfirmButton
             question="Delete all positions, feedback, searches and recorded actions? This cannot be undone."
             confirm="Delete everything"

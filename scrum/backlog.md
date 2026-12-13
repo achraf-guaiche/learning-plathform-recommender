@@ -48,8 +48,8 @@ Velocity was 31 points in sprint 1 and 36 in sprint 2: sprints are planned at ab
 | FEAT-020 | Recommender interface, registry, dataset loader, configuration tables | Must | 5 | 3 | Done |
 | FEAT-021 | Training jobs in the worker, model runs, nightly retraining | Must | 5 | 3 | Done |
 | FEAT-022 | Ten baseline and popularity algorithms | Must | 5 | 4 | Done |
-| FEAT-023 | Recommendation and similar APIs, logs, shared options, fallback, publish route | Must | 8 | 4 | Review |
-| FEAT-024 | "Recommended for you" and "Similar content" with reasons | Must | 3 | 4 | To do |
+| FEAT-023 | Recommendation and similar APIs, logs, shared options, fallback, publish route | Must | 8 | 4 | Done |
+| FEAT-024 | "Recommended for you" and "Similar content" with reasons | Must | 3 | 4 | Review |
 | FEAT-025 | Offline evaluation: chronological split, metrics, bootstrap intervals | Must | 8 | 4 | To do |
 
 ## Epic 5: Content-based (sprint 4)

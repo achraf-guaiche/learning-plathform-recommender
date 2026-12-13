@@ -8,6 +8,7 @@ import { beforeLeaving, track } from '../tracking/tracker'
 import { WatchedInterval } from '../tracking/WatchedInterval'
 import { formatDuration } from './format'
 import { resumePosition } from './progress'
+import { suggestionsChanged } from './suggestionCache'
 
 type ContentDetail = components['schemas']['ContentDetail']
 type FileLink = components['schemas']['FileLink']
@@ -72,6 +73,8 @@ export function VideoPlayer({ content }: { content: ContentDetail }) {
         )
         void client.invalidateQueries({ queryKey: ['catalog'] })
         void client.invalidateQueries({ queryKey: ['history'] })
+        // Finished videos are not suggested any more.
+        if (progress.finished) suggestionsChanged(client)
       } catch {
         // Watching goes on; the next save tries again, unless there is a newer position by then.
         unsavedPosition.current ??= body

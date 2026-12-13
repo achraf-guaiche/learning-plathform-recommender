@@ -10,8 +10,9 @@ import { ProgressLabel, TypeLabel } from '../content/ContentCard'
 import { Feedback } from '../content/Feedback'
 import { formatDate, LEVEL_LABELS, languageLabel } from '../content/format'
 import { PdfViewer } from '../content/PdfViewer'
+import { Suggestions } from '../content/Suggestions'
 import { VideoPlayer } from '../content/VideoPlayer'
-import { track } from '../tracking/tracker'
+import { cameFrom, track } from '../tracking/tracker'
 
 type ContentDetail = components['schemas']['ContentDetail']
 
@@ -19,7 +20,9 @@ export function ContentPage() {
   const { id } = useParams()
   const location = useLocation()
   // Back to the same search, when the learner came from the catalog.
-  const from = (location.state as { from?: string } | null)?.from ?? ''
+  const state = location.state as { from?: string; suggestion?: string } | null
+  const from = state?.from ?? ''
+  const suggestion = state?.suggestion
   const back = (
     <Link to={`/catalog${from}`} className="back-link">
       ← Catalog
@@ -37,8 +40,9 @@ export function ContentPage() {
     // Once for each visit of the page, also in development, where effects run twice.
     if (!opened || lastOpened.current === opened) return
     lastOpened.current = opened
+    cameFrom(opened, suggestion)
     track({ type: 'open', content_id: opened })
-  }, [opened])
+  }, [opened, suggestion])
 
   if (content.isError) {
     const missing = content.error instanceof ApiError && [404, 422].includes(content.error.status)
@@ -131,6 +135,11 @@ export function ContentPage() {
           ))}
         </details>
       )}
+      <Suggestions
+        title="Similar content"
+        path={`/contents/${item.id}/similar?limit=4`}
+        from={from}
+      />
     </Page>
   )
 }

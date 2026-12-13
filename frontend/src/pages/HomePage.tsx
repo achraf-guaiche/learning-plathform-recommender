@@ -5,6 +5,7 @@ import type { components } from '../api/schema'
 import { useAccount } from '../auth/account'
 import { Page } from '../components/Page'
 import { ContentCard } from '../content/ContentCard'
+import { Suggestions } from '../content/Suggestions'
 import { useTopics } from './TopicsPage'
 
 type ContentPage = components['schemas']['ContentPage']
@@ -30,7 +31,6 @@ function LearnerTopics({ interests }: { interests: string[] }) {
   )
 }
 
-/** Until suggestions exist: the newest content. */
 function Newest() {
   const newest = useQuery({
     queryKey: ['catalog', 'newest'],
@@ -72,8 +72,17 @@ export function HomePage() {
   const { data: account } = useAccount()
   return (
     <Page title="Welcome">
+      {account?.role === 'learner' && (
+        <>
+          <Suggestions
+            title="Recommended for you"
+            path="/recommendations"
+            empty="Nothing to suggest for now. New content will appear here."
+          />
+          <LearnerTopics interests={account.interests} />
+        </>
+      )}
       <Newest />
-      {account?.role === 'learner' && <LearnerTopics interests={account.interests} />}
     </Page>
   )
 }

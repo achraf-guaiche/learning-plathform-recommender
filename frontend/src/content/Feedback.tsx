@@ -6,6 +6,7 @@ import { Button } from '../components/Button'
 import { Message } from '../components/Message'
 import { track } from '../tracking/tracker'
 import { Icon } from './Icon'
+import { suggestionsChanged } from './suggestionCache'
 
 type ContentDetail = components['schemas']['ContentDetail']
 type Opinion = components['schemas']['FeedbackOut']
@@ -50,6 +51,7 @@ export function Feedback({ content }: { content: ContentDetail }) {
       )
       void client.invalidateQueries({ queryKey: ['catalog'] })
       void client.invalidateQueries({ queryKey: ['history'] })
+      suggestionsChanged(client)
     },
     onError: (caught) =>
       setError(

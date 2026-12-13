@@ -771,6 +771,11 @@ tbody tr {
   font-size: var(--text-small);
 }
 
+.content-card__reason {
+  font-size: var(--text-small);
+  font-weight: 650;
+}
+
 .tags--small li {
   padding: 0 var(--space-2);
   font-size: var(--text-small);

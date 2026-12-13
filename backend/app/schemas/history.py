@@ -24,6 +24,8 @@ class HistoryItem(BaseModel):
 
 class HistoryPage(BaseModel):
     items: list[HistoryItem]
+    # Lists of suggestions shown to the person: saved too, and deleted with all the history.
+    suggestion_lists: int
     total: int
     page: int
     page_size: int
