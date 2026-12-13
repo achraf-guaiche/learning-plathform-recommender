@@ -31,6 +31,8 @@ ALLOWED_ROLES: dict[tuple[str, str], set[Role]] = {
     ("post", "/api/v1/admin/configs/{config_id}/train"): STAFF,
     ("post", "/api/v1/admin/configs/{config_id}/publish"): ADMIN,
     ("get", "/api/v1/admin/model-runs"): STAFF,
+    ("post", "/api/v1/admin/evaluations"): STAFF,
+    ("get", "/api/v1/admin/evaluations/{evaluation_id}"): STAFF,
     ("get", CONTENTS): ADMIN,
     ("post", CONTENTS): ADMIN,
     ("get", CONTENT): ADMIN,

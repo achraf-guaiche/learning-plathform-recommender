@@ -214,7 +214,7 @@ def test_every_table_about_activity_is_in_the_history() -> None:
     """A new table must be added to the history, so that learners can see and delete it."""
     accounts = {"sessions", "password_reset_tokens"}
     # Work of the team, which only loses its author.
-    team = {"algorithm_configs"}
+    team = {"algorithm_configs", "evaluation_runs"}
     # Lists of many contents: deleted with the history (tested in test_recommendations.py).
     lists = {"recommendation_logs"}
     assert tables_about_users() - accounts - team - lists == {

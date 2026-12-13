@@ -7,7 +7,7 @@ Limits of what the database keeps:
 """
 
 import uuid
-from collections.abc import Iterable
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Any
@@ -16,7 +16,7 @@ import numpy as np
 from numpy.typing import NDArray
 from scipy.sparse import csr_array
 from sqlalchemy import ColumnElement, Select, and_, case, cast, func, select
-from sqlalchemy.dialects.postgresql import DOUBLE_PRECISION
+from sqlalchemy.dialects.postgresql import DOUBLE_PRECISION, array
 from sqlalchemy.orm import Session, selectinload
 from sqlalchemy.types import BigInteger, Boolean, Integer, Numeric
 
@@ -193,18 +193,8 @@ def _completion_query(cutoff: datetime, allowed: ColumnElement[bool]) -> Select[
     )
 
 
-def load(db: Session, cutoff: datetime, *, include_simulated: bool | None = None) -> Dataset:
-    """Everything before the cutoff. Simulated learners are included, except in production."""
-    if include_simulated is None:
-        include_simulated = get_settings().environment != "production"
-    allowed = allowed_learners(include_simulated)
-
-    learners = db.execute(
-        select(User.id, User.interests, User.is_simulated)
-        .where(allowed, User.created_at < cutoff)
-        .order_by(User.id)
-    ).all()
-    users = {row.id: position for position, row in enumerate(learners)}
+def _contents(db: Session, cutoff: datetime, allowed: ColumnElement[bool]) -> list[Content]:
+    """Published today, and known before the cutoff."""
     contents = db.scalars(
         select(Content)
         .where(Content.status == Status.PUBLISHED)
@@ -221,7 +211,40 @@ def load(db: Session, cutoff: datetime, *, include_simulated: bool | None = None
             .distinct()
         )
     )
-    contents = [c for c in contents if c.created_at < cutoff or c.id in active]
+    return [c for c in contents if c.created_at < cutoff or c.id in active]
+
+
+def _item(content: Content) -> Item:
+    return Item(
+        id=str(content.id),
+        type=content.type.value,
+        title=content.title,
+        description=content.description,
+        transcript=content.transcript or "",
+        level=content.level,
+        language=content.language,
+        category=content.category_id,
+        tags=tuple(sorted(tag.id for tag in content.tags)),
+        duration_s=content.duration_s,
+        published_at=content.published_at,
+    )
+
+
+def _simulated(include: bool | None) -> bool:
+    return get_settings().environment != "production" if include is None else include
+
+
+def load(db: Session, cutoff: datetime, *, include_simulated: bool | None = None) -> Dataset:
+    """Everything before the cutoff. Simulated learners are included, except in production."""
+    allowed = allowed_learners(_simulated(include_simulated))
+
+    learners = db.execute(
+        select(User.id, User.interests, User.is_simulated)
+        .where(allowed, User.created_at < cutoff)
+        .order_by(User.id)
+    ).all()
+    users = {row.id: position for position, row in enumerate(learners)}
+    contents = _contents(db, cutoff, allowed)
     items = {content.id: position for position, content in enumerate(contents)}
     shape = (len(users), len(items))
 
@@ -247,22 +270,7 @@ def load(db: Session, cutoff: datetime, *, include_simulated: bool | None = None
         user_ids=[str(id_) for id_ in users],
         interests=[tuple(row.interests) for row in learners],
         simulated=np.array([row.is_simulated for row in learners], dtype=np.bool_),
-        items=[
-            Item(
-                id=str(content.id),
-                type=content.type.value,
-                title=content.title,
-                description=content.description,
-                transcript=content.transcript or "",
-                level=content.level,
-                language=content.language,
-                category=content.category_id,
-                tags=tuple(sorted(tag.id for tag in content.tags)),
-                duration_s=content.duration_s,
-                published_at=content.published_at,
-            )
-            for content in contents
-        ],
+        items=[_item(content) for content in contents],
         events=_load_events(db, cutoff, allowed, users, items),
         completion=matrix((user, content, share) for user, content, share in watched),
         ratings=matrix((o.user_id, o.content_id, o.rating) for o in opinions if o.rating),
@@ -271,4 +279,94 @@ def load(db: Session, cutoff: datetime, *, include_simulated: bool | None = None
         ),
         favorites=matrix((o.user_id, o.content_id, 1) for o in opinions if o.favorite),
         not_interested=matrix((o.user_id, o.content_id, 1) for o in opinions if o.not_interested),
+    )
+
+
+# For the offline evaluation only: what happened later. Never given to an algorithm.
+
+
+@dataclass(frozen=True)
+class Outcome:
+    user_id: str
+    content_id: str
+    kind: str  # complete, favorite, rating or not_interested
+    value: float
+    at: datetime
+
+
+@dataclass(frozen=True)
+class Period:
+    """What was known at its start, and every outcome up to its end, oldest first."""
+
+    start: datetime
+    end: datetime
+    items: list[Item]
+    simulated: dict[str, bool]  # for each learner who joined before the end
+    outcomes: list[Outcome]
+
+
+def boundaries(
+    db: Session,
+    cutoff: datetime,
+    shares: Sequence[float],
+    types: Iterable[EventType],
+    *,
+    include_simulated: bool | None = None,
+) -> list[datetime]:
+    """The moments when these shares of the activity had happened. Empty without any activity."""
+    moments = db.scalar(
+        select(func.percentile_disc(array(list(shares))).within_group(Event.occurred_at))
+        .join(User, User.id == Event.user_id)
+        .where(
+            allowed_learners(_simulated(include_simulated)),
+            Event.occurred_at < cutoff,
+            Event.type.in_([type_.value for type_ in types]),
+        )
+    )
+    return list(moments or [])
+
+
+def load_period(
+    db: Session, start: datetime, end: datetime, *, include_simulated: bool | None = None
+) -> Period:
+    allowed = allowed_learners(_simulated(include_simulated))
+    learners = db.execute(
+        select(User.id, User.is_simulated).where(allowed, User.created_at < end).order_by(User.id)
+    )
+    outcomes = [
+        Outcome(str(user), str(content), type_, 0.0 if value is False else 1.0, at)
+        for user, content, type_, value, at in db.execute(
+            select(Event.user_id, Event.content_id, Event.type, Event.value, Event.occurred_at)
+            .join(User, User.id == Event.user_id)
+            .where(
+                allowed,
+                Event.occurred_at < end,
+                Event.type.in_([EventType.COMPLETE.value, EventType.FAVORITE.value]),
+            )
+            .order_by(Event.occurred_at, Event.id)
+        )
+    ]
+    opinions = db.execute(
+        select(
+            Feedback.user_id,
+            Feedback.content_id,
+            Feedback.rating,
+            Feedback.not_interested,
+            Feedback.updated_at,
+        )
+        .join(User, User.id == Feedback.user_id)
+        .where(allowed, Feedback.updated_at < end)
+        .order_by(Feedback.updated_at, Feedback.user_id, Feedback.content_id)
+    )
+    for user, content, rating, refused, at in opinions:
+        if rating is not None:
+            outcomes.append(Outcome(str(user), str(content), "rating", rating, at))
+        if refused:
+            outcomes.append(Outcome(str(user), str(content), "not_interested", 1.0, at))
+    return Period(
+        start=start,
+        end=end,
+        items=[_item(content) for content in _contents(db, start, allowed)],
+        simulated={str(row.id): row.is_simulated for row in learners},
+        outcomes=outcomes,
     )

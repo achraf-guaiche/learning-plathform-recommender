@@ -5,6 +5,7 @@ from app.models.audit import AuditEntry
 from app.models.auth import PasswordResetToken, UserSession
 from app.models.base import Base
 from app.models.catalog import Category, Content, ContentType, Level, Status, Tag, content_tags
+from app.models.evaluation import EvaluationConfig, EvaluationResult, EvaluationRun
 from app.models.event import Event, EventType
 from app.models.feedback import Feedback
 from app.models.progress import Progress
@@ -19,6 +20,9 @@ __all__ = [
     "ConfigStatus",
     "Content",
     "ContentType",
+    "EvaluationConfig",
+    "EvaluationResult",
+    "EvaluationRun",
     "Event",
     "EventType",
     "Feedback",

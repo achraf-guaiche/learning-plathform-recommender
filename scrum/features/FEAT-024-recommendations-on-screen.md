@@ -1,6 +1,6 @@
 # FEAT-024: Recommendations on screen
 
-**Status:** Review · **Sprint:** 4 · **Points:** 3 · **Branch:** `feature/FEAT-024-recommendations-on-screen`
+**Status:** Done · **Sprint:** 4 · **Points:** 3 · **Branch:** `feature/FEAT-024-recommendations-on-screen`
 **Specification section:** "Recommended for you" and "Similar content"; events `impression` and `click`
 
 ## User story

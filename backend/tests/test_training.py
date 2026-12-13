@@ -20,7 +20,7 @@ from app.queueing import TRAINING_QUEUE_NAME, get_queue, get_training_queue
 from app.recommenders import artifact, registry
 from app.recommenders.algorithms.baselines import Random
 from app.recommenders.base import Scored
-from app.services import configs, training
+from app.services import configs, runs, training
 from app.storage import ensure_bucket, get_s3
 from app.worker import TrainingWorker, create_worker
 from tests.test_catalog import add
@@ -179,7 +179,7 @@ def test_a_model_that_changes_when_saved_is_refused(
     ],
 )
 def test_errors_are_clear_and_reveal_nothing(error: Exception, message: str) -> None:
-    shown = training._describe(error)
+    shown = runs.describe(error)
     assert message in shown
     assert "secret" not in shown
 
@@ -280,13 +280,13 @@ def test_only_a_dead_training_is_declared_interrupted(
     run = training.request(session, config.id)
     session.execute(update(ModelRun).values(status="running"))
     session.commit()
-    with training.alive(get_engine(), run.id):
+    with runs.alive(get_engine(), run.id):
         training.maintain(session)
         session.refresh(run)
         assert run.status == "running"
     training.maintain(session)
     session.refresh(run)
-    assert (run.status, run.error) == ("failed", training.INTERRUPTED)
+    assert (run.status, run.error) == ("failed", runs.INTERRUPTED)
     assert train(session, config).status == "succeeded"
 
 
@@ -297,7 +297,7 @@ def test_a_training_declared_interrupted_cannot_come_back(
     fit = Random.fit
 
     def declared_dead(self: Random, *arguments: Any) -> None:
-        session.execute(update(ModelRun).values(status="failed", error=training.INTERRUPTED))
+        session.execute(update(ModelRun).values(status="failed", error=runs.INTERRUPTED))
         session.commit()
         fit(self, *arguments)
 

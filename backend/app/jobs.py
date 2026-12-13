@@ -1,10 +1,11 @@
 import logging
 import uuid
+from collections.abc import Callable
 
 from sqlalchemy.orm import Session
 
 from app.database import get_engine
-from app.services import auth, training
+from app.services import auth, evaluation, runs, training
 
 logger = logging.getLogger(__name__)
 
@@ -24,9 +25,17 @@ def send_password_reset(email: str) -> None:
         raise RuntimeError(f"password reset email failed: {type(exc).__name__}") from None
 
 
-def train_model(run_id: str) -> None:
+def _work(execute: Callable[[Session, uuid.UUID], None], run_id: str) -> None:
     engine = get_engine()
     # One snapshot for all the queries that load the data.
     stable = engine.execution_options(isolation_level="REPEATABLE READ")
-    with training.alive(engine, uuid.UUID(run_id)), Session(stable) as db:
-        training.execute(db, uuid.UUID(run_id))
+    with runs.alive(engine, uuid.UUID(run_id)), Session(stable) as db:
+        execute(db, uuid.UUID(run_id))
+
+
+def train_model(run_id: str) -> None:
+    _work(training.execute, run_id)
+
+
+def evaluate(run_id: str) -> None:
+    _work(evaluation.execute, run_id)

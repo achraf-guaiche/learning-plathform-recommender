@@ -46,6 +46,8 @@ description: Project conventions for recommendation algorithms, training, evalua
 - Relevant means completed, favorited or rated 4 or more.
 - "Popularity" is the algorithm `unique_learners`, also used as fallback.
 - Always compare with Popularity and Random, with bootstrap intervals over learners.
+- Use `services/evaluation.py`. It measures the lists of `recommenders/listing.py`, the same code as the website:
+  never make lists another way. New formulas go in `recommenders/metrics.py`, with a test calculated by hand.
 - Report coverage, fill rate and fallback rate beside NDCG. Never hide a poor result.
 - Label simulated data wherever its results appear: `users.is_simulated`. It shows that an algorithm works, never how
   good it is for real people, because `services/simulator.py` decides what learners like.

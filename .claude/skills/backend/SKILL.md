@@ -40,6 +40,8 @@ description: Project conventions for the FastAPI backend and RQ worker. Use when
 
 - Two workers: `worker` for emails and short jobs (`get_queue`), `trainer` for long ones (`get_training_queue`). Never put
   a long job in the first queue. After changing their code, run `docker compose restart worker trainer`.
+- Trainings and evaluations share `services/runs.py`: a row for each run, a lock while its process lives, and
+  `maintain()` for interrupted or lost ones.
 - A long job holds `training.alive(...)`, a PostgreSQL lock that ends with its process, so that an interrupted one is
   noticed. The trainer looks for lost and nightly trainings in `training.maintain`.
 - Route metrics are labelled by template automatically; a job is timed by `ResilientWorker.perform_job`.
