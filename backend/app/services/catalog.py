@@ -71,6 +71,11 @@ def get_published(db: Session, content_id: uuid.UUID) -> Content | None:
     return db.scalars(query).one_or_none()
 
 
+def published_by_id(db: Session, ids: Sequence[uuid.UUID]) -> dict[uuid.UUID, Content]:
+    contents = db.scalars(_with_labels(_published().where(Content.id.in_(ids))))
+    return {content.id: content for content in contents}
+
+
 def list_categories(db: Session) -> list[Category]:
     return list(db.scalars(select(Category).order_by(Category.label)))
 

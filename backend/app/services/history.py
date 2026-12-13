@@ -1,16 +1,17 @@
 """Everything stored about what a learner did. Every query is limited to that learner.
 
 A new table about learners' activity must be added here, so that they can see and delete it.
+The lists they were given (RecommendationLog) are not one content each: they are deleted only.
 """
 
 import uuid
 from dataclasses import dataclass
 from datetime import datetime
 
-from sqlalchemy import delete, func, select, union_all
+from sqlalchemy import delete, func, or_, select, union_all
 from sqlalchemy.orm import InstrumentedAttribute, Session
 
-from app.models import Content, Event, EventType, Feedback, Progress
+from app.models import Content, Event, EventType, Feedback, Progress, RecommendationLog
 from app.services import feedback, progress
 
 # Each table with its time column.
@@ -101,4 +102,14 @@ def forget(db: Session, user_id: uuid.UUID, content_id: uuid.UUID | None = None)
         if content_id is not None:
             statement = statement.where(table.content_id == content_id)
         db.execute(statement)
+    lists = delete(RecommendationLog).where(RecommendationLog.user_id == user_id)
+    if content_id is not None:
+        # Suggested beside others, or looked at: the whole list goes.
+        lists = lists.where(
+            or_(
+                RecommendationLog.similar_to == content_id,
+                RecommendationLog.items.contains([str(content_id)]),
+            )
+        )
+    db.execute(lists)
     db.commit()

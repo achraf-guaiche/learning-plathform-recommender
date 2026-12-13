@@ -50,6 +50,7 @@ If containers become unhealthy after switching branches, run `docker compose up 
 
 Algorithms are trained by the `trainer` service: on request (`POST /admin/configs/{id}/train`), then every night at
 03:00 UTC, or as soon as the computer is on again. `GET /admin/model-runs` shows each training and its result.
+An admin gives a trained version to learners with `POST /admin/configs/{id}/publish`. Until then, they get what is popular.
 
 After changing a route or a schema, run `scripts/generate-api-types.sh` to update the frontend types.
 

@@ -2,8 +2,7 @@
 
 | To do | In progress | Review | Done |
 | --- | --- | --- | --- |
-| FEAT-023 Recommendation APIs, fallback | | FEAT-022 Baseline and popularity algorithms | |
-| FEAT-024 Recommendations on screen | | | |
+| FEAT-024 Recommendations on screen | | FEAT-023 Recommendation APIs, fallback | FEAT-022 Baseline and popularity algorithms |
 | FEAT-025 Offline evaluation | | | |
 | FEAT-026 Content-based algorithms | | | |
 

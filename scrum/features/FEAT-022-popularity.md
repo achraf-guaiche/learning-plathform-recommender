@@ -1,6 +1,6 @@
 # FEAT-022: Baseline and popularity algorithms
 
-**Status:** Review · **Sprint:** 4 · **Points:** 5 · **Branch:** `feature/FEAT-022-popularity`
+**Status:** Done · **Sprint:** 4 · **Points:** 5 · **Branch:** `feature/FEAT-022-popularity`
 **Specification section:** "Baselines and popularity" (course chapter 2)
 
 ## User story

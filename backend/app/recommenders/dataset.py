@@ -111,7 +111,7 @@ def _matrix(rows: Any, columns: Any, values: Any, shape: tuple[int, int]) -> csr
     return csr_array((np.asarray(values, dtype=np.float32), (rows, columns)), shape=shape)
 
 
-def _allowed(include_simulated: bool) -> ColumnElement[bool]:
+def allowed_learners(include_simulated: bool) -> ColumnElement[bool]:
     """In every query about learners: one who withdraws in the meantime disappears at once."""
     allowed = and_(User.role == Role.LEARNER, User.consent_at.is_not(None))
     return allowed if include_simulated else and_(allowed, User.is_simulated.is_(False))
@@ -197,7 +197,7 @@ def load(db: Session, cutoff: datetime, *, include_simulated: bool | None = None
     """Everything before the cutoff. Simulated learners are included, except in production."""
     if include_simulated is None:
         include_simulated = get_settings().environment != "production"
-    allowed = _allowed(include_simulated)
+    allowed = allowed_learners(include_simulated)
 
     learners = db.execute(
         select(User.id, User.interests, User.is_simulated)

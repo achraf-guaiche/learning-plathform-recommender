@@ -22,13 +22,13 @@ from botocore.exceptions import BotoCoreError, ClientError
 from rq.exceptions import DuplicateJobError, NoSuchJobError
 from rq.job import Job, JobStatus
 from rq.timeouts import JobTimeoutException
-from sqlalchemy import ColumnElement, Engine, func, or_, select, update
+from sqlalchemy import ColumnElement, Engine, and_, func, or_, select, update
 from sqlalchemy.dialects.postgresql import distinct_on, insert
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session, aliased, joinedload
 
 from app.config import get_settings
-from app.models import AlgorithmConfig, ModelRun, RunStatus
+from app.models import AlgorithmConfig, ConfigStatus, ModelRun, RunStatus
 from app.queueing import get_redis, get_training_queue
 from app.recommenders import artifact, dataset, registry
 from app.recommenders.base import Recommender
@@ -276,19 +276,22 @@ def delete_old_models(db: Session) -> int:
 
 
 def _nightly_configs() -> Any:
-    """For each algorithm, the latest version that was trained at least once."""
+    """The published one, and for each algorithm the latest version trained at least once."""
     trained = (
         select(ModelRun.id)
         .where(ModelRun.config_id == AlgorithmConfig.id, ModelRun.status == RunStatus.SUCCEEDED)
         .exists()
     )
     names = [algorithm.name for algorithm in registry.all_algorithms()]
-    return (
+    latest = (
         select(AlgorithmConfig.id)
         .where(trained, AlgorithmConfig.algorithm.in_(names))
         .ext(distinct_on(AlgorithmConfig.algorithm))
         .order_by(AlgorithmConfig.algorithm, AlgorithmConfig.version.desc())
+        .subquery()
     )
+    live = and_(AlgorithmConfig.status == ConfigStatus.LIVE, AlgorithmConfig.algorithm.in_(names))
+    return select(AlgorithmConfig.id).where(or_(live, AlgorithmConfig.id.in_(select(latest.c.id))))
 
 
 def latest_night(now: datetime) -> datetime:

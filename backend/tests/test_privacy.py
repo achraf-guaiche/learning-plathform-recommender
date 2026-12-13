@@ -215,7 +215,9 @@ def test_every_table_about_activity_is_in_the_history() -> None:
     accounts = {"sessions", "password_reset_tokens"}
     # Work of the team, which only loses its author.
     team = {"algorithm_configs"}
-    assert tables_about_users() - accounts - team == {
+    # Lists of many contents: deleted with the history (tested in test_recommendations.py).
+    lists = {"recommendation_logs"}
+    assert tables_about_users() - accounts - team - lists == {
         table.__tablename__ for table in history.TABLES
     }
 

@@ -78,6 +78,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/configs/{config_id}/publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Publish Config
+         * @description Give learners this version, at once. It needs a trained model.
+         */
+        post: operations["publish_config_api_v1_admin_configs__config_id__publish_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/model-runs": {
         parameters: {
             query?: never;
@@ -616,6 +636,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/recommendations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Recommend
+         * @description For the person asking, from the published algorithm. Without `limit`, its own length.
+         */
+        get: operations["recommend_api_v1_recommendations_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/contents/{content_id}/similar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Similar
+         * @description Contents that share tags with this one.
+         */
+        get: operations["similar_api_v1_contents__content_id__similar_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -704,6 +764,10 @@ export interface components {
             params_schema: {
                 [key: string]: unknown;
             };
+            /** Options Schema */
+            options_schema: {
+                [key: string]: unknown;
+            };
         };
         /** AuditEntryOut */
         AuditEntryOut: {
@@ -763,6 +827,13 @@ export interface components {
             params: {
                 [key: string]: unknown;
             };
+            /**
+             * Options
+             * @default {}
+             */
+            options: {
+                [key: string]: unknown;
+            };
         };
         /** ConfigOut */
         ConfigOut: {
@@ -777,6 +848,10 @@ export interface components {
             version: number;
             /** Params */
             params: {
+                [key: string]: unknown;
+            };
+            /** Options */
+            options: {
                 [key: string]: unknown;
             };
             status: components["schemas"]["ConfigStatus"];
@@ -1319,6 +1394,30 @@ export interface components {
             status: "ready" | "unavailable";
             checks: components["schemas"]["Checks"];
         };
+        /** Recommendations */
+        Recommendations: {
+            /** Recommendation Id */
+            recommendation_id: string | null;
+            /** Algorithm */
+            algorithm: string;
+            /** Config Version */
+            config_version: number | null;
+            /** Items */
+            items: components["schemas"]["RecommendedItem"][];
+        };
+        /** RecommendedItem */
+        RecommendedItem: {
+            /**
+             * Content Id
+             * Format: uuid
+             */
+            content_id: string;
+            /** Score */
+            score: number;
+            /** Reason */
+            reason: string;
+            content: components["schemas"]["ContentSummary"];
+        };
         /** RefusedEvent */
         RefusedEvent: {
             /** Index */
@@ -1596,6 +1695,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ModelRunOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    publish_config_api_v1_admin_configs__config_id__publish_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                config_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConfigOut"];
                 };
             };
             /** @description Validation Error */
@@ -2621,6 +2751,70 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    recommend_api_v1_recommendations_get: {
+        parameters: {
+            query?: {
+                limit?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Recommendations"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    similar_api_v1_contents__content_id__similar_get: {
+        parameters: {
+            query?: {
+                limit?: number | null;
+            };
+            header?: never;
+            path: {
+                content_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Recommendations"];
+                };
             };
             /** @description Validation Error */
             422: {
