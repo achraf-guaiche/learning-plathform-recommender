@@ -50,7 +50,15 @@ for name in "${steps[@]}"; do
       ;;
     e2e)
       docker compose exec -T api python -m app.seed >/dev/null
-      run "browser tests" docker compose --profile e2e run --rm --build e2e npx playwright test ${E2E_ARGS:-}
+      # After a failure, print what was on the page: the reports disappear with the container.
+      # shellcheck disable=SC2016,SC2086 # expanded in the container; several arguments on purpose
+      run "browser tests" docker compose --profile e2e run --rm --build e2e sh -c '
+        npx playwright test "$@" && exit 0
+        find /tmp/test-results -name error-context.md | sort | while read -r file; do
+          printf "\n-- On the page: %s\n" "$(basename "$(dirname "$file")")"
+          cat "$file"
+        done
+        exit 1' sh ${E2E_ARGS:-}
       ;;
     images)
       run "backend production image" docker build -q --target prod -t learning-recommender-backend:prod backend

@@ -15,7 +15,7 @@ Velocity was 31 points in sprint 1 and 36 in sprint 2: sprints are planned at ab
 | FEAT-003 | Register, login, logout, password reset **(gap: reset endpoints, session and token tables)** | Must | 8 | 1 | Done |
 | FEAT-004 | Server-side roles and audit log **(gap: audit table)** | Must | 3 | 1 | Done |
 | FEAT-005 | Design system, app layout, auth screens, topic selection | Must | 5 | 1 | Done |
-| FEAT-006 | GitHub Actions: lint, types, pytest, Playwright, image build | Must | 3 | 1 | Review (waiting for GitHub) |
+| FEAT-006 | GitHub Actions: lint, types, pytest, Playwright, image build | Must | 3 | 1 | Done |
 | FEAT-007 | Logs and metrics: Grafana, Loki, Alloy, Prometheus | Should | 5 | 1 | Done |
 
 ## Epic 2: Content (sprint 2)
@@ -45,7 +45,7 @@ Velocity was 31 points in sprint 1 and 36 in sprint 2: sprints are planned at ab
 
 | ID | Item | Priority | Points | Sprint | Status |
 | --- | --- | --- | --- | --- | --- |
-| FEAT-020 | Recommender interface, registry, dataset loader, configuration tables | Must | 5 | 3 | Review |
+| FEAT-020 | Recommender interface, registry, dataset loader, configuration tables | Must | 5 | 3 | Done |
 | FEAT-021 | Training jobs in the worker, model runs, nightly retraining | Must | 5 | 3 | To do |
 | FEAT-022 | Ten baseline and popularity algorithms | Must | 5 | 4 | To do |
 | FEAT-023 | Recommendation and similar APIs, logs, shared options, fallback | Must | 8 | 4 | To do |
@@ -126,6 +126,7 @@ Velocity was 31 points in sprint 1 and 36 in sprint 2: sprints are planned at ab
 | BUG-002 | PostgreSQL logs the email of a refused duplicate registration | Major | FEAT-003 | Done |
 | BUG-003 | Catalog check constraints have doubled names | Minor | FEAT-008 | Done |
 | BUG-004 | A database test fails by chance, about 1 run in 160 | Minor | FEAT-002 | Done |
+| BUG-005 | The password reset test fails by chance on GitHub | Minor | FEAT-006 | Review |
 
 ## Traceability
 

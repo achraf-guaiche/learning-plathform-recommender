@@ -59,6 +59,8 @@ test('a password reset works from the email link to a new login', async ({ page,
   await expectTitle(page, 'Log in')
 
   await page.getByRole('link', { name: 'Forgot your password?' }).click()
+  // The login page stays for a moment, and also has an "Email" field (BUG-005).
+  await expectTitle(page, 'Reset your password')
   await page.getByLabel('Email').fill(email)
   await page.getByRole('button', { name: 'Send reset link' }).click()
   await expect(page.getByText(/on its way/)).toBeVisible()

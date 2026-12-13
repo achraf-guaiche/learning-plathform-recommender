@@ -41,4 +41,7 @@ description: Project UI/UX and React conventions. Use when creating or changing 
 
 ## Checks
 
+In a Playwright test, wait for the new page's title after following a link, before typing: the old page stays for a
+moment and can have a field with the same name (BUG-005).
+
 Component tests for logic (`src/**/*.test.tsx`), Playwright for main journeys (`e2e/tests/`). Every screen is in `e2e/tests/screens.spec.ts`, which checks overflow and axe rules at 3 widths and 2 themes: add new screens there. Look at the real screen before reporting it as done.
