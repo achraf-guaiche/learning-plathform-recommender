@@ -28,7 +28,7 @@ Velocity was 31 points in sprint 1 and 36 in sprint 2: sprints are planned at ab
 | FEAT-011 | Video player with resume, signed links **(gap: progress endpoint; storage not reachable by browsers)** | Must | 8 | 2 | Done |
 | FEAT-012 | PDF viewer | Must | 3 | 2 | Done |
 | FEAT-013 | Feedback: rating, favorite, like, dislike, not interested | Must | 3 | 2 | Done |
-| FEAT-014 | Admin management of users and roles **(gap: endpoints)** | Must | 3 | 4 | Review |
+| FEAT-014 | Admin management of users and roles **(gap: endpoints)** | Must | 3 | 4 | Done |
 | FEAT-057 | Demo catalog: openly licensed videos and PDFs, labelled as demo content | Should | 3 | 2 | Done |
 
 ## Epic 3: Data (sprint 3)
@@ -39,7 +39,7 @@ Velocity was 31 points in sprint 1 and 36 in sprint 2: sprints are planned at ab
 | FEAT-016 | Consent; view and delete history; delete account **(gap: endpoints)** | Must | 5 | 3 | Done |
 | FEAT-017 | Unique watched intervals, completion, PDF page views | Must | 5 | 3 | Done |
 | FEAT-018 | Simulator of test learners, labelled as simulated | Must | 5 | 3 | Done |
-| FEAT-019 | MovieLens import; MOOCCube optional, subject to its terms | Must | 3 | 4 | To do |
+| FEAT-019 | MovieLens import; MOOCCube optional, subject to its terms | Must | 3 | 4 | Review |
 
 ## Epic 4: Baselines and evaluation (sprints 3 and 4)
 

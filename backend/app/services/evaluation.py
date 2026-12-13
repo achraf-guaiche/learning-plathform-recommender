@@ -234,8 +234,11 @@ def prepare(db: Session, run: EvaluationRun) -> Problem:
     )
     train = dataset.load(db, train_end)
     check_no_future(train, train_end)
-    period = dataset.load_period(db, start, end)
+    return pose(train, dataset.load_period(db, start, end))
 
+
+def pose(train: Dataset, period: Period) -> Problem:
+    """The same question for every algorithm, wherever the data comes from."""
     infos = {
         item.id: Info(item.category, LEVELS.index(item.level), frozenset(item.tags))
         for item in period.items
@@ -246,7 +249,7 @@ def prepare(db: Session, run: EvaluationRun) -> Problem:
     warm = {id_ for id_, is_active in zip(train.user_ids, active, strict=True) if is_active}
     # As services/recommendations.py does: what nobody opened comes last, the newest first.
     newest = sorted(period.items, key=lambda item: item.id)
-    newest.sort(key=lambda item: item.published_at or train_end, reverse=True)
+    newest.sort(key=lambda item: item.published_at or train.cutoff, reverse=True)
     newest.sort(key=lambda item: counts.get(item.id, 0), reverse=True)
 
     learners, unavailable = {}, 0
@@ -274,9 +277,9 @@ def prepare(db: Session, run: EvaluationRun) -> Problem:
         cold_items=cold_items,
         cold_learners=cold_learners,
         data={
-            "train_end": train_end.isoformat(),
-            "start": start.isoformat(),
-            "end": end.isoformat(),
+            "train_end": train.cutoff.isoformat(),
+            "start": period.start.isoformat(),
+            "end": period.end.isoformat(),
             "learners": len(learners),
             "simulated_learners": simulated,
             "cold_learners": len(cold_learners),
@@ -299,6 +302,7 @@ class Measured:
     columns: dict[tuple[str, int], NDArray[np.float64]]
     lists: list[list[str]]
     costs: dict[str, float]
+    own: int  # contents suggested by the algorithm itself, not by the fallback
 
 
 def measure(
@@ -355,6 +359,7 @@ def measure(
     return Measured(
         columns={key: np.array(values, dtype=np.float64) for key, values in columns.items()},
         lists=lists,
+        own=sum(added),
         costs={
             "fit_s": round(fit_s, 4),
             "latency_p95_ms": round(float(np.percentile(seconds, 95)) * 1000, 3),

@@ -52,6 +52,9 @@ Algorithms are trained by the `trainer` service: on request (`POST /admin/config
 03:00 UTC, or as soon as the computer is on again. `GET /admin/model-runs` shows each training and its result.
 An admin gives a trained version to learners with `POST /admin/configs/{id}/publish`. Until then, they get what is popular.
 
+`scripts/movielens.sh` measures every algorithm on MovieLens, ratings of movies by real people, and writes
+[the report](reports/movielens.md). It downloads the dataset into `data/`, outside git, and leaves the database alone.
+
 After changing a route or a schema, run `scripts/generate-api-types.sh` to update the frontend types.
 
 Create a migration after changing a model, then review the file:

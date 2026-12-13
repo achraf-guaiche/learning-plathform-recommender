@@ -54,6 +54,8 @@ description: Project conventions for recommendation algorithms, training, evalua
 - Label simulated data wherever its results appear: `users.is_simulated`. It shows that an algorithm works, never how
   good it is for real people, because `services/simulator.py` decides what learners like.
 - Simulated events can be older than `contents.published_at`, which is real: do not filter them by that date.
+- MovieLens (`scripts/movielens.sh`, `reports/movielens.md`) is the check on real people. Run it again after adding or
+  changing an algorithm. Its split by date leaves few known people: read the limits in the report.
 - Exclude preview and lab-mode traffic from metrics.
 
 ## Cost
