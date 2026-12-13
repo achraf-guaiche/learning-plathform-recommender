@@ -28,7 +28,7 @@ Velocity was 31 points in sprint 1 and 36 in sprint 2: sprints are planned at ab
 | FEAT-011 | Video player with resume, signed links **(gap: progress endpoint; storage not reachable by browsers)** | Must | 8 | 2 | Done |
 | FEAT-012 | PDF viewer | Must | 3 | 2 | Done |
 | FEAT-013 | Feedback: rating, favorite, like, dislike, not interested | Must | 3 | 2 | Done |
-| FEAT-014 | Admin management of users and roles **(gap: endpoints)** | Must | 3 | 4 | To do |
+| FEAT-014 | Admin management of users and roles **(gap: endpoints)** | Must | 3 | 4 | Review |
 | FEAT-057 | Demo catalog: openly licensed videos and PDFs, labelled as demo content | Should | 3 | 2 | Done |
 
 ## Epic 3: Data (sprint 3)
@@ -56,7 +56,7 @@ Velocity was 31 points in sprint 1 and 36 in sprint 2: sprints are planned at ab
 
 | ID | Item | Priority | Points | Sprint | Status |
 | --- | --- | --- | --- | --- | --- |
-| FEAT-026 | Tag multi-hot, TF-IDF, recency, Rocchio, block combination, video signals | Must | 8 | 4 | Review |
+| FEAT-026 | Tag multi-hot, TF-IDF, recency, Rocchio, block combination, video signals | Must | 8 | 4 | Done |
 | FEAT-027 | Multilingual embeddings and MMR re-ranking | Must | 5 | 5 | To do |
 
 ## Epic 6: Collaborative and factorization (sprints 5 and 6)

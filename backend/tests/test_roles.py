@@ -26,6 +26,8 @@ CONTENTS = "/api/v1/admin/contents"
 CONTENT = f"{CONTENTS}/{{content_id}}"
 ALLOWED_ROLES: dict[tuple[str, str], set[Role]] = {
     ("get", AUDIT_LOG): ADMIN,
+    ("post", "/api/v1/admin/users/search"): ADMIN,
+    ("put", "/api/v1/admin/users/{user_id}/role"): ADMIN,
     ("get", "/api/v1/admin/algorithms"): STAFF,
     ("post", "/api/v1/admin/configs"): STAFF,
     ("post", "/api/v1/admin/configs/{config_id}/train"): STAFF,
