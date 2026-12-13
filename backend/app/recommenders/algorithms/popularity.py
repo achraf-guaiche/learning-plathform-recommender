@@ -7,6 +7,7 @@ Contents without data have no score. Recent always means before the data cutoff,
 """
 
 from abc import abstractmethod
+from bisect import bisect_left
 from datetime import UTC, datetime, timedelta
 from typing import Any, Literal
 
@@ -221,7 +222,7 @@ class BayesianAverage(Ranking):
 
     def predict_rating(self, user_id: str, content_id: str) -> float | None:
         # Content ids are in order.
-        position = int(np.searchsorted(self.content_ids, content_id))
+        position = bisect_left(self.content_ids, content_id)
         if position == len(self.content_ids) or self.content_ids[position] != content_id:
             return None
         score = float(self.scores[position])
@@ -342,7 +343,8 @@ class SegmentBlend(Recommender):
         self.groups = counts / sizes[sizes > 0][:, None]
 
     def _topics(self, user_id: str) -> NDArray[np.bool_]:
-        position = int(np.searchsorted(self.user_ids, user_id))
+        # Not searchsorted, which would first turn the whole list into an array.
+        position = bisect_left(self.user_ids, user_id)
         if position == len(self.user_ids) or self.user_ids[position] != user_id:
             return np.zeros(len(self.groups), np.bool_)
         row: NDArray[np.bool_] = self.member[position]

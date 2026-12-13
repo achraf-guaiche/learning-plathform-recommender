@@ -24,7 +24,7 @@ router = APIRouter(tags=["catalog"], dependencies=[Depends(no_store)])
 Many = Query(max_length=20)
 
 
-def _for_learner[T: ContentSummary](
+def for_learner[T: ContentSummary](
     db: Db, schema: type[T], user_id: uuid.UUID, contents: Sequence[Content]
 ) -> list[T]:
     """Contents with this learner's own progress and feedback."""
@@ -59,7 +59,7 @@ def search_contents(
     search = catalog.Search(q.strip() or None if q else None, tag, category, level, language, type)
     items, total = catalog.search_contents(db, search, page, page_size)
     return ContentPage(
-        items=_for_learner(db, ContentSummary, current.user.id, items),
+        items=for_learner(db, ContentSummary, current.user.id, items),
         total=total,
         page=page,
         page_size=page_size,
@@ -71,7 +71,7 @@ def get_content(content_id: uuid.UUID, current: Auth, db: Db) -> ContentDetail:
     content = catalog.get_published(db, content_id)
     if content is None:
         raise HTTPException(404, "This content does not exist")
-    return _for_learner(db, ContentDetail, current.user.id, [content])[0]
+    return for_learner(db, ContentDetail, current.user.id, [content])[0]
 
 
 @router.put("/contents/{content_id}/progress")

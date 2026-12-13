@@ -14,6 +14,7 @@ const ACTIONS: Record<string, string> = {
   'content.published': 'Content published',
   'content.hidden': 'Content hidden',
   'content.deleted': 'Content deleted',
+  'config.published': 'Algorithm published',
 }
 
 function describe({ details }: Entry) {

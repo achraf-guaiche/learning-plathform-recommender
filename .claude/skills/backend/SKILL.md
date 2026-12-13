@@ -30,6 +30,12 @@ description: Project conventions for the FastAPI backend and RQ worker. Use when
 - Store times in UTC, with time zone.
 - Put uniqueness in database constraints, not only in code: event ids, feedback per user and item, experiment assignments.
 
+## Recommendations
+
+- `services/serving.py` keeps the published model in memory and never waits long for storage. `services/recommendations.py`
+  makes the lists. Both keep state between requests: tests reset it in `conftest.py`.
+- A list is logged only for learners who gave consent (`_tracked`).
+
 ## Jobs
 
 - Two workers: `worker` for emails and short jobs (`get_queue`), `trainer` for long ones (`get_training_queue`). Never put

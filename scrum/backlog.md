@@ -47,8 +47,8 @@ Velocity was 31 points in sprint 1 and 36 in sprint 2: sprints are planned at ab
 | --- | --- | --- | --- | --- | --- |
 | FEAT-020 | Recommender interface, registry, dataset loader, configuration tables | Must | 5 | 3 | Done |
 | FEAT-021 | Training jobs in the worker, model runs, nightly retraining | Must | 5 | 3 | Done |
-| FEAT-022 | Ten baseline and popularity algorithms | Must | 5 | 4 | Review |
-| FEAT-023 | Recommendation and similar APIs, logs, shared options, fallback | Must | 8 | 4 | To do |
+| FEAT-022 | Ten baseline and popularity algorithms | Must | 5 | 4 | Done |
+| FEAT-023 | Recommendation and similar APIs, logs, shared options, fallback, publish route | Must | 8 | 4 | Review |
 | FEAT-024 | "Recommended for you" and "Similar content" with reasons | Must | 3 | 4 | To do |
 | FEAT-025 | Offline evaluation: chronological split, metrics, bootstrap intervals | Must | 8 | 4 | To do |
 
@@ -88,7 +88,7 @@ Velocity was 31 points in sprint 1 and 36 in sprint 2: sprints are planned at ab
 
 | ID | Item | Priority | Points | Sprint | Status |
 | --- | --- | --- | --- | --- | --- |
-| FEAT-038 | Generated settings forms, versions, train, publish, rollback **(gap: rollback endpoint)** | Must | 8 | 8 | To do |
+| FEAT-038 | Generated settings forms, versions, train, publish (route done in FEAT-023), rollback **(gap: rollback endpoint)** | Must | 8 | 8 | To do |
 | FEAT-039 | Preview mode and compare screen | Must | 8 | 8 | To do |
 | FEAT-040 | Relevance judgments **(gap: table and endpoint)** | Should | 2 | 8 | To do |
 | FEAT-041 | Evaluation page and parameter sweep | Must | 5 | 8 | To do |

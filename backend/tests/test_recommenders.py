@@ -303,6 +303,7 @@ def test_invalid_settings_name_the_field(
     [
         "UPDATE algorithm_configs SET params = '{\"seed\": 1}'",
         "UPDATE algorithm_configs SET version = 9",
+        "UPDATE algorithm_configs SET options = '{}'",
         "UPDATE algorithm_configs SET created_by = gen_random_uuid()",
         "DELETE FROM algorithm_configs",
         "TRUNCATE algorithm_configs CASCADE",

@@ -21,6 +21,7 @@ from app.dependencies import (
 )
 from app.models import Content, Status
 from app.recommenders import registry
+from app.recommenders.options import ListOptions
 from app.schemas.admin_content import AdminContent, AdminContentPage, ContentInput
 from app.schemas.algorithms import (
     AlgorithmOut,
@@ -66,16 +67,23 @@ def list_algorithms() -> list[AlgorithmOut]:
             family=algorithm.family,
             description=algorithm.description,
             params_schema=algorithm.params_model.model_json_schema(),
+            options_schema=ListOptions.model_json_schema(),
         )
         for algorithm in registry.all_algorithms()
     ]
+
+
+def _invalid(part: str, exc: ValidationError) -> RequestValidationError:
+    return RequestValidationError(
+        [{**error, "loc": ("body", part, *error["loc"])} for error in exc.errors()]
+    )
 
 
 @router.post("/configs", status_code=201, tags=ALGORITHM_TAG)
 def save_config(body: ConfigInput, current: DeveloperAuth, db: Db) -> ConfigOut:
     """A new version of the settings, which can never be changed afterwards."""
     try:
-        config = configs.save(db, body.algorithm, body.params, current.user.id)
+        config = configs.save(db, body.algorithm, body.params, current.user.id, body.options)
     except registry.UnknownAlgorithm:
         error = {
             "type": "value_error",
@@ -84,9 +92,9 @@ def save_config(body: ConfigInput, current: DeveloperAuth, db: Db) -> ConfigOut:
         }
         raise RequestValidationError([error]) from None
     except ValidationError as exc:
-        raise RequestValidationError(
-            [{**error, "loc": ("body", "params", *error["loc"])} for error in exc.errors()]
-        ) from None
+        raise _invalid("params", exc) from None
+    except configs.InvalidOptions as exc:
+        raise _invalid("options", exc.details) from None
     return ConfigOut.model_validate(config)
 
 
@@ -97,6 +105,19 @@ def train_config(config_id: uuid.UUID, db: Db) -> ModelRunOut:
         return ModelRunOut.of(training.request(db, config_id))
     except training.UnknownConfig:
         raise HTTPException(404, "This configuration does not exist") from None
+
+
+@router.post("/configs/{config_id}/publish", tags=ALGORITHM_TAG)
+def publish_config(
+    config_id: uuid.UUID, current: Annotated[CurrentAuth, Depends(require_admin)], db: Db
+) -> ConfigOut:
+    """Give learners this version, at once. It needs a trained model."""
+    try:
+        return ConfigOut.model_validate(configs.publish(db, config_id, current.user.id))
+    except configs.UnknownConfig:
+        raise HTTPException(404, "This configuration does not exist") from None
+    except configs.NotTrained:
+        raise HTTPException(409, "Train this configuration before publishing it") from None
 
 
 @router.get("/model-runs", tags=ALGORITHM_TAG)

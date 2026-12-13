@@ -36,6 +36,13 @@ class AlgorithmConfig(Base):
         UniqueConstraint("algorithm", "version", name="uq_algorithm_configs_algorithm_version"),
         CheckConstraint("version > 0", name="version"),
         CheckConstraint("status IN ('draft', 'live', 'retired')", name="status"),
+        # Learners get one algorithm at a time.
+        Index(
+            "uq_algorithm_configs_live",
+            "status",
+            unique=True,
+            postgresql_where=text("status = 'live'"),
+        ),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(
@@ -45,6 +52,8 @@ class AlgorithmConfig(Base):
     version: Mapped[int]  # 1, 2, 3… for each algorithm
     # Complete: defaults are written too, so that changing one later does not change this version.
     params: Mapped[dict[str, Any]] = mapped_column(JSONB)
+    # Shared by all algorithms (recommenders/options.py), complete too.
+    options: Mapped[dict[str, Any]] = mapped_column(JSONB)
     status: Mapped[str] = mapped_column(String(20), server_default=ConfigStatus.DRAFT.value)
     created_by: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("users.id", ondelete="SET NULL")

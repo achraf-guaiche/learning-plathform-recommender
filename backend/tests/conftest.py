@@ -21,6 +21,7 @@ from app.config import get_settings  # noqa: E402
 from app.database import get_db, get_engine  # noqa: E402
 from app.main import create_app  # noqa: E402
 from app.queueing import get_redis  # noqa: E402
+from app.services import recommendations, serving  # noqa: E402
 
 
 @pytest.fixture(scope="session")
@@ -64,6 +65,14 @@ def empty_redis() -> None:
     """Forget rate limits and queued jobs between tests."""
     assert get_redis().connection_pool.connection_kwargs["db"] == 15
     get_redis().flushdb()
+
+
+@pytest.fixture(autouse=True)
+def empty_caches(monkeypatch: pytest.MonkeyPatch) -> None:
+    """What the API keeps in memory between requests. No test depends on the speed of storage."""
+    recommendations.popularity.clear()
+    monkeypatch.setattr(serving, "models", serving.ModelCache())
+    monkeypatch.setattr(serving, "WAIT_S", 10)
 
 
 @pytest.fixture

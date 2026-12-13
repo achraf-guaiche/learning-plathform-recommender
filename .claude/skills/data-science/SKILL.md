@@ -13,6 +13,10 @@ description: Project conventions for recommendation algorithms, training, evalua
 - Never rename an algorithm or a setting: saved configurations refer to them, and the database refuses to change one.
 - `params_model` declares each default, range and help text, taken from the specification.
 - Reproduce the course's worked example as a unit test, and link to its chapter. If a value differs, report it; never adjust the test to fit.
+- An algorithm only scores. What is hidden, finished or refused, variety, levels and the fallback belong to
+  `recommenders/options.py` and `services/recommendations.py`, for all algorithms.
+- `recommend` and `explain` run in a request, `explain` once per item: prepare everything in `fit`, and do not convert a
+  list to an array in them.
 - Return fewer items rather than invented scores: a missing score is not zero.
 
 ## Events

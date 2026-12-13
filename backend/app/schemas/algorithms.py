@@ -16,6 +16,8 @@ class AlgorithmOut(BaseModel):
     description: str
     # JSON Schema: default, range and description of each setting. Forms are built from it.
     params_schema: dict[str, Any]
+    # The same for every algorithm: how scores become a list.
+    options_schema: dict[str, Any]
 
 
 class ConfigInput(BaseModel):
@@ -24,6 +26,7 @@ class ConfigInput(BaseModel):
     algorithm: Annotated[str, Field(max_length=50)]
     # Settings left out take their default.
     params: dict[str, Any] = {}
+    options: dict[str, Any] = {}
 
 
 class ConfigOut(BaseModel):
@@ -33,6 +36,7 @@ class ConfigOut(BaseModel):
     algorithm: str
     version: int
     params: dict[str, Any]
+    options: dict[str, Any]
     status: ConfigStatus
     created_at: datetime
 

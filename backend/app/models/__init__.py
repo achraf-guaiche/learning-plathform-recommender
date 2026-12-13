@@ -8,6 +8,7 @@ from app.models.catalog import Category, Content, ContentType, Level, Status, Ta
 from app.models.event import Event, EventType
 from app.models.feedback import Feedback
 from app.models.progress import Progress
+from app.models.recommendation import RecommendationLog
 from app.models.user import Role, User
 
 __all__ = [
@@ -25,6 +26,7 @@ __all__ = [
     "ModelRun",
     "PasswordResetToken",
     "Progress",
+    "RecommendationLog",
     "Role",
     "RunStatus",
     "Status",
