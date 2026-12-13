@@ -2,7 +2,7 @@
 
 Source of truth: [the specification](../Learning%20platform%20recommender%20specification.md).
 Items marked **(gap)** are needed but missing from the specification. Points were re-estimated after sprint 1.
-Velocity was 31 points in sprint 1 and 36 in sprint 2: sprints are planned at about 34.
+Velocity was 31, 36, 33 and 38 points in sprints 1 to 4: sprints are planned at about 34.
 
 ## Epic 1: Foundation (sprint 1)
 
@@ -39,9 +39,9 @@ Velocity was 31 points in sprint 1 and 36 in sprint 2: sprints are planned at ab
 | FEAT-016 | Consent; view and delete history; delete account **(gap: endpoints)** | Must | 5 | 3 | Done |
 | FEAT-017 | Unique watched intervals, completion, PDF page views | Must | 5 | 3 | Done |
 | FEAT-018 | Simulator of test learners, labelled as simulated | Must | 5 | 3 | Done |
-| FEAT-019 | MovieLens import; MOOCCube optional, subject to its terms | Must | 3 | 4 | Review |
+| FEAT-019 | MovieLens import; MOOCCube optional, subject to its terms | Must | 3 | 4 | Done |
 
-## Epic 4: Baselines and evaluation (sprints 3 and 4)
+## Epic 4: Baselines and evaluation (sprints 3 to 5)
 
 | ID | Item | Priority | Points | Sprint | Status |
 | --- | --- | --- | --- | --- | --- |
@@ -51,28 +51,29 @@ Velocity was 31 points in sprint 1 and 36 in sprint 2: sprints are planned at ab
 | FEAT-023 | Recommendation and similar APIs, logs, shared options, fallback, publish route | Must | 8 | 4 | Done |
 | FEAT-024 | "Recommended for you" and "Similar content" with reasons | Must | 3 | 4 | Done |
 | FEAT-025 | Offline evaluation: chronological split, metrics, bootstrap intervals | Must | 8 | 4 | Done |
+| FEAT-058 | MovieLens: a second split, by person, so that algorithms that follow tastes can be compared | Must | 2 | 5 | To do |
 
-## Epic 5: Content-based (sprint 4)
+## Epic 5: Content-based (sprints 4 and 5)
 
 | ID | Item | Priority | Points | Sprint | Status |
 | --- | --- | --- | --- | --- | --- |
 | FEAT-026 | Tag multi-hot, TF-IDF, recency, Rocchio, block combination, video signals | Must | 8 | 4 | Done |
 | FEAT-027 | Multilingual embeddings and MMR re-ranking | Must | 5 | 5 | To do |
 
-## Epic 6: Collaborative and factorization (sprints 5 and 6)
+## Epic 6: Collaborative and factorization (sprint 5)
 
 | ID | Item | Priority | Points | Sprint | Status |
 | --- | --- | --- | --- | --- | --- |
 | FEAT-028 | User-KNN and Item-KNN | Must | 5 | 5 | To do |
 | FEAT-029 | Co-occurrence, binary cosine, Jaccard, Lift | Must | 3 | 5 | To do |
 | FEAT-030 | Biases, truncated SVD, SGD factorization | Must | 8 | 5 | To do |
-| FEAT-031 | Explicit and implicit ALS | Must | 5 | 6 | To do |
+| FEAT-031 | Explicit and implicit ALS | Must | 5 | 5 | To do |
 
-## Epic 7: Learning to rank (sprints 6 and 7)
+## Epic 7: Learning to rank (sprints 5 to 7)
 
 | ID | Item | Priority | Points | Sprint | Status |
 | --- | --- | --- | --- | --- | --- |
-| FEAT-032 | Pointwise BCE, pairwise logistic and hinge | Must | 5 | 6 | To do |
+| FEAT-032 | Pointwise BCE, pairwise logistic and hinge | Must | 5 | 5 | To do |
 | FEAT-033 | BPR-MF with four negative samplers; WARP | Must | 8 | 6 | To do |
 | FEAT-034 | ListNet | Must | 3 | 7 | To do |
 | FEAT-035 | LambdaRank and LambdaMART **(gap: LightGBM)** | Must | 5 | 7 | To do |

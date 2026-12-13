@@ -1,13 +1,14 @@
-# Board: sprint 4
+# Board: sprint 5
 
 | To do | In progress | Review | Done |
 | --- | --- | --- | --- |
-| | | FEAT-019 MovieLens import | FEAT-022 Baseline and popularity algorithms |
-| | | | FEAT-023 Recommendation APIs, fallback |
-| | | | FEAT-024 Recommendations on screen |
-| | | | FEAT-025 Offline evaluation |
-| | | | FEAT-026 Content-based algorithms |
-| | | | FEAT-014 Users and roles |
+| FEAT-058 MovieLens split by person | | | |
+| FEAT-028 User-KNN and Item-KNN | | | |
+| FEAT-029 Co-occurrence and similar | | | |
+| FEAT-030 Biases, SVD, SGD | | | |
+| FEAT-031 ALS | | | |
+| FEAT-027 Embeddings | | | |
+| FEAT-032 First ranking losses | | | |
 
-**Goal:** learners see recommendations with a reason, and the team can measure whether an algorithm beats Popularity.
+**Goal:** algorithms learn from what similar people liked, and the team knows whether they beat Popularity on real people.
 **Blocked:** nothing. **Open bugs:** none. Earlier sprints: see `sprints/`.

@@ -1,6 +1,6 @@
 # FEAT-019: MovieLens import
 
-**Status:** Review · **Sprint:** 4 · **Points:** 3 · **Branch:** `feature/FEAT-019-movielens`
+**Status:** Done · **Sprint:** 4 · **Points:** 3 · **Branch:** `feature/FEAT-019-movielens`
 **Specification section:** phase 3, "MovieLens import"
 
 ## User story
