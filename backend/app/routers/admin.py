@@ -12,6 +12,7 @@ from pydantic import ValidationError
 from sqlalchemy.orm import Session
 
 from app.dependencies import (
+    AdminAuth,
     CurrentAuth,
     Db,
     DeveloperAuth,
@@ -32,7 +33,8 @@ from app.schemas.algorithms import (
 )
 from app.schemas.audit import AuditEntryOut, AuditPage
 from app.schemas.evaluations import EvaluationInput, EvaluationOut
-from app.services import admin_content, audit, configs, evaluation, files, training
+from app.schemas.users import RoleInput, UserOut, UserPage, UserSearch
+from app.services import admin_content, audit, configs, evaluation, files, training, users
 
 # Developers and admins by default; add require_admin to a route to restrict it further.
 router = APIRouter(
@@ -52,6 +54,38 @@ def audit_log(
     return AuditPage(
         items=[AuditEntryOut.model_validate(entry) for entry in entries], next_before=next_before
     )
+
+
+# Accounts: admins only.
+
+USER_TAG: list[str | Enum] = ["admin: users"]
+
+
+@router.post("/users/search", tags=USER_TAG, dependencies=[Depends(require_admin)])
+def search_users(body: UserSearch, db: Db) -> UserPage:
+    """Accounts by email. A POST, as addresses of pages are kept in logs and histories."""
+    items, total = users.search(db, body.text, body.role, body.page, body.page_size)
+    return UserPage(
+        items=[UserOut.model_validate(item) for item in items],
+        total=total,
+        page=body.page,
+        page_size=body.page_size,
+    )
+
+
+@router.put("/users/{user_id}/role", tags=USER_TAG)
+def change_role(user_id: uuid.UUID, body: RoleInput, current: AdminAuth, db: Db) -> UserOut:
+    """Applies from the next request of this person."""
+    try:
+        user = users.find_by_id(db, user_id)
+        users.change_role(db, user, body.role, current.user.id)
+    except users.UserNotFound:
+        raise HTTPException(404, "This account does not exist.") from None
+    except users.OwnRole:
+        raise HTTPException(409, "You cannot change your own role. Ask another admin.") from None
+    except users.NotAdmin:
+        raise HTTPException(403, "You are no longer an admin.") from None
+    return UserOut.model_validate(user)
 
 
 # Algorithms: developers and admins.
@@ -169,7 +203,6 @@ def get_evaluation(evaluation_id: uuid.UUID, db: Db) -> EvaluationOut:
 
 # Contents: admins only.
 
-Admin = Annotated[CurrentAuth, Depends(require_admin)]
 CONTENT_TAG: list[str | Enum] = ["admin: contents"]
 
 
@@ -189,7 +222,7 @@ def _content(db: Session, content_id: uuid.UUID) -> Content:
 
 @router.get("/contents", tags=CONTENT_TAG)
 def list_contents(
-    _: Admin,
+    _: AdminAuth,
     db: Db,
     status: Annotated[list[Status], Query(max_length=3)] = [],  # noqa: B006
     q: Annotated[str | None, Query(min_length=1, max_length=100)] = None,
@@ -206,7 +239,7 @@ def list_contents(
 
 
 @router.post("/contents", status_code=201, tags=CONTENT_TAG)
-def create_content(body: ContentInput, _: Admin, db: Db) -> AdminContent:
+def create_content(body: ContentInput, _: AdminAuth, db: Db) -> AdminContent:
     """A new draft. Send its file with PUT /admin/contents/{id}/file."""
     try:
         return AdminContent.model_validate(admin_content.create(db, body))
@@ -215,12 +248,12 @@ def create_content(body: ContentInput, _: Admin, db: Db) -> AdminContent:
 
 
 @router.get("/contents/{content_id}", tags=CONTENT_TAG)
-def get_content(content_id: uuid.UUID, _: Admin, db: Db) -> AdminContent:
+def get_content(content_id: uuid.UUID, _: AdminAuth, db: Db) -> AdminContent:
     return AdminContent.model_validate(_content(db, content_id))
 
 
 @router.put("/contents/{content_id}", tags=CONTENT_TAG)
-def update_content(content_id: uuid.UUID, body: ContentInput, _: Admin, db: Db) -> AdminContent:
+def update_content(content_id: uuid.UUID, body: ContentInput, _: AdminAuth, db: Db) -> AdminContent:
     try:
         content = admin_content.update(db, _content(db, content_id), body)
     except admin_content.Refused as exc:
@@ -240,7 +273,9 @@ def update_content(content_id: uuid.UUID, body: ContentInput, _: Admin, db: Db) 
         }
     },
 )
-async def upload_file(content_id: uuid.UUID, request: Request, _: Admin, db: Db) -> AdminContent:
+async def upload_file(
+    content_id: uuid.UUID, request: Request, _: AdminAuth, db: Db
+) -> AdminContent:
     """The raw file as the request body: an MP4 for a video, a PDF for a document.
 
     Checked while it arrives: its first bytes must match the content's type, and it stops at
@@ -274,7 +309,7 @@ async def upload_file(content_id: uuid.UUID, request: Request, _: Admin, db: Db)
 
 
 @router.post("/contents/{content_id}/publish", tags=CONTENT_TAG)
-def publish_content(content_id: uuid.UUID, current: Admin, db: Db) -> AdminContent:
+def publish_content(content_id: uuid.UUID, current: AdminAuth, db: Db) -> AdminContent:
     try:
         content = admin_content.publish(db, _content(db, content_id), current.user.id)
     except admin_content.Refused as exc:
@@ -283,7 +318,7 @@ def publish_content(content_id: uuid.UUID, current: Admin, db: Db) -> AdminConte
 
 
 @router.post("/contents/{content_id}/hide", tags=CONTENT_TAG)
-def hide_content(content_id: uuid.UUID, current: Admin, db: Db) -> AdminContent:
+def hide_content(content_id: uuid.UUID, current: AdminAuth, db: Db) -> AdminContent:
     try:
         content = admin_content.hide(db, _content(db, content_id), current.user.id)
     except admin_content.Refused as exc:
@@ -292,5 +327,5 @@ def hide_content(content_id: uuid.UUID, current: Admin, db: Db) -> AdminContent:
 
 
 @router.delete("/contents/{content_id}", status_code=204, tags=CONTENT_TAG)
-def delete_content(content_id: uuid.UUID, current: Admin, db: Db) -> None:
+def delete_content(content_id: uuid.UUID, current: AdminAuth, db: Db) -> None:
     admin_content.delete(db, _content(db, content_id), current.user.id)

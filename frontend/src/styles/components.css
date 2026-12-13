@@ -417,6 +417,62 @@ fieldset.field legend {
   gap: var(--space-2);
 }
 
+/* Accounts, and the question before a change of role */
+.users {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+}
+
+.users > li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3) var(--space-4);
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-3) var(--space-4);
+}
+
+.users > li + li {
+  border-top: 1px solid var(--color-border);
+}
+
+.users__who {
+  display: grid;
+  flex: 1 1 16rem;
+  min-width: 0;
+}
+
+.users__email {
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+
+.users__details,
+.users__own {
+  color: var(--color-muted);
+  font-size: var(--text-small);
+}
+
+.users__own {
+  max-width: 22rem;
+  margin: 0;
+}
+
+.users__confirm {
+  display: grid;
+  flex: 1 0 100%;
+  gap: var(--space-3);
+}
+
+.users__confirm p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
 /* Messages */
 .message {
   display: grid;
@@ -573,7 +629,8 @@ tbody tr {
   border-top: 1px solid var(--color-border);
 }
 
-@media (min-width: 48rem) {
+/* One line once the longest menu fits, which is the admin's. Below, the menu has its own line. */
+@media (min-width: 72rem) {
   .header__inner {
     flex-wrap: nowrap;
     padding-top: 0;
@@ -599,7 +656,9 @@ tbody tr {
   .header__account:last-child {
     padding: var(--space-3) 0;
   }
+}
 
+@media (min-width: 48rem) {
   .header__email {
     display: block;
   }

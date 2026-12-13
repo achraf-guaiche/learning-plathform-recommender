@@ -4,6 +4,7 @@ import { AppLayout, GuestLayout } from './components/layouts'
 import { ActivityPage } from './pages/ActivityPage'
 import { ContentEditPage } from './pages/admin/ContentEditPage'
 import { ContentsPage } from './pages/admin/ContentsPage'
+import { UsersPage } from './pages/admin/UsersPage'
 import { CatalogPage } from './pages/CatalogPage'
 import { ConsentPage } from './pages/ConsentPage'
 import { ContentPage } from './pages/ContentPage'
@@ -63,6 +64,14 @@ export function App() {
             element={
               <RequireRole roles={['admin']}>
                 <ActivityPage />
+              </RequireRole>
+            }
+          />
+          <Route
+            path="admin/users"
+            element={
+              <RequireRole roles={['admin']}>
+                <UsersPage />
               </RequireRole>
             }
           />

@@ -100,7 +100,7 @@ test('a visitor is sent to the login page, then back after logging in', async ()
 test.each([
   ['learner', ['Home', 'Catalog', 'Your topics', 'Your data']],
   ['developer', ['Home', 'Catalog', 'System status', 'Your data']],
-  ['admin', ['Home', 'Catalog', 'System status', 'Contents', 'Activity log', 'Your data']],
+  ['admin', ['Home', 'Catalog', 'System status', 'Contents', 'Users', 'Activity log', 'Your data']],
 ] as const)('%s sees only their navigation', async (role, expected) => {
   open('/', { ...LEARNER, role })
   await heading('Welcome')
@@ -1177,4 +1177,75 @@ test('lists shown are part of the saved data, even when nothing was opened', asy
   expect(await screen.findByText(/3 lists of suggestions shown to you/)).toBeTruthy()
   expect(screen.queryByText('Nothing is saved.')).toBeNull()
   expect(screen.getByRole('button', { name: 'Delete all history' })).toBeTruthy()
+})
+
+// Users
+
+const BOB = {
+  id: '11111111-aaaa',
+  email: 'bob@example.com',
+  role: 'learner',
+  created_at: '2026-12-01T10:00:00Z',
+}
+const userPage = (items: unknown[], total = items.length) => ({
+  body: { items, total, page: 1, page_size: 20 },
+})
+const SEARCH_USERS = 'POST /admin/users/search'
+const CHANGE_BOB = `PUT /admin/users/${BOB.id}/role`
+
+test('an admin changes a role after confirming, and not their own', async () => {
+  answers[SEARCH_USERS] = userPage([
+    { ...BOB, id: ADMIN.id, email: ADMIN.email, role: 'admin' },
+    BOB,
+  ])
+  answers[CHANGE_BOB] = { status: 409, body: { error: { message: 'Not now.' } } }
+  const user = open('/admin/users', ADMIN)
+  const role = await screen.findByLabelText<HTMLSelectElement>('Role of bob@example.com')
+  expect(screen.queryByLabelText(`Role of ${ADMIN.email}`)).toBeNull()
+  expect(screen.getByText(/Only another admin can change/)).toBeTruthy()
+
+  await user.selectOptions(role, 'Admin')
+  expect(screen.getByText(/to change your role\./)).toBeTruthy()
+  await user.click(screen.getByRole('button', { name: 'Cancel' }))
+  expect([role.value, document.activeElement]).toEqual(['learner', role])
+  expect(sent('PUT', `/admin/users/${BOB.id}/role`)).toEqual([])
+
+  await user.selectOptions(role, 'Developer')
+  await user.click(screen.getByRole('button', { name: 'Make developer' }))
+  expect(await screen.findByText('Not now.')).toBeTruthy()
+
+  answers[CHANGE_BOB] = { body: { ...BOB, role: 'developer' } }
+  await user.click(screen.getByRole('button', { name: 'Make developer' }))
+  expect(await screen.findByText(/Role changed/)).toBeTruthy()
+  expect([role.value, document.activeElement]).toEqual(['developer', role])
+  expect(sent('PUT', `/admin/users/${BOB.id}/role`).at(-1)?.body).toEqual({ role: 'developer' })
+  expect(screen.queryByText('Not now.')).toBeNull()
+})
+
+test('users are searched without the email in any address', async () => {
+  answers[SEARCH_USERS] = userPage([BOB], 21)
+  const user = open('/admin/users', ADMIN)
+  await user.click(await screen.findByRole('button', { name: 'Next' }))
+  await screen.findByText(/Page 2 of 2/)
+  answers[SEARCH_USERS] = userPage([])
+  await user.type(field('Email'), ' bob@ {Enter}')
+  expect(await screen.findByText('No account matches these filters.')).toBeTruthy()
+  await user.selectOptions(field('Role'), 'Admin')
+  await waitFor(() =>
+    expect(sent('POST', '/admin/users/search').map((call) => call.body)).toEqual([
+      { text: '', role: null, page: 1, page_size: 20 },
+      { text: '', role: null, page: 2, page_size: 20 },
+      { text: 'bob@', role: null, page: 1, page_size: 20 },
+      { text: 'bob@', role: 'admin', page: 1, page_size: 20 },
+    ]),
+  )
+})
+
+test('the list of users can be asked again', async () => {
+  answers[SEARCH_USERS] = { status: 500 }
+  const user = open('/admin/users', ADMIN)
+  const again = await screen.findByRole('button', { name: 'Try again' })
+  answers[SEARCH_USERS] = userPage([BOB])
+  await user.click(again)
+  expect(await screen.findByText('bob@example.com')).toBeTruthy()
 })

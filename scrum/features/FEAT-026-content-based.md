@@ -1,6 +1,6 @@
 # FEAT-026: Content-based algorithms
 
-**Status:** Review · **Sprint:** 4 · **Points:** 8 · **Branch:** `feature/FEAT-026-content-based`
+**Status:** Done · **Sprint:** 4 · **Points:** 8 · **Branch:** `feature/FEAT-026-content-based`
 **Specification section:** content-based family; course chapter 3
 
 ## User story

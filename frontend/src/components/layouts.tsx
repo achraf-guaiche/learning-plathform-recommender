@@ -11,6 +11,7 @@ const NAVIGATION: { to: string; label: string; roles: Account['role'][] }[] = [
   { to: '/topics', label: 'Your topics', roles: ['learner'] },
   { to: '/system', label: 'System status', roles: ['developer', 'admin'] },
   { to: '/admin/contents', label: 'Contents', roles: ['admin'] },
+  { to: '/admin/users', label: 'Users', roles: ['admin'] },
   { to: '/activity', label: 'Activity log', roles: ['admin'] },
   { to: '/your-data', label: 'Your data', roles: ['learner', 'developer', 'admin'] },
 ]

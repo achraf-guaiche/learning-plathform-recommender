@@ -21,6 +21,7 @@ const SCREENS: [Who, string, string][] = [
   ['learner', '/nowhere', 'Page not found'],
   ['admin', '/system', 'System status'],
   ['admin', '/activity', 'Activity log'],
+  ['admin', '/admin/users', 'Users'],
   ['admin', '/admin/contents', 'Contents'],
   ['admin', '/admin/contents/new', 'Add content'],
 ]
