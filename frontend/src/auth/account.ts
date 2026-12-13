@@ -1,6 +1,7 @@
 import { type QueryClient, useQuery } from '@tanstack/react-query'
 import { ApiError, request, setCsrfToken } from '../api/client'
 import type { components } from '../api/schema'
+import { forgetSuggestions } from '../content/suggestionCache'
 import { flushNow } from '../tracking/tracker'
 
 export type Account = components['schemas']['Account']
@@ -63,11 +64,13 @@ export async function logOut() {
 export async function saveInterests(client: QueryClient, interests: string[]) {
   const account = await request<Account>('PUT', '/auth/me/interests', { interests })
   setAccount(client, remember(account))
+  forgetSuggestions(client)
 }
 
 export async function saveConsent(client: QueryClient, allow: boolean) {
   const account = await request<Account>('PUT', '/auth/me/consent', { allow })
   setAccount(client, remember(account))
+  forgetSuggestions(client)
 }
 
 export async function deleteAccount(password: string) {

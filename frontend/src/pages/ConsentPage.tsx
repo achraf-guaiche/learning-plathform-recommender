@@ -12,9 +12,9 @@ export function ConsentText() {
   return (
     <>
       <p>
-        If you allow it, we record what you search, open, watch and read, and use it with your
-        ratings and favorites to suggest content that suits you. The team may look at it to improve
-        suggestions, without your name or email.
+        If you allow it, we record what you search, open, watch and read, and which suggestions you
+        see and open. We use it with your ratings and favorites to suggest content that suits you.
+        The team may look at it to improve suggestions, without your name or email.
       </p>
       <p>
         If you don't, everything else works the same, and suggestions come from your topics only.

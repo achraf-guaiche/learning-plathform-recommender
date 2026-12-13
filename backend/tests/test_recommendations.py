@@ -582,6 +582,24 @@ def test_deleting_the_history_deletes_the_lists(
     assert session.scalars(select(RecommendationLog.user_id)).all() == [other.id]
 
 
+def test_what_was_only_suggested_is_not_in_the_history(
+    client: TestClient, session: Session, user: User, headers: dict[str, str], items: list[Content]
+) -> None:
+    list_id = uuid.UUID(ask(client)["recommendation_id"])
+    seen(session, user, items[0], "impression", 1)
+    page = client.get(HISTORY).json()
+    assert (page["items"], page["total"], page["suggestion_lists"]) == ([], 0, 1)
+    # Opened from the list: in the history, where being shown is not counted as an action.
+    seen(session, user, items[0], "click", 1)
+    seen(session, user, items[0])
+    page = client.get(HISTORY).json()
+    assert [(item["title"], item["events"]) for item in page["items"]] == [("Item 0", 2)]
+    client.delete(HISTORY, headers=headers)
+    assert session.get(RecommendationLog, list_id) is None
+    assert session.scalars(select(Event).where(Event.user_id == user.id)).all() == []
+    assert client.get(HISTORY).json()["suggestion_lists"] == 0
+
+
 # Similar contents
 
 

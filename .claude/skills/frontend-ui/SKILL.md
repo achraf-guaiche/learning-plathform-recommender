@@ -36,6 +36,8 @@ description: Project UI/UX and React conventions. Use when creating or changing 
 - Record an action with `track()` from `src/tracking/tracker.ts`: it does nothing without consent. A new event type
   also needs its schema in `backend/app/schemas/events.py` and a migration for the check on `events.type`.
 - Server data goes through a query library; avoid copying it into local state.
+- Lists of suggestions use `content/Suggestions.tsx`, which records what was seen and opened. After a change that
+  affects them, call `suggestionsChanged` or `forgetSuggestions` (`content/suggestionCache.ts`).
 - Algorithm settings forms are generated from `params_model`; never hard-code one.
 - Load the `dataviz` skill before writing any chart.
 

@@ -1,6 +1,6 @@
 # FEAT-023: Recommendation API
 
-**Status:** Review · **Sprint:** 4 · **Points:** 8 · **Branch:** `feature/FEAT-023-recommendation-api`
+**Status:** Done · **Sprint:** 4 · **Points:** 8 · **Branch:** `feature/FEAT-023-recommendation-api`
 **Specification section:** `GET /recommendations`, `GET /contents/{id}/similar`; "Options shared by all algorithms"; table
 `recommendation_logs`; `POST /admin/configs/{id}/publish`
 

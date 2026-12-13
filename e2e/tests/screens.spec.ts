@@ -38,7 +38,7 @@ async function saveSession(browser: Browser, who: Who, start: (page: import('@pl
 test.beforeAll(async ({ browser }) => {
   const [item, document] = await publishContent(browser, [
     { title: 'Screen check item', type: 'video', tag_ids: ['history', 'design'] },
-    { title: 'Screen check document', type: 'pdf' },
+    { title: 'Screen check document', type: 'pdf', tag_ids: ['design'] },
   ])
   for (const screen of SCREENS) {
     screen[1] = screen[1].replace('{item}', item as string).replace('{document}', document as string)

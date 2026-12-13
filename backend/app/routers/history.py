@@ -35,7 +35,13 @@ def list_history(
         )
         for entry in entries
     ]
-    return HistoryPage(items=items, total=total, page=page, page_size=page_size)
+    return HistoryPage(
+        items=items,
+        suggestion_lists=history.count_lists(db, current.user.id),
+        total=total,
+        page=page,
+        page_size=page_size,
+    )
 
 
 @router.delete("", status_code=204)

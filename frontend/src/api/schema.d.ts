@@ -1143,6 +1143,8 @@ export interface components {
         HistoryPage: {
             /** Items */
             items: components["schemas"]["HistoryItem"][];
+            /** Suggestion Lists */
+            suggestion_lists: number;
             /** Total */
             total: number;
             /** Page */

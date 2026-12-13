@@ -39,7 +39,10 @@ def list_entries(
     activity = union_all(
         *(
             select(table.content_id, time.label("at")).where(
-                table.user_id == user_id, table.content_id.is_not(None)
+                table.user_id == user_id,
+                table.content_id.is_not(None),
+                # Only shown among suggestions: the learner did nothing with it.
+                *([Event.type != EventType.IMPRESSION] if table is Event else []),
             )
             for table, time in TABLES.items()
         )
@@ -63,7 +66,11 @@ def list_entries(
             func.count(),
             func.count(Event.value.distinct()).filter(Event.type == EventType.PDF_VIEW),
         )
-        .where(Event.user_id == user_id, Event.content_id.in_(ids))
+        .where(
+            Event.user_id == user_id,
+            Event.content_id.in_(ids),
+            Event.type != EventType.IMPRESSION,
+        )
         .group_by(Event.content_id)
     )
     counts = {content_id: (events, pages) for content_id, events, pages in counted}
@@ -78,6 +85,12 @@ def list_entries(
         for content, last_at in rows
     ]
     return entries, total
+
+
+def count_lists(db: Session, user_id: uuid.UUID) -> int:
+    """Lists of suggestions made for this learner."""
+    mine = select(func.count()).select_from(RecommendationLog)
+    return db.scalar(mine.where(RecommendationLog.user_id == user_id)) or 0
 
 
 def list_searches(

@@ -17,6 +17,7 @@ export type TrackedEvent =
   | Omit<Schemas['PdfViewEvent'], Added>
   | Omit<Schemas['FeedbackEvent'], Added>
   | Omit<Schemas['SearchEvent'], Added>
+  | Omit<Schemas['SuggestionEvent'], Exclude<Added, 'recommendation_id'>>
 
 export const SEND_EVERY_MS = 10_000
 const MAX_BATCH = 50
@@ -28,6 +29,10 @@ let account: string | null = null
 let waiting: Sent[] = []
 let sending = false
 const sources = new Set<() => void>()
+/** The list that led to a content, for everything done there afterwards. */
+const followed = new Map<string, string>()
+/** Suggestions already reported: each counts once for each list. */
+const reported = new Set<string>()
 
 function visit(): string {
   let id = sessionStorage.getItem(VISIT_KEY)
@@ -41,11 +46,32 @@ function visit(): string {
 /** Forget what was not sent yet, such as when the history is deleted. */
 export function forgetWaiting() {
   waiting = []
+  followed.clear()
+}
+
+/** Call at each visit of a content: without a list, what led there before no longer counts. */
+export function cameFrom(contentId: string, recommendationId?: string) {
+  if (recommendationId) followed.set(contentId, recommendationId)
+  else followed.delete(contentId)
+}
+
+export function trackSuggestion(
+  type: 'impression' | 'click',
+  contentId: string,
+  recommendationId: string,
+  position: number,
+) {
+  const key = `${type} ${recommendationId} ${contentId}`
+  if (!account || reported.has(key)) return
+  reported.add(key)
+  track({ type, content_id: contentId, recommendation_id: recommendationId, value: position })
 }
 
 export function track(event: TrackedEvent) {
   if (!account) return
+  const recommendationId = event.content_id && followed.get(event.content_id)
   waiting.push({
+    ...(recommendationId && { recommendation_id: recommendationId }),
     ...event,
     id: crypto.randomUUID(),
     session_id: visit(),
@@ -121,6 +147,7 @@ export function startTracking(accountId: string) {
     // Nothing may be sent for the next account, or after a refusal.
     account = null
     forgetWaiting()
+    reported.clear()
     sessionStorage.removeItem(VISIT_KEY)
   }
 }

@@ -6,6 +6,7 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { App } from './App'
 import { setSessionEndHandler } from './api/client'
 import { type Account, setAccount } from './auth/account'
+import { SEEN_AFTER_MS } from './tracking/useSeen'
 
 const LEARNER: Account = {
   id: '589ac6a7-603d-4f73-b905-cc52167c5c64',
@@ -45,7 +46,8 @@ beforeEach(() => {
       csrf: new Headers(init.headers).get('x-csrf-token'),
     }
     calls.push(call)
-    const answer = answers[`${call.method} ${call.path}`]
+    const nothing = /^\/recommendations$|\/similar\?limit=4$/.test(call.path) && suggestions([])
+    const answer = answers[`${call.method} ${call.path}`] ?? (nothing || undefined)
     if (!answer) throw new TypeError('offline')
     const { status = 200, body = {}, headers, wait } = answer
     await wait
@@ -58,6 +60,10 @@ afterEach(() => {
   vi.unstubAllGlobals()
   window.location.hash = ''
 })
+
+function suggestions(items: unknown[], recommendation_id: string | null = null): Answer {
+  return { body: { recommendation_id, algorithm: 'random', config_version: 1, items } }
+}
 
 function open(path: string, account?: Account) {
   if (account) answers['GET /auth/me'] = { body: account }
@@ -990,4 +996,185 @@ test('searches are recorded when submitted, and shown with the data', async () =
   open('/your-data', LEARNER)
   expect(await screen.findByText('Watched 99% · Read 2 pages · 3 recorded actions')).toBeTruthy()
   expect(await screen.findByText(/python/)).toBeTruthy()
+})
+
+// Suggestions
+
+const LIST = '7f0c1a52-0000-4000-8000-000000000001'
+const OTHER_ID = '7f0c1a52-0000-4000-8000-00000000000b'
+const suggested = (content: { id: string; title: string }, reason = 'Popular with learners') => ({
+  content_id: content.id,
+  score: 1,
+  reason,
+  content,
+})
+const TWO = [suggested(ITEM), suggested({ ...ITEM, id: OTHER_ID, title: 'Second' }, 'Often opened')]
+
+/** What jsdom lacks: says which cards are on screen. */
+function screenWatcher() {
+  const watched = new Map<Element, (ratio: number) => void>()
+  vi.stubGlobal(
+    'IntersectionObserver',
+    class {
+      elements: Element[] = []
+      constructor(private callback: (entries: { intersectionRatio: number }[]) => void) {}
+      observe(element: Element) {
+        this.elements.push(element)
+        watched.set(element, (intersectionRatio) => this.callback([{ intersectionRatio }]))
+      }
+      disconnect() {
+        for (const element of this.elements) watched.delete(element)
+      }
+    },
+  )
+  return (title: string, ratio: number) => {
+    const card = screen.getByRole('link', { name: title }).closest('li') as Element
+    watched.get(card)?.(ratio)
+  }
+}
+const pass = (ms: number) => new Promise((done) => setTimeout(done, ms))
+const reported = () =>
+  sent('POST', '/events/batch').flatMap(
+    (call) =>
+      (call.body as { events: { type: string; content_id: string; recommendation_id?: string }[] })
+        .events,
+  )
+
+test('home suggests content, each with its reason', async () => {
+  answers['GET /recommendations'] = suggestions(TWO)
+  open('/', LEARNER)
+  await heading('Recommended for you', 2)
+  const card = (await screen.findByRole('link', { name: 'Second' })).closest('article')
+  expect(card?.textContent).toContain('Often opened')
+})
+
+test('staff see the catalog, not personal suggestions', async () => {
+  open('/', { ...LEARNER, role: 'admin' })
+  await heading('Welcome')
+  expect(screen.queryByText('Recommended for you')).toBeNull()
+  expect(sent('GET', '/recommendations')).toEqual([])
+})
+
+test('suggestions that fail do not block the page, and can be tried again', async () => {
+  answers['GET /contents?page_size=4'] = page([ITEM])
+  answers['GET /recommendations'] = { status: 500 }
+  const user = open('/', LEARNER)
+  expect((await screen.findByRole('alert')).textContent).toContain('could not be loaded')
+  await heading('New in the catalog', 2)
+  expect(await screen.findByRole('link', { name: ITEM.title })).toBeTruthy()
+  answers['GET /recommendations'] = suggestions([])
+  await user.click(screen.getByRole('button', { name: 'Try again' }))
+  expect(await screen.findByText(/Nothing to suggest for now/)).toBeTruthy()
+})
+
+test('an item shows similar content, or nothing when there is none', async () => {
+  answers[`GET ${VIDEO}/similar?limit=4`] = suggestions([TWO[1]])
+  await openVideo(null)
+  await heading('Similar content', 2)
+  expect(await screen.findByRole('link', { name: 'Second' })).toBeTruthy()
+  cleanup()
+  delete answers[`GET ${VIDEO}/similar?limit=4`]
+  await openVideo(null)
+  await waitFor(() => expect(screen.queryByText('Loading suggestions…')).toBeNull())
+  expect(screen.queryByText('Similar content')).toBeNull()
+})
+
+test('a card seen for a second and then opened is linked to what follows', async () => {
+  const show = screenWatcher()
+  answers['GET /recommendations'] = suggestions(TWO, LIST)
+  answers[`GET ${VIDEO}`] = { body: { ...ITEM, transcript: null, progress: null } }
+  answers[`PUT ${VIDEO}/feedback`] = { body: { ...NO_OPINION, like: true } }
+  answers['POST /events/batch'] = { body: {} }
+  const user = open('/', { ...LEARNER, consent: true })
+  await screen.findByRole('link', { name: 'Second' })
+  show(ITEM.title, 0.3) // not enough of it
+  show('Second', 0.8)
+  await pass(SEEN_AFTER_MS / 2)
+  show('Second', 0) // scrolled past
+  show(ITEM.title, 0.5)
+  await pass(SEEN_AFTER_MS + 100)
+
+  await user.click(screen.getByRole('link', { name: ITEM.title }))
+  await user.click(await screen.findByRole('button', { name: 'Like' }))
+  await waitFor(() => expect(pressed()).toBe('Like'))
+  leave()
+  const linked = { content_id: ITEM.id, recommendation_id: LIST }
+  expect(reported()).toMatchObject([
+    { type: 'impression', value: 1, ...linked },
+    { type: 'click', value: 1, ...linked },
+    { type: 'open', ...linked },
+    { type: 'like', ...linked },
+  ])
+  expect(reported()).toHaveLength(4)
+})
+
+test('the same list reports a card once, and a direct visit is not linked', async () => {
+  const show = screenWatcher()
+  answers['GET /recommendations'] = suggestions([TWO[0]], LIST)
+  answers[`GET ${VIDEO}`] = { body: { ...ITEM, transcript: null, progress: null } }
+  answers['GET /contents?page_size=4'] = page([])
+  catalogAnswers()
+  answers['GET /contents?page=1&page_size=12'] = page([ITEM])
+  answers['POST /events/batch'] = { body: {} }
+  const user = open('/', { ...LEARNER, consent: true })
+  for (let visit = 0; visit < 2; visit++) {
+    const link = await screen.findByRole('link', { name: ITEM.title })
+    show(ITEM.title, 1)
+    await pass(SEEN_AFTER_MS + 100)
+    await user.click(link)
+    await heading(ITEM.title)
+    await user.click(screen.getByRole('link', { name: 'Home' }))
+  }
+  await heading('Welcome')
+  await user.click(screen.getByRole('link', { name: 'Catalog' }))
+  await user.click(await screen.findByRole('link', { name: ITEM.title }))
+  await heading(ITEM.title)
+  leave()
+  expect(sent('GET', '/recommendations')).toHaveLength(1)
+  expect(reported().map((event) => [event.type, event.recommendation_id])).toEqual([
+    ['impression', LIST],
+    ['click', LIST],
+    ['open', LIST],
+    ['open', LIST],
+    ['open', undefined],
+  ])
+})
+
+test('without consent no suggestion is watched or linked', async () => {
+  const observer = vi.fn()
+  vi.stubGlobal('IntersectionObserver', observer)
+  answers['GET /recommendations'] = suggestions(TWO)
+  answers[`GET ${VIDEO}`] = { body: { ...ITEM, transcript: null, progress: null } }
+  const user = open('/', LEARNER)
+  await user.click(await screen.findByRole('link', { name: ITEM.title }))
+  await heading(ITEM.title)
+  leave()
+  expect(observer).not.toHaveBeenCalled()
+  expect(reported()).toEqual([])
+})
+
+test('an opinion refreshes the suggestions at the next visit only', async () => {
+  answers['GET /recommendations'] = suggestions(TWO)
+  answers[`GET ${VIDEO}`] = { body: { ...ITEM, transcript: null, progress: null } }
+  answers[`GET ${VIDEO}/similar?limit=4`] = suggestions([TWO[1]])
+  answers[`PUT ${VIDEO}/feedback`] = { body: { ...NO_OPINION, not_interested: true } }
+  const user = open('/', LEARNER)
+  await user.click(await screen.findByRole('link', { name: ITEM.title }))
+  await screen.findByRole('link', { name: 'Second' })
+  await user.click(screen.getByRole('button', { name: 'Not interested' }))
+  await waitFor(() => expect(pressed()).toBe('Not interested'))
+  expect(sent('GET', `${VIDEO}/similar?limit=4`)).toHaveLength(1)
+  answers['GET /recommendations'] = suggestions([TWO[1]])
+  await user.click(screen.getByRole('link', { name: 'Home' }))
+  await waitFor(() => expect(sent('GET', '/recommendations')).toHaveLength(2))
+  await waitFor(() => expect(screen.queryByRole('link', { name: ITEM.title })).toBeNull())
+})
+
+test('lists shown are part of the saved data, even when nothing was opened', async () => {
+  historyAnswer([])
+  Object.assign(answers[`GET ${HISTORY}`]?.body as object, { suggestion_lists: 3 })
+  open('/your-data', LEARNER)
+  expect(await screen.findByText(/3 lists of suggestions shown to you/)).toBeTruthy()
+  expect(screen.queryByText('Nothing is saved.')).toBeNull()
+  expect(screen.getByRole('button', { name: 'Delete all history' })).toBeTruthy()
 })
