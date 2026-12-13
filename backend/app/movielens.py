@@ -1,0 +1,174 @@
+"""Measure every algorithm on MovieLens: python -m app.movielens ml-latest-small.zip
+
+Writes the report on the standard output. Use scripts/movielens.sh, which also downloads the file.
+"""
+
+import argparse
+import hashlib
+import sys
+from collections.abc import Sequence
+from pathlib import Path
+
+import numpy as np
+
+from app.recommenders import metrics, movielens, registry
+from app.recommenders.metrics import Estimate
+from app.recommenders.options import ListOptions
+from app.services import runs
+from app.services.evaluation import (
+    REFERENCES,
+    SPLITS,
+    Measured,
+    Problem,
+    check_no_future,
+    measure,
+    pose,
+)
+
+K = 10
+SPLIT = "70/15/15"
+SEED = 42
+
+INTRO = """# Algorithms measured on MovieLens
+
+Made by `scripts/movielens.sh`. Do not edit: run it again.
+
+MovieLens has ratings of movies by real people. It shows whether an algorithm works on real tastes,
+not how good it would be for learning: movies are not courses, and people rate them, sometimes long
+after watching.
+"""
+
+LIMITS = """## How to read it
+
+- The same split by date, lists, options and metrics as on the platform (`services/evaluation.py`),
+  with the default settings of every algorithm. Nothing was tuned, so the test part could be opened.
+- **Gain** is the difference with Popularity on the same people, with its 95% interval. In bold:
+  the interval excludes 0. With this many comparisons, one or two can do so by luck.
+- **Known people** rated something before the training ended. The others are new: an algorithm
+  knows nothing about them, and Popularity completes or makes their list. Most people rate
+  everything in one sitting, so a split by date leaves few known ones. **Below 30, they only give a
+  hint: this report cannot rank the algorithms that follow the tastes of each person.**
+- **Fallback** is the share of lists completed by Popularity. An algorithm marked \\* gave no
+  suggestion at all, as MovieLens lacks what it needs (clicks, plays). Its line is Popularity's, and
+  says nothing about it.
+- Relevant means rated 4 or more. A rating counts as opening the movie. Genres are the tags, and the
+  first one is the category. There are no topics, dislikes, favorites nor watching time.
+- A movie is in the catalog from the year after its release, or from its first rating.
+
+## Source
+
+F. Maxwell Harper and Joseph A. Konstan. 2015. The MovieLens Datasets: History and Context. ACM
+Transactions on Interactive Intelligent Systems 5, 4: 19:1-19:19. https://doi.org/10.1145/2827872
+
+GroupLens calls this version a development dataset: it can change, and is not meant for published
+research. The fingerprint above tells which one was used. The University of Minnesota and GroupLens
+do not endorse these results.
+"""
+
+
+def _interval(found: Estimate | None) -> str:
+    if found is None:
+        return ""
+    if found.low is None or found.high is None:
+        return f"{found.value:.3f}"
+    return f"{found.value:.3f} [{found.low:.3f}, {found.high:.3f}]"
+
+
+def _gain(found: Estimate | None) -> str:
+    if found is None:
+        return ""
+    text = f"{found.value:+.3f}"
+    if found.low is None or found.high is None:
+        return text
+    text += f" [{found.low:.3f}, {found.high:.3f}]"
+    return f"**{text}**" if found.low > 0 or found.high < 0 else text
+
+
+def _table(problem: Problem, measured: dict[str, Measured]) -> list[str]:
+    reference = measured[REFERENCES[0].name].columns["ndcg", K]
+    known = np.array([id_ not in problem.cold_learners for id_ in problem.learners])
+    columns = {}
+    for name, found in measured.items():
+        ndcg = found.columns["ndcg", K]
+        columns[name, "ndcg"], columns[name, "gain"] = ndcg, ndcg - reference
+        # Not a number for new people: they are left out of the average.
+        columns[name, "known"] = np.where(known, ndcg, np.nan)
+        columns[name, "known gain"] = np.where(known, ndcg - reference, np.nan)
+        columns[name, "recall"] = found.columns["recall", K]
+        columns[name, "fallback"] = found.columns["fallback_rate", K]
+    estimates = metrics.estimate(columns, SEED)
+
+    lines = [
+        f"| Algorithm | NDCG@{K} | Gain | NDCG@{K}, known people | Gain, known people "
+        f"| Recall@{K} | Coverage | Fallback |",
+        "| --- | --- | --- | --- | --- | --- | --- | --- |",
+    ]
+    best = sorted(measured, key=lambda name: (-estimates[name, "ndcg"].value, name))
+    for name in best:
+        algorithm, found = registry.get(name), measured[name]
+        first = algorithm is REFERENCES[0]
+        # Nobody received anything from it, so it cannot be judged.
+        silent = found.own == 0
+        shown = {id_ for ids in found.lists for id_ in ids}
+        cells = [
+            algorithm.label + (" \\*" if silent else ""),
+            _interval(estimates[name, "ndcg"]),
+            "" if first else _gain(estimates[name, "gain"]),
+            _interval(estimates.get((name, "known"))),
+            "" if first else _gain(estimates.get((name, "known gain"))),
+            f"{estimates[name, 'recall'].value:.3f}",
+            f"{len(shown) / len(problem.catalog.infos):.1%}",
+            f"{estimates[name, 'fallback'].value:.0%}",
+        ]
+        lines.append(f"| {' | '.join(cells)} |")
+    return lines
+
+
+def report(path: Path) -> str:
+    ratings = movielens.read(path)
+    parts = movielens.parts(ratings, SPLITS[SPLIT])
+    train = movielens.load(ratings, parts["validation"][0])
+    check_no_future(train, parts["validation"][0])
+    others = [a for a in registry.all_algorithms() if a not in REFERENCES]
+    lines = [
+        INTRO,
+        f"{len(ratings.user_ids):,} people, {len(ratings.movies):,} movies, "
+        f"{len(ratings.at):,} ratings. Split {SPLIT}, seed {SEED}.",
+        f"Algorithms learned from {len(train.events):,} ratings by {len(train.user_ids):,} people, "
+        f"before {train.cutoff:%d %B %Y}.",
+        "",
+        f"File: `{path.name}`, SHA-256 `{hashlib.sha256(path.read_bytes()).hexdigest()}`  ",
+        "Versions: " + ", ".join(f"{k} {v}" for k, v in sorted(runs.versions().items())),
+        "",
+    ]
+    for part, (start, end) in parts.items():
+        problem = pose(train, movielens.load_period(ratings, start, end))
+        measured = {}
+        for algorithm in (*REFERENCES, *others):
+            print(f"{part}: {algorithm.name}", file=sys.stderr)
+            params, options = algorithm.params_model(), ListOptions()
+            measured[algorithm.name] = measure(problem, algorithm, params, options, [K])
+        new, count = len(problem.cold_learners), len(problem.learners)
+        lines += [
+            f"## {part.capitalize()}: {start:%d %B %Y} to {end:%d %B %Y}",
+            "",
+            f"{count} people rated something new 4 or more, of whom **{count - new} known** and "
+            f"{new} new. The catalog had {len(problem.catalog.infos):,} movies.",
+            "",
+            *_table(problem, measured),
+            "",
+        ]
+    return "\n".join([*lines, LIMITS])
+
+
+def main(arguments: Sequence[str] | None = None) -> None:
+    parser = argparse.ArgumentParser(prog="movielens", description="Measure on MovieLens.")
+    parser.add_argument("archive", type=Path, help="ml-latest-small.zip, from GroupLens")
+    try:
+        print(report(parser.parse_args(arguments).archive), end="")
+    except (movielens.Unreadable, runs.Explained) as exc:
+        sys.exit(str(exc))
+
+
+if __name__ == "__main__":
+    main()

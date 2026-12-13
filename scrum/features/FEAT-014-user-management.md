@@ -1,6 +1,6 @@
 # FEAT-014: Admin management of users and roles
 
-**Status:** Review · **Sprint:** 4 · **Points:** 3 · **Branch:** `feature/FEAT-014-user-management`
+**Status:** Done · **Sprint:** 4 · **Points:** 3 · **Branch:** `feature/FEAT-014-user-management`
 **Specification section:** "Manage users and roles"; roles table. The endpoints were missing from the specification
 
 ## User story
