@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 from app import metrics
 from app.database import get_db
 from app.main import create_app
-from app.queueing import get_queue
+from app.queueing import get_queue, get_training_queue
 
 
 def sample(name: str, **labels: str) -> float:
@@ -89,9 +89,10 @@ def test_slow_requests_land_above_the_target_bucket() -> None:
 
 def test_queue_is_reported(client: TestClient) -> None:
     get_queue().enqueue("app.jobs.ping")
+    get_training_queue().enqueue("app.jobs.ping")
     text = scrape(client)
     assert "rq_up 1.0" in text
-    assert 'rq_jobs{state="queued"} 1.0' in text
+    assert 'rq_jobs{state="queued"} 2.0' in text
     assert "rq_workers 0.0" in text  # no worker in the test database
 
 

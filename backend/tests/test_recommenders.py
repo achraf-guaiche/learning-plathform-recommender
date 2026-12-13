@@ -293,7 +293,7 @@ def test_invalid_settings_name_the_field(
         "UPDATE algorithm_configs SET version = 9",
         "UPDATE algorithm_configs SET created_by = gen_random_uuid()",
         "DELETE FROM algorithm_configs",
-        "TRUNCATE algorithm_configs",
+        "TRUNCATE algorithm_configs CASCADE",
     ],
 )
 def test_a_saved_version_cannot_be_changed(session: Session, statement: str) -> None:

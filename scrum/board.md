@@ -2,8 +2,8 @@
 
 | To do | In progress | Review | Done |
 | --- | --- | --- | --- |
-| FEAT-021 Training jobs | | BUG-005 Reset test fails by chance | FEAT-016 Consent, history, account deletion |
-| | | | FEAT-015 Events and tracker |
+| | | BUG-005 Reset test fails by chance | FEAT-016 Consent, history, account deletion |
+| | | FEAT-021 Training jobs | FEAT-015 Events and tracker |
 | | | | FEAT-017 Watched time and completion |
 | | | | FEAT-018 Simulated learners |
 | | | | FEAT-020 Recommender interface |

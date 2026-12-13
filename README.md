@@ -38,15 +38,18 @@ are refused in production. Running the script again replaces them; `scripts/simu
 | http://localhost:8025 | Emails sent in development |
 
 ```bash
-docker compose logs -f api worker                    # logs
+docker compose logs -f api worker trainer            # logs
 docker compose exec worker python -m app.enqueue_ping  # test the worker
 docker compose exec api python -m app.set_role person@example.com admin  # change a role
 docker compose down                                  # stop and keep the data
 ```
 
-Python and frontend source changes reload automatically, except in the worker: run
-`docker compose restart worker`. After a dependency change, run `docker compose up --build --wait` again.
+Python and frontend source changes reload automatically, except in the workers: run
+`docker compose restart worker trainer`. After a dependency change, run `docker compose up --build --wait` again.
 If containers become unhealthy after switching branches, run `docker compose up -d --force-recreate --wait`.
+
+Algorithms are trained by the `trainer` service: on request (`POST /admin/configs/{id}/train`), then every night at
+03:00 UTC, or as soon as the computer is on again. `GET /admin/model-runs` shows each training and its result.
 
 After changing a route or a schema, run `scripts/generate-api-types.sh` to update the frontend types.
 

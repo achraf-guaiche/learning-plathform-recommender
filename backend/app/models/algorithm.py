@@ -1,11 +1,20 @@
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 from enum import StrEnum
 from typing import Any
 
-from sqlalchemy import CheckConstraint, DateTime, ForeignKey, String, UniqueConstraint, func, text
+from sqlalchemy import (
+    CheckConstraint,
+    DateTime,
+    ForeignKey,
+    Index,
+    String,
+    UniqueConstraint,
+    func,
+    text,
+)
 from sqlalchemy.dialects.postgresql import JSONB
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.models.base import Base
 
@@ -41,3 +50,53 @@ class AlgorithmConfig(Base):
         ForeignKey("users.id", ondelete="SET NULL")
     )
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class RunStatus(StrEnum):
+    QUEUED = "queued"
+    RUNNING = "running"
+    SUCCEEDED = "succeeded"
+    FAILED = "failed"
+
+
+ACTIVE = "status IN ('queued', 'running')"
+
+
+class ModelRun(Base):
+    """One training of a configuration. The record stays after its model is deleted."""
+
+    __tablename__ = "model_runs"
+    __table_args__ = (
+        CheckConstraint("status IN ('queued', 'running', 'succeeded', 'failed')", name="status"),
+        CheckConstraint("(status = 'failed') = (error IS NOT NULL)", name="error"),
+        CheckConstraint("artifact_key IS NULL OR status = 'succeeded'", name="artifact"),
+        # One training at a time for each configuration, however many times it is asked.
+        Index("uq_model_runs_active", "config_id", unique=True, postgresql_where=text(ACTIVE)),
+        # One nightly training for each configuration and night, however many workers there are.
+        UniqueConstraint("config_id", "nightly_for", name="uq_model_runs_config_id_nightly_for"),
+        Index("ix_model_runs_created_at", "created_at"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        primary_key=True, server_default=text("gen_random_uuid()")
+    )
+    config_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("algorithm_configs.id"))
+    status: Mapped[str] = mapped_column(String(20), server_default=RunStatus.QUEUED.value)
+    # The night of an automatic training; null when someone asked for it.
+    nightly_for: Mapped[date | None]
+    data_cutoff: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    # Where the model is in storage; null before the end, and once it is deleted.
+    artifact_key: Mapped[str | None] = mapped_column(String(200))
+    artifact_bytes: Mapped[int | None]
+    duration_s: Mapped[float | None]
+    # Peak of the whole process.
+    memory_mb: Mapped[int | None]
+    error: Mapped[str | None] = mapped_column(String(500))
+    # What it learned from (Dataset.summary), with the number of simulated learners.
+    data: Mapped[dict[str, Any] | None] = mapped_column(JSONB(none_as_null=True))
+    versions: Mapped[dict[str, Any] | None] = mapped_column(JSONB(none_as_null=True))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+    config: Mapped[AlgorithmConfig] = relationship(lazy="raise")

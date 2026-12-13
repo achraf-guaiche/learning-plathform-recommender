@@ -24,6 +24,7 @@ x-backend: &backend
     S3_ACCESS_KEY: ${S3_ACCESS_KEY:?copy .env.example to .env}
     S3_SECRET_KEY: ${S3_SECRET_KEY:?copy .env.example to .env}
     S3_BUCKET: ${S3_BUCKET:-contents}
+    S3_MODELS_BUCKET: ${S3_MODELS_BUCKET:-models}
     PUBLIC_URL: ${PUBLIC_URL:-http://localhost:${WEB_PORT:-5173}}
     # The same page through 127.0.0.1, and the API documentation.
     EXTRA_ORIGINS: '["http://127.0.0.1:${WEB_PORT:-5173}", "http://localhost:${API_PORT:-8000}"]'
@@ -86,7 +87,8 @@ services:
     depends_on:
       postgres: { condition: service_healthy }
 
-  worker:
+  # Emails and other short jobs.
+  worker: &worker
     <<: *backend
     command: [python, -m, app.worker]
     environment:
@@ -99,6 +101,11 @@ services:
       timeout: 10s
       retries: 3
       start_period: 20s
+
+  # Trainings: long, so they have their own queue and never delay an email.
+  trainer:
+    <<: *worker
+    command: [python, -m, app.worker, training]
 
   postgres:
     image: postgres:17.12-alpine3.24

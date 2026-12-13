@@ -20,7 +20,7 @@ discovery.relabel "application" {
   // Only the application: Mailpit logs the addresses it receives mail for.
   rule {
     source_labels = ["service"]
-    regex         = "api|worker|migrate|frontend|postgres|redis|storage"
+    regex         = "api|worker|trainer|migrate|frontend|postgres|redis|storage"
     action        = "keep"
   }
 }

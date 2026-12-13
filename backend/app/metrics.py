@@ -11,7 +11,7 @@ from prometheus_client.registry import Collector
 from rq import Queue, Worker
 from rq.registry import FailedJobRegistry, StartedJobRegistry
 
-from app.queueing import get_queue, get_redis
+from app.queueing import get_queue, get_redis, get_training_queue
 
 logger = logging.getLogger(__name__)
 
@@ -51,11 +51,11 @@ class QueueCollector(Collector):
         jobs = GaugeMetricFamily("rq_jobs", "Jobs by state", labels=["state"])
         workers = GaugeMetricFamily("rq_workers", "Workers reporting to Redis")
         try:
-            queue: Queue = get_queue()
+            queues: list[Queue] = [get_queue(), get_training_queue()]
             counts = {
-                "queued": queue.count,
-                "started": StartedJobRegistry(queue=queue).count,
-                "failed": FailedJobRegistry(queue=queue).count,
+                "queued": sum(queue.count for queue in queues),
+                "started": sum(StartedJobRegistry(queue=queue).count for queue in queues),
+                "failed": sum(FailedJobRegistry(queue=queue).count for queue in queues),
             }
             worker_count = len(Worker.all(connection=get_redis()))
         except Exception as exc:  # the scrape must still answer

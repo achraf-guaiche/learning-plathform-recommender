@@ -6,6 +6,8 @@ from rq import Queue
 from app.config import get_settings
 
 QUEUE_NAME = "default"
+# Trainings have their own worker, so that they never delay an email.
+TRAINING_QUEUE_NAME = "training"
 
 
 @lru_cache
@@ -16,3 +18,7 @@ def get_redis() -> Redis:
 
 def get_queue() -> Queue:
     return Queue(QUEUE_NAME, connection=get_redis())
+
+
+def get_training_queue() -> Queue:
+    return Queue(TRAINING_QUEUE_NAME, connection=get_redis())

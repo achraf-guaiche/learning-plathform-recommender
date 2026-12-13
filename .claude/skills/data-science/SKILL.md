@@ -34,7 +34,8 @@ description: Project conventions for recommendation algorithms, training, evalua
 ## Reproducible
 
 - Pass seeds explicitly through `np.random.default_rng(seed)`. Break ties by content id.
-- Store parameters, data cutoff and library versions with every model run.
+- `services/training.py` stores parameters, data cutoff, library versions and a data summary with every model run. The
+  same cutoff and data must give the same file: do not put the time or an unseeded number in a model.
 
 ## Evaluation
 

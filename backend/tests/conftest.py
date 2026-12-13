@@ -4,6 +4,7 @@ import os
 TEST_DB = f"{os.environ['POSTGRES_DB'].removesuffix('_test')}_test"
 os.environ["REDIS_URL"] = os.environ["REDIS_URL"].rsplit("/", 1)[0] + "/15"
 os.environ["S3_BUCKET"] = "contents-test"
+os.environ["S3_MODELS_BUCKET"] = "models-test"
 DEV_DB, os.environ["POSTGRES_DB"] = os.environ["POSTGRES_DB"], TEST_DB
 
 from collections.abc import Iterator  # noqa: E402

@@ -198,7 +198,7 @@
     {
       "type": "stat",
       "title": "Workers running",
-      "description": "Workers reporting to Redis. 0 means queued jobs wait.",
+      "description": "Two are expected: emails and trainings. With fewer, some queued jobs wait.",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -237,7 +237,7 @@
               },
               {
                 "color": "#0aac23",
-                "value": 1
+                "value": 2
               }
             ]
           }
