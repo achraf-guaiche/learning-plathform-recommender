@@ -25,6 +25,7 @@ FEAT-025 comes before FEAT-026, so that each new algorithm is measured as soon a
 | What does a learner without consent see? | FEAT-023 | Popular items, the same for everyone, with nothing taken from their activity |
 | "Similar content" before content-based algorithms exist | FEAT-023 | Shared tags, replaced by the algorithms of FEAT-026 |
 | What does "same or next" level mean for a learner without a level? | FEAT-023 | No filter until they have finished an item |
+| Does "Your data" list items that were only suggested? | FEAT-024 | No, they were not opened; but deleting the history deletes these events too, and the consent text must mention them |
 | Do simulated learners count in the results? | FEAT-025 | Yes, shown separately: there are few real learners. The result says so |
 
 ## Risks

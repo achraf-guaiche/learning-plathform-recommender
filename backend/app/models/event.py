@@ -10,6 +10,8 @@ from app.models.base import Base
 
 
 class EventType(StrEnum):
+    IMPRESSION = "impression"  # a suggestion was visible
+    CLICK = "click"  # a suggestion was opened
     OPEN = "open"  # an item, from anywhere; not in the specification
     PLAY = "play"
     PAUSE = "pause"

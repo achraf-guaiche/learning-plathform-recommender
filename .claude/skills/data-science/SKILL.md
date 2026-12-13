@@ -40,6 +40,7 @@ description: Project conventions for recommendation algorithms, training, evalua
 ## Evaluation
 
 - Relevant means completed, favorited or rated 4 or more.
+- "Popularity" is the algorithm `unique_learners`, also used as fallback.
 - Always compare with Popularity and Random, with bootstrap intervals over learners.
 - Report coverage, fill rate and fallback rate beside NDCG. Never hide a poor result.
 - Label simulated data wherever its results appear: `users.is_simulated`. It shows that an algorithm works, never how

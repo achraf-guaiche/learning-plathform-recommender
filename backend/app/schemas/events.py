@@ -41,6 +41,16 @@ class OpenEvent(_Event):
     value: None = None
 
 
+class SuggestionEvent(_Event):
+    type: Literal["impression", "click"]
+    content_id: uuid.UUID
+    # Without it, nothing tells which algorithm made the suggestion.
+    recommendation_id: uuid.UUID
+    value: Annotated[
+        int, Field(strict=True, ge=1, le=100, description="Position in the list, from 1")
+    ]
+
+
 class PlayerEvent(_Event):
     type: Literal["play", "pause", "seek"]
     content_id: uuid.UUID
@@ -78,7 +88,13 @@ class SearchEvent(_Event):
 
 
 EventInput = Annotated[
-    OpenEvent | PlayerEvent | HeartbeatEvent | PdfViewEvent | FeedbackEvent | SearchEvent,
+    SuggestionEvent
+    | OpenEvent
+    | PlayerEvent
+    | HeartbeatEvent
+    | PdfViewEvent
+    | FeedbackEvent
+    | SearchEvent,
     Field(discriminator="type"),
 ]
 event_adapter: TypeAdapter[EventInput] = TypeAdapter(EventInput)
