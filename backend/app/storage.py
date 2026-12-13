@@ -27,8 +27,8 @@ def get_s3() -> Any:
     )
 
 
-def ensure_bucket() -> None:
-    bucket = get_settings().s3_bucket
+def ensure_bucket(bucket: str | None = None) -> None:
+    bucket = bucket or get_settings().s3_bucket
     try:
         get_s3().head_bucket(Bucket=bucket)
     except ClientError as exc:

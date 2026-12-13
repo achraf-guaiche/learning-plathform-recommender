@@ -91,14 +91,14 @@ def logs(title: str, expr: str, description: str) -> dict:
     }
 
 
-workers_steps = [{"color": CRITICAL, "value": None}, {"color": GOOD, "value": 1}]
+workers_steps = [{"color": CRITICAL, "value": None}, {"color": GOOD, "value": 2}]
 place(stat("p95 response", P95, "s", "95th percentile response time over the last 5 minutes. Target: under 300 ms.",
            [{"color": "text", "value": None}, {"color": CRITICAL, "value": 0.3}]), 0, 0, 4, 4)
 place(stat("Requests / s", RPS, "reqps", "Pages and API calls, without health checks."), 4, 0, 4, 4)
 place(stat("Errors / min", ERRORS, "none", "Server errors: answers with a 5xx status, per minute.",
            [{"color": "text", "value": None}, {"color": CRITICAL, "value": 0.01}]), 8, 0, 4, 4)
 place(stat("Workers running", "max(rq_workers) or vector(0)", "none",
-           "Workers reporting to Redis. 0 means queued jobs wait.", workers_steps), 12, 0, 4, 4)
+           "Two are expected: emails and trainings. With fewer, some queued jobs wait.", workers_steps), 12, 0, 4, 4)
 place(stat("Jobs waiting", 'max(rq_jobs{state="queued"})', "none", "Jobs not started yet."), 16, 0, 4, 4)
 place(stat("Failed jobs", 'max(rq_jobs{state="failed"})', "none",
            "Kept for one day after their last attempt.",

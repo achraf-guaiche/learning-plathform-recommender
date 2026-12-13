@@ -22,9 +22,15 @@ from app.dependencies import (
 from app.models import Content, Status
 from app.recommenders import registry
 from app.schemas.admin_content import AdminContent, AdminContentPage, ContentInput
-from app.schemas.algorithms import AlgorithmOut, ConfigInput, ConfigOut
+from app.schemas.algorithms import (
+    AlgorithmOut,
+    ConfigInput,
+    ConfigOut,
+    ModelRunOut,
+    ModelRunPage,
+)
 from app.schemas.audit import AuditEntryOut, AuditPage
-from app.services import admin_content, audit, configs, files
+from app.services import admin_content, audit, configs, files, training
 
 # Developers and admins by default; add require_admin to a route to restrict it further.
 router = APIRouter(
@@ -82,6 +88,28 @@ def save_config(body: ConfigInput, current: DeveloperAuth, db: Db) -> ConfigOut:
             [{**error, "loc": ("body", "params", *error["loc"])} for error in exc.errors()]
         ) from None
     return ConfigOut.model_validate(config)
+
+
+@router.post("/configs/{config_id}/train", status_code=202, tags=ALGORITHM_TAG)
+def train_config(config_id: uuid.UUID, db: Db) -> ModelRunOut:
+    """Train in the background. Asking again before the end returns the same training."""
+    try:
+        return ModelRunOut.of(training.request(db, config_id))
+    except training.UnknownConfig:
+        raise HTTPException(404, "This configuration does not exist") from None
+
+
+@router.get("/model-runs", tags=ALGORITHM_TAG)
+def list_model_runs(
+    db: Db,
+    config_id: uuid.UUID | None = None,
+    page: Annotated[int, Query(ge=1, le=10_000)] = 1,
+    page_size: Annotated[int, Query(ge=1, le=50)] = 20,
+) -> ModelRunPage:
+    """Trainings, latest first."""
+    runs, total = training.list_runs(db, config_id, page, page_size)
+    items = [ModelRunOut.of(run) for run in runs]
+    return ModelRunPage(items=items, total=total, page=page, page_size=page_size)
 
 
 # Contents: admins only.

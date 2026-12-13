@@ -58,6 +58,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/configs/{config_id}/train": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Train Config
+         * @description Train in the background. Asking again before the end returns the same training.
+         */
+        post: operations["train_config_api_v1_admin_configs__config_id__train_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/model-runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Model Runs
+         * @description Trainings, latest first.
+         */
+        get: operations["list_model_runs_api_v1_admin_model_runs_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/contents": {
         parameters: {
             query?: never;
@@ -1083,6 +1123,69 @@ export interface components {
             /** Message */
             message: string;
         };
+        /** ModelRunOut */
+        ModelRunOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Config Id
+             * Format: uuid
+             */
+            config_id: string;
+            /** Algorithm */
+            algorithm: string;
+            /** Version */
+            version: number;
+            status: components["schemas"]["RunStatus"];
+            /** Nightly For */
+            nightly_for: string | null;
+            /**
+             * Data Cutoff
+             * Format: date-time
+             */
+            data_cutoff: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Started At */
+            started_at: string | null;
+            /** Finished At */
+            finished_at: string | null;
+            /** Error */
+            error: string | null;
+            /** Duration S */
+            duration_s: number | null;
+            /** Memory Mb */
+            memory_mb: number | null;
+            /** Model Bytes */
+            model_bytes: number | null;
+            /** Has Model */
+            has_model: boolean;
+            /** Data */
+            data: {
+                [key: string]: unknown;
+            } | null;
+            /** Versions */
+            versions: {
+                [key: string]: string;
+            } | null;
+        };
+        /** ModelRunPage */
+        ModelRunPage: {
+            /** Items */
+            items: components["schemas"]["ModelRunOut"][];
+            /** Total */
+            total: number;
+            /** Page */
+            page: number;
+            /** Page Size */
+            page_size: number;
+        };
         /** OpenEvent */
         OpenEvent: {
             /**
@@ -1265,6 +1368,11 @@ export interface components {
          * @enum {string}
          */
         Role: "learner" | "admin" | "developer";
+        /**
+         * RunStatus
+         * @enum {string}
+         */
+        RunStatus: "queued" | "running" | "succeeded" | "failed";
         /** SearchEvent */
         SearchEvent: {
             /**
@@ -1419,6 +1527,70 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ConfigOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    train_config_api_v1_admin_configs__config_id__train_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                config_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelRunOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_model_runs_api_v1_admin_model_runs_get: {
+        parameters: {
+            query?: {
+                config_id?: string | null;
+                page?: number;
+                page_size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelRunPage"];
                 };
             };
             /** @description Validation Error */

@@ -168,6 +168,10 @@ function History() {
         What is saved about the items you opened, watched or gave feedback on. Other learners never
         see it.
       </p>
+      <p className="field__hint">
+        What you delete disappears from this page at once. Suggestions stop using it after the next
+        nightly update, and older copies of their calculations are erased within 30 days.
+      </p>
       {history.isError && (
         <Message kind="error">
           <p>Your history could not be loaded.</p>

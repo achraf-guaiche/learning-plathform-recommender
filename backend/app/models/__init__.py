@@ -1,6 +1,6 @@
 """Every model is imported here, so that Alembic sees all tables."""
 
-from app.models.algorithm import AlgorithmConfig, ConfigStatus
+from app.models.algorithm import AlgorithmConfig, ConfigStatus, ModelRun, RunStatus
 from app.models.audit import AuditEntry
 from app.models.auth import PasswordResetToken, UserSession
 from app.models.base import Base
@@ -22,9 +22,11 @@ __all__ = [
     "EventType",
     "Feedback",
     "Level",
+    "ModelRun",
     "PasswordResetToken",
     "Progress",
     "Role",
+    "RunStatus",
     "Status",
     "Tag",
     "User",
