@@ -1,6 +1,6 @@
 # BUG-006: The similar content test fails by chance
 
-**Status:** Review · **Severity:** Minor · **Found in:** FEAT-026 (while working on FEAT-058) · **Branch:** `fix/BUG-006-similar-test`
+**Status:** Done · **Severity:** Minor · **Found in:** FEAT-026 (while working on FEAT-058) · **Branch:** `fix/BUG-006-similar-test`
 
 ## Steps to reproduce
 
