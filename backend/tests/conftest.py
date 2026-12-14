@@ -7,8 +7,10 @@ os.environ["S3_BUCKET"] = "contents-test"
 os.environ["S3_MODELS_BUCKET"] = "models-test"
 DEV_DB, os.environ["POSTGRES_DB"] = os.environ["POSTGRES_DB"], TEST_DB
 
+import hashlib  # noqa: E402
 from collections.abc import Iterator  # noqa: E402
 
+import numpy as np  # noqa: E402
 import psycopg  # noqa: E402
 import pytest  # noqa: E402
 from alembic import command  # noqa: E402
@@ -21,6 +23,7 @@ from app.config import get_settings  # noqa: E402
 from app.database import get_db, get_engine  # noqa: E402
 from app.main import create_app  # noqa: E402
 from app.queueing import get_redis  # noqa: E402
+from app.recommenders import encoder  # noqa: E402
 from app.services import recommendations, serving, similar  # noqa: E402
 
 
@@ -78,6 +81,22 @@ def empty_caches(monkeypatch: pytest.MonkeyPatch) -> None:
     index = similar.IndexCache()
     monkeypatch.setattr(index, "_build_alone", lambda: None)
     monkeypatch.setattr(similar, "index", index)
+
+
+class WordEncoder:
+    """Instead of the real model, which is never downloaded by a test: only equal words compare."""
+
+    def encode(self, text: str) -> encoder.Vector:
+        total = np.full(encoder.SIZE, 0.01)
+        for word in text.lower().split():
+            total[hashlib.sha256(word.encode()).digest()[0]] += 1
+        return np.asarray(total / np.linalg.norm(total), dtype=np.float32)
+
+
+@pytest.fixture(autouse=True)
+def no_text_model(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(encoder, "open_model", WordEncoder)
+    monkeypatch.setattr(encoder, "store", encoder.MemoryStore())
 
 
 @pytest.fixture

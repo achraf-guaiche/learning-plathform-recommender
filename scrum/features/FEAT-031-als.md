@@ -1,6 +1,6 @@
 # FEAT-031: Explicit and implicit ALS
 
-**Status:** Review · **Sprint:** 5 · **Points:** 5 · **Branch:** `feature/FEAT-031-als`
+**Status:** Done · **Sprint:** 5 · **Points:** 5 · **Branch:** `feature/FEAT-031-als`
 **Specification section:** "Matrix factorization"; course chapter 5
 
 ## User story

@@ -12,7 +12,8 @@ from pathlib import Path
 import numpy as np
 from numpy.typing import NDArray
 
-from app.recommenders import metrics, movielens, registry
+from app.recommenders import encoder, metrics, movielens, registry
+from app.recommenders.base import CannotLearn
 from app.recommenders.dataset import Dataset
 from app.recommenders.metrics import Estimate
 from app.recommenders.movielens import Ratings
@@ -292,9 +293,11 @@ def report(path: Path) -> str:
 def main(arguments: Sequence[str] | None = None) -> None:
     parser = argparse.ArgumentParser(prog="movielens", description="Measure on MovieLens.")
     parser.add_argument("archive", type=Path, help="ml-latest-small.zip, from GroupLens")
+    # MovieLens never enters the database.
+    encoder.store = encoder.MemoryStore()
     try:
         print(report(parser.parse_args(arguments).archive), end="")
-    except (movielens.Unreadable, runs.Explained) as exc:
+    except (movielens.Unreadable, runs.Explained, CannotLearn) as exc:
         sys.exit(str(exc))
 
 

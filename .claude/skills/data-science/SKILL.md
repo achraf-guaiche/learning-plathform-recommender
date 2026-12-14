@@ -21,6 +21,8 @@ description: Project conventions for recommendation algorithms, training, evalua
 - Never turn a whole text or catalog matrix dense in a request. `features.compact` removes the columns that compare
   nothing. Time a full request under the target size: the algorithm alone hides the cost of `explain` (FEAT-026).
 - Return fewer items rather than invented scores: a missing score is not zero.
+- The meaning of a text comes from `recommenders/encoder.py`, in trainings and evaluations only. Change its model only
+  with a new fingerprint. Tests replace it (`WordEncoder` in `conftest.py`) and download nothing.
 
 ## Events
 
