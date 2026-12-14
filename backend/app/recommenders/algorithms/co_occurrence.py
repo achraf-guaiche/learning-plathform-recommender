@@ -38,12 +38,16 @@ class SharedParams(Params):
     )
 
 
-def used_since(data: Dataset, days: int | None = None) -> csr_array:
-    """1 for each content that a learner used, in the last days before the cutoff or ever."""
+def signs_of_use(data: Dataset) -> NDArray[np.bool_]:
+    """One per event. Removing a like or a favorite is not a sign of interest."""
     events = data.events
     kept = np.isin(events.type, [i for i, type_ in enumerate(EVENT_TYPES) if type_ in INTEREST])
-    # Removing a like or a favorite is not a sign of interest.
-    kept &= ~(events.value == 0)
+    return np.asarray(kept & ~(events.value == 0))
+
+
+def used_since(data: Dataset, days: int | None = None) -> csr_array:
+    """1 for each content that a learner used, in the last days before the cutoff or ever."""
+    events, kept = data.events, signs_of_use(data)
     if days is not None:
         kept &= events.at > data.cutoff.timestamp() * 1_000_000 - days * DAY
     width = max(data.shape[1], 1)

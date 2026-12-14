@@ -2,9 +2,10 @@
 
 https://recsys-theta.vercel.app/Chapitre_5_Factorisation_Matricielle.html
 
-Only ratings are used. The predicted rating is the average of all, plus how generous the learner is,
-plus how well rated the content is, plus how well the two match: the product of their factors. The
-factors are learned, and have no name: nothing says that one of them means "science".
+Only ratings are used, except by implicit ALS. The predicted rating is the average of all, plus how
+generous the learner is, plus how well rated the content is, plus how well the two match: the
+product of their factors. The factors are learned, and have no name: nothing says that one of them
+means "science".
 
 A learner without any rating, or a content that nobody rated, has no factors: there is no score. As
 in `neighbors`, contents are ranked before the limit of 1 to 5, or many would be equal.
@@ -21,6 +22,8 @@ from pydantic import Field
 from scipy.sparse import csr_array
 from scipy.sparse.linalg import svds
 
+from app.recommenders.algorithms.co_occurrence import signs_of_use
+from app.recommenders.algorithms.content_based import DAY, rejected
 from app.recommenders.base import CannotLearn, Params, Recommender, Scored, State, best
 from app.recommenders.dataset import Dataset
 from app.recommenders.registry import register
@@ -38,7 +41,7 @@ START = 0.1
 
 @dataclass
 class Observed:
-    """One row per rating."""
+    """One row per rating, or per content used by a learner."""
 
     learner: Positions
     content: Positions
@@ -77,29 +80,35 @@ def nothing_learned(data: Observed, shape: tuple[int, int], factors: int) -> Fac
     )
 
 
+def _rows(matrix: csr_array) -> Observed:
+    learners = np.repeat(np.arange(matrix.shape[0], dtype=np.int32), np.diff(matrix.indptr))
+    return Observed(learners, matrix.indices.astype(np.int32), matrix.data.astype(np.float64))
+
+
 class Factorization(Recommender):
     family = "factorization"
 
     content_ids: list[str]
     user_ids: list[str]
-    rated: csr_array  # the ratings learned from: what they rated is not suggested
+    rated: csr_array  # or used: not suggested again
     known: NDArray[np.bool_]  # contents with something learned
     factors: Factors
 
     @abstractmethod
     def _learn(self, data: Observed, shape: tuple[int, int], params: Any) -> Factors: ...
 
+    def _read(self, data: Dataset) -> tuple[csr_array, Observed]:
+        """What not to suggest again, and what to learn from."""
+        rated = csr_array(data.ratings, dtype=np.float32, copy=True)
+        rated.eliminate_zeros()
+        rated.sort_indices()
+        return rated, _rows(rated)
+
     def fit(self, data: Dataset, params: Any) -> None:
         self.content_ids, self.user_ids = data.item_ids, data.user_ids
-        self.rated = csr_array(data.ratings, dtype=np.float32, copy=True)
-        self.rated.eliminate_zeros()
-        self.rated.sort_indices()
-        rows = np.repeat(np.arange(data.shape[0], dtype=np.int32), np.diff(self.rated.indptr))
-        ratings = Observed(
-            rows, self.rated.indices.astype(np.int32), self.rated.data.astype(np.float64)
-        )
-        self.known = np.bincount(ratings.content, minlength=data.shape[1]) > 0
-        self.factors = self._learn(ratings, data.shape, params)
+        self.rated, observed = self._read(data)
+        self.known = np.bincount(observed.content, minlength=data.shape[1]) > 0
+        self.factors = self._learn(observed, data.shape, params)
 
     def _learner(self, user_id: str) -> int | None:
         row = bisect_left(self.user_ids, user_id)
@@ -160,6 +169,23 @@ class Factorization(Recommender):
         self.factors = Factors(**{f.name: state[f.name] for f in fields(Factors)})
 
 
+class RankingOnly(Factorization):
+    """Scores that are not ratings: near 0, nothing links the learner and the content."""
+
+    reason: str
+
+    def _scores(self, learner: int) -> Numbers:
+        scores = super()._scores(learner)
+        scores[scores <= 0] = np.nan
+        return scores
+
+    def predict_rating(self, user_id: str, content_id: str) -> float | None:
+        return None
+
+    def explain(self, user_id: str, content_id: str) -> str:
+        return self.reason
+
+
 # Biases only
 
 
@@ -213,7 +239,7 @@ class TruncatedSvdParams(Params):
 
 
 @register
-class TruncatedSvd(Factorization):
+class TruncatedSvd(RankingOnly):
     """Needs a full matrix, so a missing rating is read as 0. That is wrong for a rating, but says
     who rated what: the result ranks contents and predicts no rating."""
 
@@ -221,6 +247,7 @@ class TruncatedSvd(Factorization):
     label = "Truncated SVD"
     description = "Summary of who rated what. For teaching: it reads a missing rating as 0."
     params_model = TruncatedSvdParams
+    reason = "Matches the pattern of your ratings"
 
     def _learn(self, data: Observed, shape: tuple[int, int], params: TruncatedSvdParams) -> Factors:
         found = nothing_learned(data, shape, params.k)
@@ -241,27 +268,12 @@ class TruncatedSvd(Factorization):
         found.contents = right[order].T * root
         return found
 
-    def _scores(self, learner: int) -> Numbers:
-        scores = super()._scores(learner)
-        # As far from this learner as what nobody like them rated.
-        scores[scores <= 0] = np.nan
-        return scores
 
-    def predict_rating(self, user_id: str, content_id: str) -> float | None:
-        return None
-
-    def explain(self, user_id: str, content_id: str) -> str:
-        return "Matches the pattern of your ratings"
+# Learned step by step
 
 
-# Stochastic gradient descent
-
-
-class SgdParams(BiasParams):
+class SteppedParams(BiasParams):
     factors: int = Field(3, ge=1, le=256, description="Numbers learned for each, beside its bias.")
-    rate: float = Field(
-        0.02, gt=0, le=1, description="Size of each correction. Too high, it never settles."
-    )
     epochs: int = Field(40, ge=1, le=500, description="Times that every rating is read, at most.")
     patience: int = Field(
         8, ge=1, le=100, description="Stop after this many epochs without progress."
@@ -273,6 +285,59 @@ class SgdParams(BiasParams):
         description="Share of the ratings kept aside to see progress. 0: every epoch is done.",
     )
     seed: int = Field(42, ge=0, le=2**31 - 1, description="Same seed, same model.")
+
+
+def rmse(found: Factors, data: Observed) -> float:
+    errors = data.rating - found.predict(data.learner, data.content)
+    return float(np.sqrt(np.mean(errors**2)))
+
+
+class Stepped(Factorization):
+    """Reads all the ratings several times, and keeps the epoch that predicted best."""
+
+    @abstractmethod
+    def _epoch(
+        self, found: Factors, data: Observed, params: Any, rng: np.random.Generator
+    ) -> None: ...
+
+    def _learn(self, data: Observed, shape: tuple[int, int], params: Any) -> Factors:
+        rng = np.random.default_rng(params.seed)
+        # Ratings have no date in a dataset: the ones kept aside are drawn at random. They are part
+        # of the training data: the evaluation never sees a later rating used here.
+        order = rng.permutation(len(data.rating))
+        aside = int(len(order) * params.validation_share)
+        if len(order) < ENOUGH_TO_VALIDATE:
+            aside = 0
+        check, train = data.only(order[:aside]), data.only(order[aside:])
+
+        found = nothing_learned(train, shape, params.factors)
+        found.learners = rng.normal(0, START, found.learners.shape)
+        found.contents = rng.normal(0, START, found.contents.shape)
+        # Random numbers must not speak for those whose only ratings were kept aside.
+        found.learners[np.bincount(train.learner, minlength=shape[0]) == 0] = 0
+        found.contents[np.bincount(train.content, minlength=shape[1]) == 0] = 0
+        kept, lowest, waited = found.copy(), rmse(found, check) if aside else np.inf, 0
+        for _ in range(params.epochs):
+            self._epoch(found, train, params, rng)
+            if not aside:
+                continue
+            error = rmse(found, check)
+            if error < lowest - 1e-8:
+                kept, lowest, waited = found.copy(), error, 0
+            else:
+                waited += 1
+                if waited == params.patience:
+                    break
+        return kept if aside else found
+
+
+# Stochastic gradient descent
+
+
+class SgdParams(SteppedParams):
+    rate: float = Field(
+        0.02, gt=0, le=1, description="Size of each correction. Too high, it never settles."
+    )
 
 
 def waves(learner: Positions, content: Positions, shape: tuple[int, int]) -> list[int]:
@@ -317,45 +382,177 @@ def descend(found: Factors, data: Observed, rate: float, regularization: float) 
         raise CannotLearn("The numbers grew without limit. Choose a lower rate.")
 
 
-def rmse(found: Factors, data: Observed) -> float:
-    errors = data.rating - found.predict(data.learner, data.content)
-    return float(np.sqrt(np.mean(errors**2)))
-
-
 @register
-class SgdFactorization(Factorization):
+class SgdFactorization(Stepped):
     name = "sgd_factorization"
     label = "Factorization (SGD)"
     description = "Learns from each rating what makes a learner and a content match."
     params_model = SgdParams
 
-    def _learn(self, data: Observed, shape: tuple[int, int], params: SgdParams) -> Factors:
-        rng = np.random.default_rng(params.seed)
-        # Ratings have no date in a dataset: the ones kept aside are drawn at random. They are part
-        # of the training data: the evaluation never sees a later rating used here.
-        order = rng.permutation(len(data.rating))
-        aside = int(len(order) * params.validation_share)
-        if len(order) < ENOUGH_TO_VALIDATE:
-            aside = 0
-        check, train = data.only(order[:aside]), data.only(order[aside:])
+    def _epoch(
+        self, found: Factors, data: Observed, params: SgdParams, rng: np.random.Generator
+    ) -> None:
+        shuffled = data.only(rng.permutation(len(data.rating)))
+        descend(found, shuffled, params.rate, params.regularization)
 
-        found = nothing_learned(train, shape, params.factors)
-        found.learners = rng.normal(0, START, found.learners.shape)
+
+# Alternating least squares
+
+
+class ExplicitAlsParams(SteppedParams):
+    # Without any, a learner with fewer ratings than factors has many equally good solutions.
+    regularization: float = Field(
+        0.05, ge=0.0001, le=10, description="Higher keeps every prediction closer to the average."
+    )
+    epochs: int = Field(20, ge=1, le=200, description="Times that everything is solved, at most.")
+
+
+def solve(
+    mine: Positions, other: Positions, target: Numbers, theirs: Numbers, size: int, penalty: float
+) -> Numbers:
+    """For each row of one side, the best numbers when the other side does not move.
+
+    `theirs` are the numbers of the other side, one row for each. The penalty counts once for each
+    rating, as in the objective of the gradient descent. A row without any rating gets zeros.
+    """
+    order = np.argsort(mine, kind="stable")
+    other, target = other[order], target[order]
+    ends = np.cumsum(np.bincount(mine, minlength=size))
+    width = theirs.shape[1]
+    found, identity = np.zeros((size, width)), np.eye(width)
+    start = 0
+    for row, end in enumerate(ends.tolist()):
+        if end > start:
+            x = theirs[other[start:end]]
+            found[row] = np.linalg.solve(
+                x.T @ x + penalty * (end - start) * identity, x.T @ target[start:end]
+            )
+        start = end
+    return found
+
+
+@register
+class ExplicitAls(Stepped):
+    """The objective of the gradient descent, without any rate to choose."""
+
+    name = "explicit_als"
+    label = "Factorization (explicit ALS)"
+    description = "Like SGD, but finds the best learners, then the best contents, in turn."
+    params_model = ExplicitAlsParams
+
+    def _epoch(
+        self, found: Factors, data: Observed, params: ExplicitAlsParams, rng: np.random.Generator
+    ) -> None:
+        centered = data.rating - found.mean
+        # The bias is solved with the factors, as the weight of a column of ones.
+        left = centered - found.content_bias[data.content]
+        theirs = np.column_stack([np.ones(len(found.contents)), found.contents])
+        solved = solve(
+            data.learner, data.content, left, theirs, len(found.learners), params.regularization
+        )
+        found.learner_bias, found.learners = solved[:, 0], solved[:, 1:]
+        left = centered - found.learner_bias[data.learner]
+        theirs = np.column_stack([np.ones(len(found.learners)), found.learners])
+        solved = solve(
+            data.content, data.learner, left, theirs, len(found.contents), params.regularization
+        )
+        found.content_bias, found.contents = solved[:, 0], solved[:, 1:]
+
+
+class ImplicitAlsParams(Params):
+    factors: int = Field(2, ge=1, le=256, description="Numbers learned for each.")
+    alpha: float = Field(
+        10, ge=0, le=1000, description="How much more a content used counts than one never used."
+    )
+    regularization: float = Field(
+        0.1, ge=0.0001, le=1000, description="Higher keeps the factors smaller."
+    )
+    epochs: int = Field(20, ge=1, le=200, description="Times that everything is solved.")
+    seed: int = Field(42, ge=0, le=2**31 - 1, description="Same seed, same model.")
+
+
+def days_used(data: Dataset) -> csr_array:
+    """On how many days each learner used each content.
+
+    Not the number of events: reading a PDF makes one for each page, and a video paused ten times
+    was not watched ten times.
+    """
+    events, kept = data.events, signs_of_use(data)
+    width = max(data.shape[1], 1)
+    pairs = events.user[kept].astype(np.int64) * width + events.item[kept]
+    days = np.unique(np.column_stack([pairs, events.at[kept] // DAY]), axis=0)
+    unique, counts = np.unique(days[:, 0], return_counts=True)
+    rows, columns = np.divmod(unique, width)
+    return csr_array((counts.astype(np.float64), (rows, columns)), shape=data.shape)
+
+
+def solve_implicit(
+    mine: Positions,
+    other: Positions,
+    confidence: Numbers,
+    theirs: Numbers,
+    size: int,
+    penalty: float,
+) -> Numbers:
+    """Like `solve`, but what was never used counts too, as 0 with a confidence of 1.
+
+    That part is the same for every row, so it is calculated once (section 15 of the course).
+    """
+    order = np.argsort(mine, kind="stable")
+    other, confidence = other[order], confidence[order]
+    ends = np.cumsum(np.bincount(mine, minlength=size))
+    shared = theirs.T @ theirs + penalty * np.eye(theirs.shape[1])
+    found = np.zeros((size, theirs.shape[1]))
+    start = 0
+    for row, end in enumerate(ends.tolist()):
+        if end > start:
+            x, c = theirs[other[start:end]], confidence[start:end]
+            found[row] = np.linalg.solve(shared + (x.T * (c - 1)) @ x, x.T @ c)
+        start = end
+    return found
+
+
+@register
+class ImplicitAls(RankingOnly):
+    """Learns from what was used, not from ratings."""
+
+    name = "implicit_als"
+    label = "Factorization (implicit ALS)"
+    description = "Learns from what learners use, and how often, what makes them match a content."
+    params_model = ImplicitAlsParams
+    reason = "Matches the pattern of what you used"
+
+    def _read(self, data: Dataset) -> tuple[csr_array, Observed]:
+        used = days_used(data)
+        observed = _rows(used)
+        if len(observed.rating):
+            # Used then rejected: like never used, but still not suggested again.
+            bad = np.asarray(rejected(data)[observed.learner, observed.content]).ravel()
+            observed = observed.only(bad == 0)
+        return csr_array(used, dtype=np.float32), observed
+
+    def _learn(self, data: Observed, shape: tuple[int, int], params: ImplicitAlsParams) -> Factors:
+        rng = np.random.default_rng(params.seed)
+        found = nothing_learned(data, shape, params.factors)
+        found.mean = np.array(0.0)
+        # The learners are solved first, so only the contents need a start.
         found.contents = rng.normal(0, START, found.contents.shape)
-        # Random numbers must not speak for those whose only ratings were kept aside.
-        found.learners[np.bincount(train.learner, minlength=shape[0]) == 0] = 0
-        found.contents[np.bincount(train.content, minlength=shape[1]) == 0] = 0
-        kept, lowest, waited = found.copy(), rmse(found, check) if aside else np.inf, 0
+        confidence = 1 + params.alpha * data.rating
         for _ in range(params.epochs):
-            shuffled = train.only(rng.permutation(len(train.rating)))
-            descend(found, shuffled, params.rate, params.regularization)
-            if not aside:
-                continue
-            error = rmse(found, check)
-            if error < lowest - 1e-8:
-                kept, lowest, waited = found.copy(), error, 0
-            else:
-                waited += 1
-                if waited == params.patience:
-                    break
-        return kept if aside else found
+            found.learners = solve_implicit(
+                data.learner,
+                data.content,
+                confidence,
+                found.contents,
+                shape[0],
+                params.regularization,
+            )
+            found.contents = solve_implicit(
+                data.content,
+                data.learner,
+                confidence,
+                found.learners,
+                shape[1],
+                params.regularization,
+            )
+        return found

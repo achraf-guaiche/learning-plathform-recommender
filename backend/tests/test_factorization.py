@@ -1,3 +1,4 @@
+import itertools
 from dataclasses import replace
 from typing import Any
 
@@ -6,23 +7,27 @@ import pytest
 from pydantic import ValidationError
 from scipy.sparse import csr_array
 
+from app.models import EventType
 from app.recommenders import artifact, registry
 from app.recommenders.algorithms import factorization
 from app.recommenders.algorithms.factorization import (
     Factors,
     Observed,
+    days_used,
     descend,
     learn_biases,
     rmse,
+    solve,
     waves,
 )
 from app.recommenders.base import CannotLearn
 from app.recommenders.dataset import Dataset
 from app.services import runs
+from tests.test_co_occurrence import world as use_world
 from tests.test_neighbors import STREAM, Table, fitted, scores, world
 from tests.test_recommenders import small_dataset
 
-NAMES = ["bias_only", "truncated_svd", "sgd_factorization"]
+NAMES = ["bias_only", "truncated_svd", "sgd_factorization", "explicit_als"]
 
 
 def observed(rows: list[tuple[int, int, float]]) -> Observed:
@@ -149,9 +154,11 @@ def test_factors_are_learned() -> None:
         for name, params in (
             ("bias_only", {}),
             ("sgd_factorization", {"epochs": 500, "rate": 0.05}),
+            ("explicit_als", {}),
         )
     }
     assert errors["sgd_factorization"] < 0.8 * errors["bias_only"]
+    assert errors["explicit_als"] < 0.8 * errors["bias_only"]
 
 
 def test_the_best_epoch_is_kept(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -282,7 +289,151 @@ def test_svd_reads_who_rated_what() -> None:
     assert list(scores(fitted("truncated_svd", table, k=2), "me")) == ["y", "z"]
 
 
-# All three
+# Alternating least squares
+
+
+def cost(found: Factors, data: Observed, regularization: float) -> float:
+    """Section 7: what both explicit algorithms minimize."""
+    error = data.rating - found.predict(data.learner, data.content)
+    sizes = (
+        (found.learners[data.learner] ** 2).sum()
+        + (found.contents[data.content] ** 2).sum()
+        + (found.learner_bias[data.learner] ** 2).sum()
+        + (found.content_bias[data.content] ** 2).sum()
+    )
+    return float((error**2).sum() + regularization * sizes) / 2
+
+
+def test_one_solution_gives_the_value_of_the_course() -> None:
+    """Section 12: factors 1 and 2, ratings 1 and 2 without their biases."""
+    one = np.zeros(2, np.int32)
+    both, factors = np.array([0, 1], np.int32), np.array([[1.0], [2.0]])
+    found = solve(one, both, np.array([1.0, 2.0]), factors, 2, 0.5)
+    assert found[0] == pytest.approx([5 / 6])
+    assert found[1] == [0]  # without any rating, nothing is invented
+
+
+def test_each_half_epoch_lowers_the_cost_as_much_as_possible(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    costs: list[float] = []
+    algorithm = factorization.ExplicitAls
+    real = algorithm._epoch
+
+    def watched(
+        self: Any, found: Factors, data: Observed, params: Any, rng: np.random.Generator
+    ) -> None:
+        if not costs:
+            costs.append(cost(found, data, params.regularization))
+        real(self, found, data, params, rng)
+        costs.append(cost(found, data, params.regularization))
+        # Contents were solved last: moving any of their numbers is worse.
+        for array in (found.content_bias, found.contents):
+            for shift in (0.01, -0.01):
+                array[3] += shift
+                assert cost(found, data, params.regularization) > costs[-1]
+                array[3] -= shift
+
+    monkeypatch.setattr(algorithm, "_epoch", watched)
+    fitted("explicit_als", synthetic(), epochs=15, patience=100)
+    assert len(costs) == 16
+    assert all(after <= before + 1e-9 for before, after in itertools.pairwise(costs))
+    assert costs[-1] < costs[0] / 2
+
+
+# Implicit: the matrix of the course, as days of use.
+COUNTS = np.array([[3, 1, 0, 0, 0], [2, 0, 1, 0, 0], [0, 0, 0, 4, 1], [0, 1, 0, 2, 3]])
+
+
+def used(counts: Any, **rejections: Any) -> Dataset:
+    uses = [
+        (f"u{u}", f"c{i}", EventType.OPEN, np.nan, float(day) + 0.5)
+        for u, i in np.argwhere(counts)
+        for day in range(counts[u, i])
+    ]
+    return use_world(uses, **rejections)
+
+
+def test_implicit_als_gives_the_result_of_the_course(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Against its program, which reads every pair, and checks that the cost never rises."""
+    seen = []
+    real = factorization.solve_implicit
+
+    def watched(mine: Any, other: Any, confidence: Any, *rest: Any) -> Any:
+        seen.append(sorted(set(confidence.tolist())))
+        return real(mine, other, confidence, *rest)
+
+    monkeypatch.setattr(factorization, "solve_implicit", watched)
+    model = fitted("implicit_als", used(COUNTS))
+    assert seen == [[11, 21, 31, 41]] * 40
+
+    q = np.random.default_rng(42).normal(0, 0.1, (5, 2))
+    z, c, penalty = (COUNTS > 0).astype(float), 1 + 10.0 * COUNTS, 0.1 * np.eye(2)
+    costs = []
+    for _ in range(20):
+        rows = [(q.T @ (c[u, :, None] * q) + penalty, q.T @ (c[u] * z[u])) for u in range(4)]
+        p = np.array([np.linalg.solve(*row) for row in rows])
+        costs.append((c * (z - p @ q.T) ** 2).sum() + 0.1 * ((p**2).sum() + (q**2).sum()))
+        rows = [(p.T @ (c[:, i, None] * p) + penalty, p.T @ (c[:, i] * z[:, i])) for i in range(5)]
+        q = np.array([np.linalg.solve(*row) for row in rows])
+        costs.append((c * (z - p @ q.T) ** 2).sum() + 0.1 * ((p**2).sum() + (q**2).sum()))
+    assert all(after <= before + 1e-9 for before, after in itertools.pairwise(costs))
+    np.testing.assert_allclose(model.factors.learners, p, rtol=1e-8)
+    np.testing.assert_allclose(model.factors.contents, q, rtol=1e-8)
+
+
+def test_use_is_counted_in_days() -> None:
+    uses = [
+        ("a", "pdf", EventType.PDF_VIEW, 1.0, 3.1),  # three pages, one day
+        ("a", "pdf", EventType.PDF_VIEW, 2.0, 3.1),
+        ("a", "pdf", EventType.PDF_VIEW, 3.0, 3.1),
+        ("a", "video", EventType.PLAY, np.nan, 5.0),
+        ("a", "video", EventType.PLAY, np.nan, 2.0),
+        ("b", "video", EventType.FAVORITE, 0.0, 2.0),  # removed
+        ("b", "video", EventType.IMPRESSION, np.nan, 2.0),
+        ("b", "pdf", EventType.LIKE, 1.0, 2.0),
+    ]
+    assert days_used(use_world(uses)).toarray().tolist() == [[1, 2], [1, 0]]
+
+
+def test_rejected_is_not_use() -> None:
+    groups = np.zeros((9, 6), dtype=int)
+    groups[:4, :3] = 1
+    groups[4:8, 3:] = 1
+    groups[8, [0, 3]] = 1  # the last one used one content of each group
+    both = scores(fitted("implicit_als", used(groups)), "u8")
+    assert both.keys() == {"c1", "c2", "c4", "c5"}
+    model = fitted("implicit_als", used(groups, ratings={("u8", "c0"): 1}))
+    found = model.recommend("u8", 2)
+    assert [s.content_id for s in found] == ["c4", "c5"]
+    assert "c0" not in scores(model, "u8")
+    # Nothing left to learn from.
+    nothing = fitted("implicit_als", used(groups, likes={("u8", "c0"): -1, ("u8", "c3"): -1}))
+    assert nothing.recommend("u8", 5) == []
+    assert model.predict_rating("u0", "c1") is None
+    assert model.explain("u0", "c1") == "Matches the pattern of what you used"
+
+
+def test_use_repeated_counts_more() -> None:
+    """One day with A, three with B: alpha decides how much the second counts more."""
+    counts = np.array([[1, 0, 1, 0], [1, 0, 1, 0], [0, 1, 0, 1], [0, 1, 0, 1], [1, 3, 0, 0]])
+    found = scores(fitted("implicit_als", used(counts)), "u4")
+    assert found["c3"] > found["c2"]
+
+
+def test_implicit_settings_matter_and_are_saved() -> None:
+    data = used(COUNTS)
+    model = fitted("implicit_als", data)
+    restored = artifact.load(artifact.dump(model))
+    for user in data.user_ids:
+        assert restored.recommend(user, 9) == model.recommend(user, 9)
+    for change in ({"alpha": 1}, {"regularization": 5}, {"epochs": 1}, {"seed": 1}, {"factors": 1}):
+        other = fitted("implicit_als", data, **change).factors
+        assert not np.array_equal(other.contents, model.factors.contents)
+    assert artifact.dump(fitted("implicit_als", data)) == artifact.dump(model)
+
+
+# All those that learn from ratings
 
 
 @pytest.mark.parametrize("name", NAMES)
@@ -344,6 +495,9 @@ def test_saved_and_read_again(name: str) -> None:
         ("truncated_svd", {"k": 0}),
         ("sgd_factorization", {"rate": 0}),
         ("sgd_factorization", {"validation_share": 1}),
+        ("explicit_als", {"regularization": 0}),
+        ("implicit_als", {"regularization": 0}),
+        ("implicit_als", {"alpha": -1}),
     ],
 )
 def test_invalid_settings(name: str, wrong: dict[str, Any]) -> None:
