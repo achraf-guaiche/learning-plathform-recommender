@@ -1,7 +1,7 @@
 # Learning platform recommender
 
 A learning platform for videos and PDFs that suggests what to study next. Behind it, a team can train, publish and
-measure 23 recommendation algorithms on the same data, under the same rules.
+measure 25 recommendation algorithms on the same data, under the same rules.
 
 ## What it does
 
@@ -30,7 +30,7 @@ measure 23 recommendation algorithms on the same data, under the same rules.
 | Popularity | Unique learners, event count, weighted events, smoothed click rate, Bayesian average, sliding window, time decay, trending, segment blend |
 | Content | Tags, TF-IDF, recent interests, Rocchio, words + tags + category, video signals |
 | Neighborhood | User-KNN, Item-KNN, co-occurrence, implicit similarity (cosine, Jaccard or lift) |
-| Factorization | Biases only, truncated SVD, SGD factorization |
+| Factorization | Biases only, truncated SVD, SGD factorization, explicit ALS, implicit ALS |
 
 The formulas follow the course named in the [specification](Learning%20platform%20recommender%20specification.md), and
 its worked examples are unit tests. A new algorithm is one class in `backend/app/recommenders/algorithms/`: the API, the training, the evaluation and

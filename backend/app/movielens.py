@@ -80,6 +80,15 @@ SETTINGS: dict[str, list[Settings]] = {
     "implicit_similarity": [{"similarity": name} for name in ("cosine", "jaccard", "lift")],
     "truncated_svd": [{"k": k} for k in (3, 10, 32, 64, 128)],
     "sgd_factorization": [{"factors": factors} for factors in (3, 32, 64, 128)],
+    "explicit_als": [{"factors": factors} for factors in (3, 32, 64, 128)],
+    "implicit_als": [
+        {"factors": 2},
+        {"factors": 10},
+        {"factors": 32},
+        {"factors": 32, "alpha": 1},
+        {"factors": 64},
+        {"factors": 128},
+    ],
 }
 
 LIMITS = """## How to read it

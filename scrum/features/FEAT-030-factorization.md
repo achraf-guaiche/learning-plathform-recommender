@@ -1,6 +1,6 @@
 # FEAT-030: Biases, truncated SVD, SGD factorization
 
-**Status:** Review · **Sprint:** 5 · **Points:** 8 · **Branch:** `feature/FEAT-030-factorization`
+**Status:** Done · **Sprint:** 5 · **Points:** 8 · **Branch:** `feature/FEAT-030-factorization`
 **Specification section:** "Matrix factorization"; course chapter 5
 
 ## User story
