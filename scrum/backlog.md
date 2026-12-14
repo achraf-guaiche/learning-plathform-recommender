@@ -51,7 +51,7 @@ Velocity was 31, 36, 33 and 38 points in sprints 1 to 4: sprints are planned at 
 | FEAT-023 | Recommendation and similar APIs, logs, shared options, fallback, publish route | Must | 8 | 4 | Done |
 | FEAT-024 | "Recommended for you" and "Similar content" with reasons | Must | 3 | 4 | Done |
 | FEAT-025 | Offline evaluation: chronological split, metrics, bootstrap intervals | Must | 8 | 4 | Done |
-| FEAT-058 | MovieLens: a second split, by person, so that algorithms that follow tastes can be compared | Must | 2 | 5 | Review |
+| FEAT-058 | MovieLens: a second split, by person, so that algorithms that follow tastes can be compared | Must | 2 | 5 | Done |
 
 ## Epic 5: Content-based (sprints 4 and 5)
 
@@ -128,7 +128,7 @@ Velocity was 31, 36, 33 and 38 points in sprints 1 to 4: sprints are planned at 
 | BUG-003 | Catalog check constraints have doubled names | Minor | FEAT-008 | Done |
 | BUG-004 | A database test fails by chance, about 1 run in 160 | Minor | FEAT-002 | Done |
 | BUG-005 | The password reset test fails by chance on GitHub | Minor | FEAT-006 | Done |
-| BUG-006 | The similar content test fails by chance | Minor | FEAT-026 | To do |
+| BUG-006 | The similar content test fails by chance | Minor | FEAT-026 | Review |
 
 ## Traceability
 

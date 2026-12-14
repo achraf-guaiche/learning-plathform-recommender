@@ -434,6 +434,10 @@ def test_similar_content_uses_words_tags_and_category(
     url = f"/api/v1/contents/{source.id}/similar"
     assert ask(client, url)["algorithm"] == "shared_tags"  # until the index is ready
 
+    # BUG-006: an index made in the background, without the data of this test, replaced this one.
+    assert similar.index._building is not None
+    similar.index._building.result(timeout=10)
+    assert similar.index._index is None
     similar.index.build(session)
     body = ask(client, url)
     assert (body["algorithm"], body["config_version"]) == ("block_combination", None)
@@ -483,6 +487,18 @@ def test_the_index_follows_the_catalog(session: Session, monkeypatch: pytest.Mon
     cache._tried_at -= similar.REBUILD_AFTER_S
     assert get() not in (first, None)
     assert len(built) == 2
+
+
+def test_the_index_is_made_in_the_background(session: Session) -> None:
+    """With its own connection, which cannot see the content of this test."""
+    item = add(session, "Not committed")
+    cache = similar.IndexCache()
+    assert cache.get(session) is None
+    assert cache._building is not None
+    cache._building.result(timeout=10)
+    index = cache.get(session)
+    assert index is not None
+    assert index.closest(str(item.id), 5, ()) is None
 
 
 def test_a_failed_index_leaves_the_tags(monkeypatch: pytest.MonkeyPatch) -> None:

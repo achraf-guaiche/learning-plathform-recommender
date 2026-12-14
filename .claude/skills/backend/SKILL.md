@@ -52,4 +52,5 @@ description: Project conventions for the FastAPI backend and RQ worker. Use when
 
 - pytest against a real PostgreSQL, because SQLite behaves differently.
 - For each route: success, invalid input, not logged in, wrong role.
+- A thread with its own connection cannot see the data of a test: do not let one run by accident (BUG-006).
 - Coverage is at least 80%. Ruff and mypy pass.
