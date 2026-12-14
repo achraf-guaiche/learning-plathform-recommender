@@ -12,7 +12,9 @@ from pathlib import Path
 import numpy as np
 
 from app.recommenders import metrics, movielens, registry
+from app.recommenders.dataset import Dataset
 from app.recommenders.metrics import Estimate
+from app.recommenders.movielens import Ratings
 from app.recommenders.options import ListOptions
 from app.services import runs
 from app.services.evaluation import (
@@ -38,16 +40,32 @@ not how good it would be for learning: movies are not courses, and people rate t
 after watching.
 """
 
+BY_DATE = """## Split by date
+
+As on the platform: nobody's later ratings are used, whoever they are. It shows what people would
+really have received. Most of them rate everything in one sitting, so few were known before.
+"""
+
+BY_PERSON = """## Split by person
+
+For each person, algorithms learn from the oldest 70% of their own ratings. Everyone is known, so
+the algorithms that follow the tastes of each person can be compared.
+
+**Not comparable with the split by date, and easier than reality:** what is learned includes ratings
+that other people gave later, such as which movies would become popular. Use it to compare
+algorithms with each other, never to say how good one would be for learners. Ratings given in the
+same second have no known order: they are cut by movie number.
+"""
+
 LIMITS = """## How to read it
 
-- The same split by date, lists, options and metrics as on the platform (`services/evaluation.py`),
-  with the default settings of every algorithm. Nothing was tuned, so the test part could be opened.
+- The same lists, options and metrics as on the platform (`services/evaluation.py`), with the
+  default settings of every algorithm. Nothing was tuned, so the test part could be opened.
 - **Gain** is the difference with Popularity on the same people, with its 95% interval. In bold:
   the interval excludes 0. With this many comparisons, one or two can do so by luck.
 - **Known people** rated something before the training ended. The others are new: an algorithm
-  knows nothing about them, and Popularity completes or makes their list. Most people rate
-  everything in one sitting, so a split by date leaves few known ones. **Below 30, they only give a
-  hint: this report cannot rank the algorithms that follow the tastes of each person.**
+  knows nothing about them, and Popularity completes or makes their list.
+  **Below 30 known people, these columns only give a hint.**
 - **Fallback** is the share of lists completed by Popularity. An algorithm marked \\* gave no
   suggestion at all, as MovieLens lacks what it needs (clicks, plays). Its line is Popularity's, and
   says nothing about it.
@@ -87,6 +105,8 @@ def _gain(found: Estimate | None) -> str:
 def _table(problem: Problem, measured: dict[str, Measured]) -> list[str]:
     reference = measured[REFERENCES[0].name].columns["ndcg", K]
     known = np.array([id_ not in problem.cold_learners for id_ in problem.learners])
+    # When everyone is known, these columns would only repeat the others.
+    some_new = not known.all()
     columns = {}
     for name, found in measured.items():
         ndcg = found.columns["ndcg", K]
@@ -98,11 +118,11 @@ def _table(problem: Problem, measured: dict[str, Measured]) -> list[str]:
         columns[name, "fallback"] = found.columns["fallback_rate", K]
     estimates = metrics.estimate(columns, SEED)
 
-    lines = [
-        f"| Algorithm | NDCG@{K} | Gain | NDCG@{K}, known people | Gain, known people "
-        f"| Recall@{K} | Coverage | Fallback |",
-        "| --- | --- | --- | --- | --- | --- | --- | --- |",
-    ]
+    header = ["Algorithm", f"NDCG@{K}", "Gain"]
+    if some_new:
+        header += [f"NDCG@{K}, known people", "Gain, known people"]
+    header += [f"Recall@{K}", "Coverage", "Fallback"]
+    lines = [f"| {' | '.join(header)} |", f"| {' | '.join(['---'] * len(header))} |"]
     best = sorted(measured, key=lambda name: (-estimates[name, "ndcg"].value, name))
     for name in best:
         algorithm, found = registry.get(name), measured[name]
@@ -114,8 +134,13 @@ def _table(problem: Problem, measured: dict[str, Measured]) -> list[str]:
             algorithm.label + (" \\*" if silent else ""),
             _interval(estimates[name, "ndcg"]),
             "" if first else _gain(estimates[name, "gain"]),
-            _interval(estimates.get((name, "known"))),
-            "" if first else _gain(estimates.get((name, "known gain"))),
+        ]
+        if some_new:
+            cells += [
+                _interval(estimates.get((name, "known"))),
+                "" if first else _gain(estimates.get((name, "known gain"))),
+            ]
+        cells += [
             f"{estimates[name, 'recall'].value:.3f}",
             f"{len(shown) / len(problem.catalog.infos):.1%}",
             f"{estimates[name, 'fallback'].value:.0%}",
@@ -124,40 +149,70 @@ def _table(problem: Problem, measured: dict[str, Measured]) -> list[str]:
     return lines
 
 
-def report(path: Path) -> str:
-    ratings = movielens.read(path)
+def _measure_all(problem: Problem, title: str) -> list[str]:
+    measured = {}
+    for algorithm in (*REFERENCES, *(a for a in registry.all_algorithms() if a not in REFERENCES)):
+        print(f"{title}: {algorithm.name}", file=sys.stderr)
+        params, options = algorithm.params_model(), ListOptions()
+        measured[algorithm.name] = measure(problem, algorithm, params, options, [K])
+    return [*_table(problem, measured), ""]
+
+
+def _learned_from(train: Dataset) -> str:
+    return (
+        f"Algorithms learned from {len(train.events):,} ratings by {len(train.user_ids):,} people"
+    )
+
+
+def _by_date(ratings: Ratings) -> list[str]:
     parts = movielens.parts(ratings, SPLITS[SPLIT])
     train = movielens.load(ratings, parts["validation"][0])
     check_no_future(train, parts["validation"][0])
-    others = [a for a in registry.all_algorithms() if a not in REFERENCES]
-    lines = [
-        INTRO,
-        f"{len(ratings.user_ids):,} people, {len(ratings.movies):,} movies, "
-        f"{len(ratings.at):,} ratings. Split {SPLIT}, seed {SEED}.",
-        f"Algorithms learned from {len(train.events):,} ratings by {len(train.user_ids):,} people, "
-        f"before {train.cutoff:%d %B %Y}.",
-        "",
-        f"File: `{path.name}`, SHA-256 `{hashlib.sha256(path.read_bytes()).hexdigest()}`  ",
-        "Versions: " + ", ".join(f"{k} {v}" for k, v in sorted(runs.versions().items())),
-        "",
-    ]
+    lines = [BY_DATE, f"{_learned_from(train)}, before {train.cutoff:%d %B %Y}.", ""]
     for part, (start, end) in parts.items():
         problem = pose(train, movielens.load_period(ratings, start, end))
-        measured = {}
-        for algorithm in (*REFERENCES, *others):
-            print(f"{part}: {algorithm.name}", file=sys.stderr)
-            params, options = algorithm.params_model(), ListOptions()
-            measured[algorithm.name] = measure(problem, algorithm, params, options, [K])
         new, count = len(problem.cold_learners), len(problem.learners)
         lines += [
-            f"## {part.capitalize()}: {start:%d %B %Y} to {end:%d %B %Y}",
+            f"### {part.capitalize()}: {start:%d %B %Y} to {end:%d %B %Y}",
             "",
             f"{count} people rated something new 4 or more, of whom **{count - new} known** and "
             f"{new} new. The catalog had {len(problem.catalog.infos):,} movies.",
             "",
-            *_table(problem, measured),
-            "",
+            *_measure_all(problem, f"by date, {part}"),
         ]
+    return lines
+
+
+def _by_person(ratings: Ratings) -> list[str]:
+    part = movielens.shares_by_person(ratings, SPLITS[SPLIT])
+    train = movielens.load_by_person(ratings, part)
+    lines = [BY_PERSON, f"{_learned_from(train)}.", ""]
+    for which, name in enumerate(("validation", "test"), 1):
+        problem = pose(train, movielens.period_by_person(ratings, part, which))
+        lines += [
+            f"### {name.capitalize()}: the {'next' if which == 1 else 'last'} 15% of each person",
+            "",
+            f"{len(problem.learners)} people rated something 4 or more in it. "
+            f"The catalog had {len(problem.catalog.infos):,} movies.",
+            "",
+            *_measure_all(problem, f"by person, {name}"),
+        ]
+    return lines
+
+
+def report(path: Path) -> str:
+    ratings = movielens.read(path)
+    lines = [
+        INTRO,
+        f"{len(ratings.user_ids):,} people, {len(ratings.movies):,} movies, "
+        f"{len(ratings.at):,} ratings. Split {SPLIT}, seed {SEED}.",
+        "",
+        f"File: `{path.name}`, SHA-256 `{hashlib.sha256(path.read_bytes()).hexdigest()}`  ",
+        "Versions: " + ", ".join(f"{k} {v}" for k, v in sorted(runs.versions().items())),
+        "",
+        *_by_date(ratings),
+        *_by_person(ratings),
+    ]
     return "\n".join([*lines, LIMITS])
 
 

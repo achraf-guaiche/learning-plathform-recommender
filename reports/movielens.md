@@ -7,12 +7,18 @@ not how good it would be for learning: movies are not courses, and people rate t
 after watching.
 
 610 people, 9,742 movies, 100,836 ratings. Split 70/15/15, seed 42.
-Algorithms learned from 70,585 ratings by 453 people, before 18 August 2013.
 
 File: `ml-latest-small.zip`, SHA-256 `696d65a3dfceac7c45750ad32df2c259311949efec81f0f144fdfb91ebc9e436`  
 Versions: numpy 2.5.5, python 3.12.16, scikit-learn 1.10.0, scipy 1.18.1
 
-## Validation: 18 August 2013 to 19 November 2016
+## Split by date
+
+As on the platform: nobody's later ratings are used, whoever they are. It shows what people would
+really have received. Most of them rate everything in one sitting, so few were known before.
+
+Algorithms learned from 70,585 ratings by 453 people, before 18 August 2013.
+
+### Validation: 18 August 2013 to 19 November 2016
 
 106 people rated something new 4 or more, of whom **15 known** and 91 new. The catalog had 8,546 movies.
 
@@ -35,7 +41,7 @@ Versions: numpy 2.5.5, python 3.12.16, scikit-learn 1.10.0, scipy 1.18.1
 | Time decay | 0.015 [0.008, 0.025] | **-0.245 [-0.289, -0.203]** | 0.015 [0.000, 0.051] | **-0.088 [-0.163, -0.004]** | 0.001 | 0.3% | 0% |
 | Random | 0.008 [0.002, 0.014] | **-0.253 [-0.295, -0.210]** | 0.000 [0.000, 0.000] | **-0.102 [-0.173, -0.038]** | 0.001 | 11.5% | 0% |
 
-## Test: 19 November 2016 to 24 September 2018
+### Test: 19 November 2016 to 24 September 2018
 
 95 people rated something new 4 or more, of whom **9 known** and 86 new. The catalog had 9,388 movies.
 
@@ -58,16 +64,73 @@ Versions: numpy 2.5.5, python 3.12.16, scikit-learn 1.10.0, scipy 1.18.1
 | Time decay | 0.009 [0.003, 0.016] | **-0.212 [-0.259, -0.169]** | 0.000 [0.000, 0.000] | -0.059 [-0.176, 0.000] | 0.001 | 0.3% | 0% |
 | Random | 0.005 [0.001, 0.009] | **-0.217 [-0.266, -0.170]** | 0.000 [0.000, 0.000] | -0.059 [-0.176, 0.000] | 0.001 | 9.5% | 0% |
 
+## Split by person
+
+For each person, algorithms learn from the oldest 70% of their own ratings. Everyone is known, so
+the algorithms that follow the tastes of each person can be compared.
+
+**Not comparable with the split by date, and easier than reality:** what is learned includes ratings
+that other people gave later, such as which movies would become popular. Use it to compare
+algorithms with each other, never to say how good one would be for learners. Ratings given in the
+same second have no known order: they are cut by movie number.
+
+Algorithms learned from 70,856 ratings by 610 people.
+
+### Validation: the next 15% of each person
+
+581 people rated something 4 or more in it. The catalog had 9,742 movies.
+
+| Algorithm | NDCG@10 | Gain | Recall@10 | Coverage | Fallback |
+| --- | --- | --- | --- | --- | --- |
+| Event count | 0.075 [0.064, 0.087] | +0.000 [0.000, 0.000] | 0.067 | 0.9% | 0% |
+| Smoothed click rate \* | 0.075 [0.064, 0.087] | +0.000 [0.000, 0.000] | 0.067 | 0.9% | 100% |
+| Popularity (unique learners) | 0.075 [0.064, 0.087] |  | 0.067 | 0.9% | 0% |
+| Video signals \* | 0.075 [0.064, 0.087] | +0.000 [0.000, 0.000] | 0.067 | 0.9% | 100% |
+| Weighted events | 0.075 [0.064, 0.087] | +0.000 [0.000, 0.000] | 0.067 | 0.9% | 0% |
+| Segment blend | 0.075 [0.064, 0.087] | -0.000 [-0.000, 0.000] | 0.067 | 0.9% | 0% |
+| Bayesian average | 0.063 [0.053, 0.074] | **-0.011 [-0.020, -0.002]** | 0.059 | 0.6% | 0% |
+| Sliding window | 0.027 [0.021, 0.033] | **-0.047 [-0.060, -0.035]** | 0.022 | 0.9% | 0% |
+| Likes and dislikes (Rocchio) | 0.020 [0.015, 0.026] | **-0.054 [-0.067, -0.042]** | 0.020 | 13.0% | 0% |
+| Trending | 0.020 [0.015, 0.025] | **-0.055 [-0.066, -0.044]** | 0.016 | 1.0% | 0% |
+| Recent interests | 0.019 [0.013, 0.025] | **-0.056 [-0.068, -0.043]** | 0.019 | 13.9% | 0% |
+| Words (TF-IDF) | 0.018 [0.012, 0.024] | **-0.057 [-0.069, -0.044]** | 0.018 | 11.7% | 0% |
+| Time decay | 0.017 [0.012, 0.023] | **-0.058 [-0.071, -0.046]** | 0.011 | 0.6% | 0% |
+| Tags | 0.012 [0.008, 0.017] | **-0.062 [-0.075, -0.050]** | 0.012 | 7.5% | 0% |
+| Words, tags and category | 0.011 [0.007, 0.015] | **-0.064 [-0.076, -0.052]** | 0.011 | 13.7% | 0% |
+| Random | 0.002 [0.001, 0.004] | **-0.073 [-0.085, -0.062]** | 0.002 | 44.7% | 0% |
+
+### Test: the last 15% of each person
+
+580 people rated something 4 or more in it. The catalog had 9,742 movies.
+
+| Algorithm | NDCG@10 | Gain | Recall@10 | Coverage | Fallback |
+| --- | --- | --- | --- | --- | --- |
+| Bayesian average | 0.055 [0.047, 0.064] | +0.000 [-0.008, 0.008] | 0.049 | 0.7% | 0% |
+| Event count | 0.055 [0.045, 0.065] | +0.000 [0.000, 0.000] | 0.045 | 1.0% | 0% |
+| Segment blend | 0.055 [0.045, 0.065] | +0.000 [0.000, 0.000] | 0.045 | 1.0% | 0% |
+| Smoothed click rate \* | 0.055 [0.045, 0.065] | +0.000 [0.000, 0.000] | 0.045 | 1.0% | 100% |
+| Popularity (unique learners) | 0.055 [0.045, 0.065] |  | 0.045 | 1.0% | 0% |
+| Video signals \* | 0.055 [0.045, 0.065] | +0.000 [0.000, 0.000] | 0.045 | 1.0% | 100% |
+| Weighted events | 0.055 [0.045, 0.065] | +0.000 [0.000, 0.000] | 0.045 | 1.0% | 0% |
+| Sliding window | 0.030 [0.023, 0.037] | **-0.025 [-0.037, -0.013]** | 0.023 | 0.9% | 0% |
+| Time decay | 0.026 [0.019, 0.034] | **-0.029 [-0.040, -0.017]** | 0.019 | 0.7% | 0% |
+| Trending | 0.015 [0.011, 0.018] | **-0.040 [-0.050, -0.031]** | 0.013 | 1.0% | 0% |
+| Likes and dislikes (Rocchio) | 0.013 [0.009, 0.017] | **-0.042 [-0.052, -0.031]** | 0.014 | 13.0% | 0% |
+| Words (TF-IDF) | 0.012 [0.009, 0.016] | **-0.043 [-0.053, -0.032]** | 0.014 | 11.6% | 0% |
+| Recent interests | 0.011 [0.008, 0.016] | **-0.043 [-0.054, -0.033]** | 0.013 | 14.0% | 0% |
+| Words, tags and category | 0.008 [0.004, 0.011] | **-0.047 [-0.058, -0.037]** | 0.007 | 13.7% | 0% |
+| Tags | 0.006 [0.003, 0.010] | **-0.049 [-0.059, -0.038]** | 0.006 | 7.7% | 0% |
+| Random | 0.001 [0.000, 0.002] | **-0.054 [-0.064, -0.044]** | 0.002 | 44.8% | 0% |
+
 ## How to read it
 
-- The same split by date, lists, options and metrics as on the platform (`services/evaluation.py`),
-  with the default settings of every algorithm. Nothing was tuned, so the test part could be opened.
+- The same lists, options and metrics as on the platform (`services/evaluation.py`), with the
+  default settings of every algorithm. Nothing was tuned, so the test part could be opened.
 - **Gain** is the difference with Popularity on the same people, with its 95% interval. In bold:
   the interval excludes 0. With this many comparisons, one or two can do so by luck.
 - **Known people** rated something before the training ended. The others are new: an algorithm
-  knows nothing about them, and Popularity completes or makes their list. Most people rate
-  everything in one sitting, so a split by date leaves few known ones. **Below 30, they only give a
-  hint: this report cannot rank the algorithms that follow the tastes of each person.**
+  knows nothing about them, and Popularity completes or makes their list.
+  **Below 30 known people, these columns only give a hint.**
 - **Fallback** is the share of lists completed by Popularity. An algorithm marked \* gave no
   suggestion at all, as MovieLens lacks what it needs (clicks, plays). Its line is Popularity's, and
   says nothing about it.
