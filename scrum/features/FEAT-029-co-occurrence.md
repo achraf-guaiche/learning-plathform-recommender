@@ -1,6 +1,6 @@
 # FEAT-029: Co-occurrence, binary cosine, Jaccard and Lift
 
-**Status:** Review · **Sprint:** 5 · **Points:** 3 · **Branch:** `feature/FEAT-029-co-occurrence`
+**Status:** Done · **Sprint:** 5 · **Points:** 3 · **Branch:** `feature/FEAT-029-co-occurrence`
 **Specification section:** "Neighborhood collaborative filtering"; course chapter 4, section 11
 
 ## User story

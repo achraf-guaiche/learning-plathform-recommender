@@ -78,6 +78,8 @@ SETTINGS: dict[str, list[Settings]] = {
     # 10,000 days: everything. MovieLens covers 22 years.
     "co_occurrence": [{"days": days} for days in (30, 90, 365, 3650, 10_000)],
     "implicit_similarity": [{"similarity": name} for name in ("cosine", "jaccard", "lift")],
+    "truncated_svd": [{"k": k} for k in (3, 10, 32, 64, 128)],
+    "sgd_factorization": [{"factors": factors} for factors in (3, 32, 64, 128)],
 }
 
 LIMITS = """## How to read it
