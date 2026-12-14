@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Browser } from '@playwright/test'
-import { expectTitle, logIn, PASSWORDS, publishContent, register, uniqueEmail } from './helpers'
+import { expectTitle, logIn, PASSWORDS, publishContent, register } from './helpers'
 
 type Who = 'guest' | 'learner' | 'admin'
 
@@ -45,7 +45,12 @@ test.beforeAll(async ({ browser }) => {
     screen[1] = screen[1].replace('{item}', item as string).replace('{document}', document as string)
   }
   await saveSession(browser, 'learner', async (page) => {
-    await register(page, uniqueEmail('screens'), 'a long password')
+    // This setup runs again after each failure, and registrations are limited: one account for all.
+    await logIn(page, 'e2e-screens@example.com', 'a long password')
+    const answer = page.getByRole('button', { name: 'Log out' }).or(page.getByRole('alert'))
+    await expect(answer.first()).toBeVisible()
+    if (await page.getByRole('button', { name: 'Log out' }).isVisible()) return
+    await register(page, 'e2e-screens@example.com', 'a long password')
     await page.getByLabel('History').check()
     await page.getByRole('button', { name: 'Save topics' }).click()
     await expectTitle(page, 'May we use your activity?')
@@ -62,30 +67,36 @@ for (const colorScheme of ['light', 'dark'] as const) {
   for (const width of [375, 768, 1280]) {
     test(`${colorScheme} at ${width}px: no overflow, no accessibility problem`, async ({ browser }) => {
       const problems: string[] = []
-      for (const [who, path, title] of SCREENS) {
-        const context = await browser.newContext({
-          viewport: { width, height: 800 },
-          colorScheme,
-          storageState: sessions[who],
-        })
-        // Asked once only: show the question again to this account.
-        if (path === '/consent') {
-          await context.route('**/auth/me', async (route) => {
-            const response = await route.fetch()
-            await route.fulfill({ response, json: { ...(await response.json()), consent: null } })
+      const left = [...SCREENS]
+      const checkScreens = async () => {
+        for (let screen = left.shift(); screen; screen = left.shift()) {
+          const [who, path, title] = screen
+          const context = await browser.newContext({
+            viewport: { width, height: 800 },
+            colorScheme,
+            storageState: sessions[who],
           })
-        }
-        const page = await context.newPage()
-        await page.goto(path)
-        await expectTitle(page, title)
-        await page.waitForLoadState('networkidle')
+          // Asked once only: show the question again to this account.
+          if (path === '/consent') {
+            await context.route('**/auth/me', async (route) => {
+              const response = await route.fetch()
+              await route.fulfill({ response, json: { ...(await response.json()), consent: null } })
+            })
+          }
+          const page = await context.newPage()
+          await page.goto(path)
+          await expectTitle(page, title)
+          await page.waitForLoadState('networkidle')
 
-        const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)
-        if (overflow > 0) problems.push(`${path}: ${overflow}px wider than the screen`)
-        const { violations } = await new AxeBuilder({ page }).analyze()
-        for (const v of violations) problems.push(`${who} ${path}: ${v.id} (${v.nodes.length})`)
-        await context.close()
+          const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)
+          if (overflow > 0) problems.push(`${path}: ${overflow}px wider than the screen`)
+          const { violations } = await new AxeBuilder({ page }).analyze()
+          for (const v of violations) problems.push(`${who} ${path}: ${v.id} (${v.nodes.length})`)
+          await context.close()
+        }
       }
+      // A few at a time: mostly waiting for pages.
+      await Promise.all(Array.from({ length: 4 }, checkScreens))
       expect(problems).toEqual([])
     })
   }

@@ -160,7 +160,11 @@ def test_the_report(crowd: Path, capsys: pytest.CaptureFixture[str]) -> None:
     assert capsys.readouterr().out == first  # no time nor date in it
 
     sections = first.split("\n## ")
-    for section in sections[1:3]:
+    parts = [part for section in sections[1:3] for part in section.split("\n### ")[1:]]
+    assert len(parts) == 4
+    # Everyone is known in the split by person.
+    assert ["known people" in part for part in parts] == [True, True, False, False]
+    for section in parts:
         rows = [row for row in section.splitlines() if row.startswith("| ")][2:]
         names = [row.split(" | ")[0][2:] for row in rows]
         assert sorted(name.removesuffix(" \\*") for name in names) == sorted(
@@ -190,3 +194,44 @@ def test_tastes_are_found(crowd: Path) -> None:
         return float(np.nanmean(found.columns["ndcg", 10]))
 
     assert ndcg("tag_multi_hot") > ndcg("unique_learners") * 1.3
+
+
+# Split by person
+
+
+def test_each_person_is_cut_in_the_order_of_time(tmp_path: Path) -> None:
+    movies = [f"{i},Film {i} (1990),Drama" for i in range(1, 11)]
+    rows = [
+        # Ten ratings, the last movies first. Another person, who came much later, has three.
+        *(line(1, movie, 4, 20 - movie) for movie in range(1, 11)),
+        *(line(2, movie, 4, 500) for movie in (3, 1, 2)),  # in the same second
+        line(3, 1, 4, 900),
+    ]
+    ratings = movielens.read(archive(tmp_path, rows, movies))
+    part = movielens.shares_by_person(ratings, (0.7, 0.85))
+    found: dict[int, list[list[int]]] = {}
+    for user in range(3):
+        mine = ratings.user == user
+        found[user] = [(ratings.movie[mine & (part == p)] + 1).tolist() for p in range(3)]
+    assert found == {
+        0: [[10, 9, 8, 7, 6, 5, 4], [3, 2], [1]],
+        1: [[1, 2, 3], [], []],
+        2: [[1], [], []],  # too few to be measured, enough to learn from
+    }
+
+
+def test_by_person_only_their_own_future_is_hidden(tmp_path: Path) -> None:
+    movies = [f"{i},Film {i} (1990),Drama" for i in range(1, 11)]
+    rows = [line(user, movie, 4, user * 100 + movie) for user in (1, 2) for movie in range(1, 11)]
+    ratings = movielens.read(archive(tmp_path, rows, movies))
+    part = movielens.shares_by_person(ratings, (0.7, 0.85))
+    train = movielens.load_by_person(ratings, part)
+    assert train.ratings.toarray().tolist() == [[4] * 7 + [0] * 3] * 2
+
+    for which, expected, seen in ((1, {8, 9}, 7), (2, {10}, 9)):
+        problem = evaluation.pose(train, movielens.period_by_person(ratings, part, which))
+        assert problem.cold_learners == set()
+        for learner in problem.learners.values():
+            assert {int(id_) for id_ in learner.relevant} == expected
+            # On the test part, what came in validation is already seen.
+            assert {int(id_) for id_ in learner.finished} == set(range(1, seen + 1))

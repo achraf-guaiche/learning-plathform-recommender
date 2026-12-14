@@ -178,7 +178,10 @@ def _catalog(ratings: Ratings, moment: datetime) -> list[int]:
 
 def load(ratings: Ratings, cutoff: datetime) -> Dataset:
     """What an algorithm may learn from: nothing from the cutoff onwards."""
-    before = ratings.at < cutoff.timestamp()
+    return _dataset(ratings, ratings.at < cutoff.timestamp(), cutoff)
+
+
+def _dataset(ratings: Ratings, before: NDArray[np.bool_], cutoff: datetime) -> Dataset:
     kept = _catalog(ratings, cutoff)
     column = np.full(len(ratings.movies), -1, dtype=np.int32)
     column[kept] = np.arange(len(kept), dtype=np.int32)
@@ -241,3 +244,59 @@ def parts(ratings: Ratings, shares: Sequence[float]) -> dict[str, tuple[datetime
     if not first < second < ratings.end - timedelta(seconds=1):
         raise Unreadable("Not enough ratings to cut them in three parts.")
     return {"validation": (first, second), "test": (second, ratings.end)}
+
+
+# Split by person: everyone is known, but the order between people is lost.
+
+
+def shares_by_person(ratings: Ratings, shares: Sequence[float]) -> NDArray[np.int8]:
+    """0 for the first ratings of each person, then 1 and 2, in the order of time.
+
+    In the same second, by movie: the files do not tell which one came first.
+    """
+    # Stable, so each person keeps the order of `ratings`.
+    order = np.argsort(ratings.user, kind="stable")
+    counts = np.bincount(ratings.user, minlength=len(ratings.user_ids))
+    starts = np.cumsum(counts) - counts
+    people = ratings.user[order]
+    rank = np.arange(len(order)) - starts[people]
+    part = np.zeros(len(order), dtype=np.int8)
+    for share in shares:
+        part[order] += (rank >= np.ceil(share * counts[people])).astype(np.int8)
+    return part
+
+
+def load_by_person(ratings: Ratings, part: NDArray[np.int8]) -> Dataset:
+    """The first ratings of everyone. Those of others can be later than what must be found."""
+    return _dataset(ratings, part == 0, ratings.end)
+
+
+def period_by_person(ratings: Ratings, part: NDArray[np.int8], which: int) -> Period:
+    """The same question for everyone: what comes next, after what they rated until then?"""
+    moment = ratings.end
+    earlier = moment - timedelta(seconds=1)
+    outcomes = [
+        # Only before or after matters here, not the date.
+        Outcome(
+            ratings.user_ids[user],
+            ratings.movies[movie].item.id,
+            "complete" if own < which else "rating",
+            value,
+            earlier if own < which else moment,
+        )
+        for user, movie, value, own in zip(
+            ratings.user.tolist(),
+            ratings.movie.tolist(),
+            ratings.value.tolist(),
+            part.tolist(),
+            strict=True,
+        )
+        if own <= which
+    ]
+    return Period(
+        start=moment,
+        end=moment,
+        items=[ratings.movies[i].item for i in _catalog(ratings, moment)],
+        simulated={outcome.user_id: False for outcome in outcomes},
+        outcomes=outcomes,
+    )
