@@ -1,6 +1,6 @@
 # FEAT-058: MovieLens, a second split by person
 
-**Status:** Review · **Sprint:** 5 · **Points:** 2 · **Branch:** `feature/FEAT-058-movielens-by-person`
+**Status:** Done · **Sprint:** 5 · **Points:** 2 · **Branch:** `feature/FEAT-058-movielens-by-person`
 **Specification section:** "Offline metrics"; needed to compare the algorithms of chapters 4 to 6
 
 ## User story

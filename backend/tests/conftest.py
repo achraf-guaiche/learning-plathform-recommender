@@ -73,7 +73,11 @@ def empty_caches(monkeypatch: pytest.MonkeyPatch) -> None:
     recommendations.popularity.clear()
     monkeypatch.setattr(serving, "models", serving.ModelCache())
     monkeypatch.setattr(serving, "WAIT_S", 10)
-    monkeypatch.setattr(similar, "index", similar.IndexCache())
+    # Another connection cannot see the data of a test: an index made in the background would be
+    # empty, and could replace the one of the test (BUG-006).
+    index = similar.IndexCache()
+    monkeypatch.setattr(index, "_build_alone", lambda: None)
+    monkeypatch.setattr(similar, "index", index)
 
 
 @pytest.fixture
