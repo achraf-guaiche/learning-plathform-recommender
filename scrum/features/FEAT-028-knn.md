@@ -1,6 +1,6 @@
 # FEAT-028: User-KNN and Item-KNN
 
-**Status:** Review · **Sprint:** 5 · **Points:** 5 · **Branch:** `feature/FEAT-028-knn`
+**Status:** Done · **Sprint:** 5 · **Points:** 5 · **Branch:** `feature/FEAT-028-knn`
 **Specification section:** "Neighborhood collaborative filtering"; course chapter 4
 
 ## User story
