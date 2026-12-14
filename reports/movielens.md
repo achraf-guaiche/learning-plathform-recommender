@@ -36,6 +36,8 @@ Algorithms learned from 70,585 ratings by 453 people, before 18 August 2013.
 | Tags | 0.250 [0.204, 0.297] | **-0.010 [-0.020, -0.002]** | 0.031 [0.000, 0.067] | **-0.072 [-0.138, -0.012]** | 0.047 | 1.4% | 86% |
 | Recent interests | 0.250 [0.205, 0.296] | -0.010 [-0.023, 0.003] | 0.028 [0.000, 0.081] | -0.074 [-0.155, 0.020] | 0.047 | 1.8% | 86% |
 | Words, tags and category | 0.249 [0.204, 0.296] | **-0.011 [-0.021, -0.002]** | 0.025 [0.000, 0.068] | **-0.077 [-0.145, -0.015]** | 0.047 | 1.5% | 86% |
+| Similar learners (User-KNN) | 0.246 [0.202, 0.293] | **-0.014 [-0.025, -0.004]** | 0.005 [0.000, 0.016] | **-0.098 [-0.169, -0.032]** | 0.046 | 0.8% | 86% |
+| Contents rated alike (Item-KNN) | 0.246 [0.201, 0.293] | **-0.014 [-0.024, -0.004]** | 0.004 [0.000, 0.015] | **-0.098 [-0.164, -0.037]** | 0.046 | 1.8% | 86% |
 | Trending | 0.036 [0.024, 0.048] | **-0.225 [-0.266, -0.184]** | 0.029 [0.009, 0.053] | **-0.073 [-0.136, -0.019]** | 0.009 | 0.3% | 100% |
 | Sliding window | 0.019 [0.012, 0.030] | **-0.241 [-0.286, -0.197]** | 0.019 [0.000, 0.055] | **-0.083 [-0.156, -0.002]** | 0.003 | 0.3% | 2% |
 | Time decay | 0.015 [0.008, 0.025] | **-0.245 [-0.289, -0.203]** | 0.015 [0.000, 0.051] | **-0.088 [-0.163, -0.004]** | 0.001 | 0.3% | 0% |
@@ -55,10 +57,12 @@ Algorithms learned from 70,585 ratings by 453 people, before 18 August 2013.
 | Video signals \* | 0.222 [0.175, 0.271] | +0.000 [0.000, 0.000] | 0.059 [0.000, 0.176] | +0.000 [0.000, 0.000] | 0.051 | 0.7% | 100% |
 | Weighted events | 0.222 [0.175, 0.271] | +0.000 [0.000, 0.000] | 0.059 [0.000, 0.176] | +0.000 [0.000, 0.000] | 0.051 | 0.7% | 0% |
 | Words, tags and category | 0.216 [0.169, 0.264] | -0.006 [-0.017, 0.000] | 0.000 [0.000, 0.000] | -0.059 [-0.176, 0.000] | 0.051 | 1.2% | 91% |
+| Contents rated alike (Item-KNN) | 0.216 [0.169, 0.264] | -0.006 [-0.017, 0.000] | 0.000 [0.000, 0.000] | -0.059 [-0.176, 0.000] | 0.051 | 1.3% | 91% |
 | Recent interests | 0.216 [0.169, 0.264] | -0.006 [-0.017, 0.000] | 0.000 [0.000, 0.000] | -0.059 [-0.176, 0.000] | 0.051 | 1.4% | 91% |
 | Likes and dislikes (Rocchio) | 0.216 [0.169, 0.264] | -0.006 [-0.017, 0.000] | 0.000 [0.000, 0.000] | -0.059 [-0.176, 0.000] | 0.051 | 1.1% | 91% |
 | Tags | 0.216 [0.169, 0.264] | -0.006 [-0.017, 0.000] | 0.000 [0.000, 0.000] | -0.059 [-0.176, 0.000] | 0.051 | 1.1% | 91% |
 | Words (TF-IDF) | 0.216 [0.169, 0.264] | -0.006 [-0.017, 0.000] | 0.000 [0.000, 0.000] | -0.059 [-0.176, 0.000] | 0.051 | 1.1% | 91% |
+| Similar learners (User-KNN) | 0.216 [0.169, 0.264] | -0.006 [-0.017, 0.000] | 0.000 [0.000, 0.000] | -0.059 [-0.176, 0.000] | 0.051 | 0.9% | 91% |
 | Trending | 0.028 [0.020, 0.036] | **-0.194 [-0.239, -0.152]** | 0.007 [0.000, 0.021] | -0.051 [-0.154, 0.000] | 0.011 | 0.4% | 100% |
 | Sliding window | 0.011 [0.005, 0.019] | **-0.210 [-0.258, -0.166]** | 0.000 [0.000, 0.000] | -0.059 [-0.176, 0.000] | 0.001 | 0.3% | 4% |
 | Time decay | 0.009 [0.003, 0.016] | **-0.212 [-0.259, -0.169]** | 0.000 [0.000, 0.000] | -0.059 [-0.176, 0.000] | 0.001 | 0.3% | 0% |
@@ -97,7 +101,9 @@ Algorithms learned from 70,856 ratings by 610 people.
 | Time decay | 0.017 [0.012, 0.023] | **-0.058 [-0.071, -0.046]** | 0.011 | 0.6% | 0% |
 | Tags | 0.012 [0.008, 0.017] | **-0.062 [-0.075, -0.050]** | 0.012 | 7.5% | 0% |
 | Words, tags and category | 0.011 [0.007, 0.015] | **-0.064 [-0.076, -0.052]** | 0.011 | 13.7% | 0% |
+| Contents rated alike (Item-KNN) | 0.007 [0.004, 0.011] | **-0.068 [-0.079, -0.057]** | 0.005 | 18.8% | 0% |
 | Random | 0.002 [0.001, 0.004] | **-0.073 [-0.085, -0.062]** | 0.002 | 44.7% | 0% |
+| Similar learners (User-KNN) | 0.002 [0.000, 0.003] | **-0.073 [-0.085, -0.062]** | 0.001 | 2.7% | 0% |
 
 ### Test: the last 15% of each person
 
@@ -120,12 +126,50 @@ Algorithms learned from 70,856 ratings by 610 people.
 | Recent interests | 0.011 [0.008, 0.016] | **-0.043 [-0.054, -0.033]** | 0.013 | 14.0% | 0% |
 | Words, tags and category | 0.008 [0.004, 0.011] | **-0.047 [-0.058, -0.037]** | 0.007 | 13.7% | 0% |
 | Tags | 0.006 [0.003, 0.010] | **-0.049 [-0.059, -0.038]** | 0.006 | 7.7% | 0% |
+| Contents rated alike (Item-KNN) | 0.004 [0.002, 0.007] | **-0.050 [-0.061, -0.040]** | 0.004 | 19.0% | 0% |
+| Similar learners (User-KNN) | 0.001 [0.000, 0.002] | **-0.054 [-0.064, -0.044]** | 0.001 | 2.6% | 0% |
 | Random | 0.001 [0.000, 0.002] | **-0.054 [-0.064, -0.044]** | 0.002 | 44.8% | 0% |
+
+## Settings compared
+
+Split by person. The algorithms above use their default settings, which come from the examples of
+the course. Here, other values are compared on the validation part. Only the best one of each
+algorithm is then measured on the test part: choosing there would make it look better than it is.
+
+### Similar learners (User-KNN)
+
+| Validation | NDCG@10 | Gain |
+| --- | --- | --- |
+| similarity pearson, k 3 | 0.002 [0.000, 0.003] | **-0.073 [-0.085, -0.062]** |
+| similarity pearson, k 5 | 0.001 [0.000, 0.002] | **-0.074 [-0.086, -0.062]** |
+| similarity pearson, k 10 | 0.001 [0.000, 0.002] | **-0.074 [-0.086, -0.062]** |
+| similarity pearson, k 20 | 0.001 [0.000, 0.002] | **-0.074 [-0.086, -0.062]** |
+| similarity cosine, k 3 | 0.002 [0.001, 0.003] | **-0.073 [-0.085, -0.062]** |
+| similarity cosine, k 5 | 0.001 [0.000, 0.002] | **-0.074 [-0.086, -0.063]** |
+| similarity cosine, k 10 | 0.001 [0.000, 0.001] | **-0.074 [-0.086, -0.063]** |
+| similarity cosine, k 20 | 0.001 [0.000, 0.001] | **-0.074 [-0.086, -0.063]** |
+
+| Best of them, on the test part | NDCG@10 | Gain |
+| --- | --- | --- |
+| similarity cosine, k 3 | 0.000 [0.000, 0.001] | **-0.055 [-0.065, -0.045]** |
+
+### Contents rated alike (Item-KNN)
+
+| Validation | NDCG@10 | Gain |
+| --- | --- | --- |
+| k 3 | 0.007 [0.004, 0.011] | **-0.068 [-0.079, -0.057]** |
+| k 5 | 0.004 [0.002, 0.006] | **-0.071 [-0.083, -0.060]** |
+| k 10 | 0.001 [0.000, 0.002] | **-0.074 [-0.086, -0.063]** |
+| k 20 | 0.001 [0.000, 0.002] | **-0.074 [-0.086, -0.063]** |
+
+| Best of them, on the test part | NDCG@10 | Gain |
+| --- | --- | --- |
+| k 3 | 0.004 [0.002, 0.007] | **-0.050 [-0.061, -0.040]** |
 
 ## How to read it
 
 - The same lists, options and metrics as on the platform (`services/evaluation.py`), with the
-  default settings of every algorithm. Nothing was tuned, so the test part could be opened.
+  default settings of every algorithm, except in "Settings compared".
 - **Gain** is the difference with Popularity on the same people, with its 95% interval. In bold:
   the interval excludes 0. With this many comparisons, one or two can do so by luck.
 - **Known people** rated something before the training ended. The others are new: an algorithm

@@ -12,6 +12,7 @@ description: Project conventions for recommendation algorithms, training, evalua
 - `get_state` returns plain numpy arrays, never Python objects: a saved model must not be able to run code.
 - Never rename an algorithm or a setting: saved configurations refer to them, and the database refuses to change one.
 - `params_model` declares each default, range and help text, taken from the specification.
+- Values to compare beside the defaults go in `SETTINGS` of `app/movielens.py`: chosen on validation, then one test.
 - Reproduce the course's worked example as a unit test, and link to its chapter. If a value differs, report it; never adjust the test to fit.
 - An algorithm only scores. What is hidden, finished or refused, variety, levels and the fallback belong to
   `recommenders/options.py` and `services/recommendations.py`, for all algorithms.

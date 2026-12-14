@@ -10,6 +10,7 @@ from collections.abc import Sequence
 from pathlib import Path
 
 import numpy as np
+from numpy.typing import NDArray
 
 from app.recommenders import metrics, movielens, registry
 from app.recommenders.dataset import Dataset
@@ -57,10 +58,29 @@ algorithms with each other, never to say how good one would be for learners. Rat
 same second have no known order: they are cut by movie number.
 """
 
+SWEEP = """## Settings compared
+
+Split by person. The algorithms above use their default settings, which come from the examples of
+the course. Here, other values are compared on the validation part. Only the best one of each
+algorithm is then measured on the test part: choosing there would make it look better than it is.
+"""
+
+Settings = dict[str, str | int]
+
+# What the specification asks to test.
+SETTINGS: dict[str, list[Settings]] = {
+    "user_knn": [
+        {"similarity": similarity, "k": k}
+        for similarity in ("pearson", "cosine")
+        for k in (3, 5, 10, 20)
+    ],
+    "item_knn": [{"k": k} for k in (3, 5, 10, 20)],
+}
+
 LIMITS = """## How to read it
 
 - The same lists, options and metrics as on the platform (`services/evaluation.py`), with the
-  default settings of every algorithm. Nothing was tuned, so the test part could be opened.
+  default settings of every algorithm, except in "Settings compared".
 - **Gain** is the difference with Popularity on the same people, with its 95% interval. In bold:
   the interval excludes 0. With this many comparisons, one or two can do so by luck.
 - **Known people** rated something before the training ended. The others are new: an algorithm
@@ -200,6 +220,44 @@ def _by_person(ratings: Ratings) -> list[str]:
     return lines
 
 
+def _ndcg(problem: Problem, name: str, values: Settings) -> NDArray[np.float64]:
+    algorithm = registry.get(name)
+    print(f"settings: {name} {values}", file=sys.stderr)
+    params = algorithm.params_model.model_validate(values)
+    return measure(problem, algorithm, params, ListOptions(), [K]).columns["ndcg", K]
+
+
+def _settings(ratings: Ratings) -> list[str]:
+    part = movielens.shares_by_person(ratings, SPLITS[SPLIT])
+    train = movielens.load_by_person(ratings, part)
+    problems = [pose(train, movielens.period_by_person(ratings, part, which)) for which in (1, 2)]
+    popular = [_ndcg(problem, REFERENCES[0].name, {}) for problem in problems]
+
+    def row(which: int, values: Settings, ndcg: NDArray[np.float64]) -> str:
+        found = metrics.estimate({"ndcg": ndcg, "gain": ndcg - popular[which]}, SEED)
+        shown = ", ".join(f"{key} {value}" for key, value in values.items())
+        return f"| {shown} | {_interval(found['ndcg'])} | {_gain(found['gain'])} |"
+
+    lines = [SWEEP]
+    for name, choices in SETTINGS.items():
+        validation = [_ndcg(problems[0], name, values) for values in choices]
+        # The first of equals: the fewest neighbors.
+        best = choices[int(np.argmax([ndcg.mean() for ndcg in validation]))]
+        lines += [
+            f"### {registry.get(name).label}",
+            "",
+            f"| Validation | NDCG@{K} | Gain |",
+            "| --- | --- | --- |",
+            *(row(0, values, ndcg) for values, ndcg in zip(choices, validation, strict=True)),
+            "",
+            f"| Best of them, on the test part | NDCG@{K} | Gain |",
+            "| --- | --- | --- |",
+            row(1, best, _ndcg(problems[1], name, best)),
+            "",
+        ]
+    return lines
+
+
 def report(path: Path) -> str:
     ratings = movielens.read(path)
     lines = [
@@ -212,6 +270,7 @@ def report(path: Path) -> str:
         "",
         *_by_date(ratings),
         *_by_person(ratings),
+        *_settings(ratings),
     ]
     return "\n".join([*lines, LIMITS])
 

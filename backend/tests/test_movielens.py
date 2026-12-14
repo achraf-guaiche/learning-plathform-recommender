@@ -175,6 +175,17 @@ def test_the_report(crowd: Path, capsys: pytest.CaptureFixture[str]) -> None:
             "Smoothed click rate \\*",
             "Video signals \\*",
         }
+
+    compared = next(s for s in sections if s.startswith("Settings compared")).split("\n### ")[1:]
+    for (name, choices), section in zip(command.SETTINGS.items(), compared, strict=True):
+        assert section.startswith(registry.get(name).label)
+        validation, test = section.split("| Best of them")
+        lines = [line.split(" | ") for line in validation.splitlines() if line.startswith("| ")]
+        found = {cells[0]: float(cells[1].split()[0]) for cells in lines[2:]}
+        assert len(found) == len(choices)
+        # Chosen on validation, and only this one is measured on the test part.
+        (tested,) = [line for line in test.splitlines() if line.startswith("| ")][1:]
+        assert found[tested.split(" | ")[0]] == max(found.values())
     assert "Harper" in first
     assert "SHA-256" in first
 

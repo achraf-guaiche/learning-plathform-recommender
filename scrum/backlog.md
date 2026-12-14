@@ -52,6 +52,7 @@ Velocity was 31, 36, 33 and 38 points in sprints 1 to 4: sprints are planned at 
 | FEAT-024 | "Recommended for you" and "Similar content" with reasons | Must | 3 | 4 | Done |
 | FEAT-025 | Offline evaluation: chronological split, metrics, bootstrap intervals | Must | 8 | 4 | Done |
 | FEAT-058 | MovieLens: a second split, by person, so that algorithms that follow tastes can be compared | Must | 2 | 5 | Done |
+| FEAT-059 | MAE and RMSE: how close predicted ratings are **(gap: in the specification, missing from this backlog)** | Must | 2 | 6 | To do |
 
 ## Epic 5: Content-based (sprints 4 and 5)
 
@@ -64,7 +65,7 @@ Velocity was 31, 36, 33 and 38 points in sprints 1 to 4: sprints are planned at 
 
 | ID | Item | Priority | Points | Sprint | Status |
 | --- | --- | --- | --- | --- | --- |
-| FEAT-028 | User-KNN and Item-KNN | Must | 5 | 5 | To do |
+| FEAT-028 | User-KNN and Item-KNN | Must | 5 | 5 | Review |
 | FEAT-029 | Co-occurrence, binary cosine, Jaccard, Lift | Must | 3 | 5 | To do |
 | FEAT-030 | Biases, truncated SVD, SGD factorization | Must | 8 | 5 | To do |
 | FEAT-031 | Explicit and implicit ALS | Must | 5 | 5 | To do |
@@ -128,7 +129,7 @@ Velocity was 31, 36, 33 and 38 points in sprints 1 to 4: sprints are planned at 
 | BUG-003 | Catalog check constraints have doubled names | Minor | FEAT-008 | Done |
 | BUG-004 | A database test fails by chance, about 1 run in 160 | Minor | FEAT-002 | Done |
 | BUG-005 | The password reset test fails by chance on GitHub | Minor | FEAT-006 | Done |
-| BUG-006 | The similar content test fails by chance | Minor | FEAT-026 | Review |
+| BUG-006 | The similar content test fails by chance | Minor | FEAT-026 | Done |
 
 ## Traceability
 
