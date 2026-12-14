@@ -27,6 +27,7 @@ from sqlalchemy.orm import Session
 
 from app.models import EvaluationRun, ModelRun, RunStatus
 from app.queueing import get_redis, get_training_queue
+from app.recommenders.base import CannotLearn
 from app.recommenders.registry import UnknownAlgorithm
 
 logger = logging.getLogger(__name__)
@@ -110,7 +111,7 @@ def finish(db: Session, table: Table, run_id: uuid.UUID, status: RunStatus, **va
 def describe(error: Exception) -> str:
     """For the team. Database and storage errors can contain addresses or data: only their type."""
     name = type(error).__name__
-    if isinstance(error, Explained):
+    if isinstance(error, Explained | CannotLearn):
         return str(error)[:500]
     if isinstance(error, JobTimeoutException):
         return f"Stopped: it took more than {TIMEOUT.total_seconds() / 3600:g} hours."

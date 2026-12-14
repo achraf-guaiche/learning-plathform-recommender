@@ -20,6 +20,10 @@ class Params(BaseModel):
     )
 
 
+class CannotLearn(Exception):
+    """These settings do not work with this data. The message is written for the team."""
+
+
 class Scored(NamedTuple):
     content_id: str
     score: float
