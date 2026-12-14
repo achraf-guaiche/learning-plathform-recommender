@@ -75,6 +75,9 @@ SETTINGS: dict[str, list[Settings]] = {
         for k in (3, 5, 10, 20)
     ],
     "item_knn": [{"k": k} for k in (3, 5, 10, 20)],
+    # 10,000 days: everything. MovieLens covers 22 years.
+    "co_occurrence": [{"days": days} for days in (30, 90, 365, 3650, 10_000)],
+    "implicit_similarity": [{"similarity": name} for name in ("cosine", "jaccard", "lift")],
 }
 
 LIMITS = """## How to read it
@@ -87,8 +90,8 @@ LIMITS = """## How to read it
   knows nothing about them, and Popularity completes or makes their list.
   **Below 30 known people, these columns only give a hint.**
 - **Fallback** is the share of lists completed by Popularity. An algorithm marked \\* gave no
-  suggestion at all, as MovieLens lacks what it needs (clicks, plays). Its line is Popularity's, and
-  says nothing about it.
+  suggestion at all: MovieLens lacks what it needs (clicks, plays), or too little happened in its
+  time window. Its line is Popularity's, and says nothing about it.
 - Relevant means rated 4 or more. A rating counts as opening the movie. Genres are the tags, and the
   first one is the category. There are no topics, dislikes, favorites nor watching time.
 - A movie is in the catalog from the year after its release, or from its first rating.

@@ -25,6 +25,8 @@ Algorithms learned from 70,585 ratings by 453 people, before 18 August 2013.
 | Algorithm | NDCG@10 | Gain | NDCG@10, known people | Gain, known people | Recall@10 | Coverage | Fallback |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | Bayesian average | 0.294 [0.247, 0.341] | +0.034 [-0.001, 0.067] | 0.134 [0.066, 0.216] | **+0.032 [0.004, 0.064]** | 0.075 | 0.4% | 0% |
+| Used together (co-occurrence) | 0.266 [0.220, 0.312] | +0.006 [-0.003, 0.017] | 0.145 [0.051, 0.257] | +0.043 [-0.027, 0.119] | 0.059 | 0.7% | 86% |
+| Same learners (cosine, Jaccard or lift) | 0.263 [0.219, 0.309] | +0.003 [-0.009, 0.015] | 0.124 [0.049, 0.213] | +0.021 [-0.074, 0.107] | 0.053 | 1.2% | 86% |
 | Event count | 0.260 [0.216, 0.306] | +0.000 [0.000, 0.000] | 0.102 [0.038, 0.173] | +0.000 [0.000, 0.000] | 0.058 | 0.6% | 0% |
 | Segment blend | 0.260 [0.216, 0.306] | +0.000 [0.000, 0.000] | 0.102 [0.038, 0.173] | +0.000 [0.000, 0.000] | 0.058 | 0.6% | 0% |
 | Smoothed click rate \* | 0.260 [0.216, 0.306] | +0.000 [0.000, 0.000] | 0.102 [0.038, 0.173] | +0.000 [0.000, 0.000] | 0.058 | 0.6% | 100% |
@@ -50,12 +52,14 @@ Algorithms learned from 70,585 ratings by 453 people, before 18 August 2013.
 | Algorithm | NDCG@10 | Gain | NDCG@10, known people | Gain, known people | Recall@10 | Coverage | Fallback |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | Bayesian average | 0.244 [0.197, 0.291] | +0.022 [-0.013, 0.056] | 0.084 [0.000, 0.204] | +0.026 [0.000, 0.076] | 0.057 | 0.6% | 0% |
+| Used together (co-occurrence) | 0.222 [0.176, 0.270] | +0.000 [-0.004, 0.004] | 0.060 [0.000, 0.158] | +0.002 [-0.042, 0.047] | 0.053 | 0.9% | 91% |
 | Event count | 0.222 [0.175, 0.271] | +0.000 [0.000, 0.000] | 0.059 [0.000, 0.176] | +0.000 [0.000, 0.000] | 0.051 | 0.7% | 0% |
 | Segment blend | 0.222 [0.175, 0.271] | +0.000 [0.000, 0.000] | 0.059 [0.000, 0.176] | +0.000 [0.000, 0.000] | 0.051 | 0.7% | 0% |
 | Smoothed click rate \* | 0.222 [0.175, 0.271] | +0.000 [0.000, 0.000] | 0.059 [0.000, 0.176] | +0.000 [0.000, 0.000] | 0.051 | 0.7% | 100% |
 | Popularity (unique learners) | 0.222 [0.175, 0.271] |  | 0.059 [0.000, 0.176] |  | 0.051 | 0.7% | 0% |
 | Video signals \* | 0.222 [0.175, 0.271] | +0.000 [0.000, 0.000] | 0.059 [0.000, 0.176] | +0.000 [0.000, 0.000] | 0.051 | 0.7% | 100% |
 | Weighted events | 0.222 [0.175, 0.271] | +0.000 [0.000, 0.000] | 0.059 [0.000, 0.176] | +0.000 [0.000, 0.000] | 0.051 | 0.7% | 0% |
+| Same learners (cosine, Jaccard or lift) | 0.219 [0.172, 0.269] | -0.003 [-0.015, 0.007] | 0.032 [0.000, 0.087] | -0.027 [-0.154, 0.073] | 0.051 | 1.2% | 91% |
 | Words, tags and category | 0.216 [0.169, 0.264] | -0.006 [-0.017, 0.000] | 0.000 [0.000, 0.000] | -0.059 [-0.176, 0.000] | 0.051 | 1.2% | 91% |
 | Contents rated alike (Item-KNN) | 0.216 [0.169, 0.264] | -0.006 [-0.017, 0.000] | 0.000 [0.000, 0.000] | -0.059 [-0.176, 0.000] | 0.051 | 1.3% | 91% |
 | Recent interests | 0.216 [0.169, 0.264] | -0.006 [-0.017, 0.000] | 0.000 [0.000, 0.000] | -0.059 [-0.176, 0.000] | 0.051 | 1.4% | 91% |
@@ -86,6 +90,7 @@ Algorithms learned from 70,856 ratings by 610 people.
 
 | Algorithm | NDCG@10 | Gain | Recall@10 | Coverage | Fallback |
 | --- | --- | --- | --- | --- | --- |
+| Same learners (cosine, Jaccard or lift) | 0.086 [0.075, 0.098] | +0.011 [-0.001, 0.026] | 0.086 | 4.6% | 0% |
 | Event count | 0.075 [0.064, 0.087] | +0.000 [0.000, 0.000] | 0.067 | 0.9% | 0% |
 | Smoothed click rate \* | 0.075 [0.064, 0.087] | +0.000 [0.000, 0.000] | 0.067 | 0.9% | 100% |
 | Popularity (unique learners) | 0.075 [0.064, 0.087] |  | 0.067 | 0.9% | 0% |
@@ -93,6 +98,7 @@ Algorithms learned from 70,856 ratings by 610 people.
 | Weighted events | 0.075 [0.064, 0.087] | +0.000 [0.000, 0.000] | 0.067 | 0.9% | 0% |
 | Segment blend | 0.075 [0.064, 0.087] | -0.000 [-0.000, 0.000] | 0.067 | 0.9% | 0% |
 | Bayesian average | 0.063 [0.053, 0.074] | **-0.011 [-0.020, -0.002]** | 0.059 | 0.6% | 0% |
+| Used together (co-occurrence) | 0.061 [0.052, 0.070] | **-0.014 [-0.024, -0.005]** | 0.057 | 1.2% | 1% |
 | Sliding window | 0.027 [0.021, 0.033] | **-0.047 [-0.060, -0.035]** | 0.022 | 0.9% | 0% |
 | Likes and dislikes (Rocchio) | 0.020 [0.015, 0.026] | **-0.054 [-0.067, -0.042]** | 0.020 | 13.0% | 0% |
 | Trending | 0.020 [0.015, 0.025] | **-0.055 [-0.066, -0.044]** | 0.016 | 1.0% | 0% |
@@ -111,6 +117,7 @@ Algorithms learned from 70,856 ratings by 610 people.
 
 | Algorithm | NDCG@10 | Gain | Recall@10 | Coverage | Fallback |
 | --- | --- | --- | --- | --- | --- |
+| Same learners (cosine, Jaccard or lift) | 0.056 [0.047, 0.066] | +0.002 [-0.010, 0.014] | 0.055 | 4.8% | 0% |
 | Bayesian average | 0.055 [0.047, 0.064] | +0.000 [-0.008, 0.008] | 0.049 | 0.7% | 0% |
 | Event count | 0.055 [0.045, 0.065] | +0.000 [0.000, 0.000] | 0.045 | 1.0% | 0% |
 | Segment blend | 0.055 [0.045, 0.065] | +0.000 [0.000, 0.000] | 0.045 | 1.0% | 0% |
@@ -118,6 +125,7 @@ Algorithms learned from 70,856 ratings by 610 people.
 | Popularity (unique learners) | 0.055 [0.045, 0.065] |  | 0.045 | 1.0% | 0% |
 | Video signals \* | 0.055 [0.045, 0.065] | +0.000 [0.000, 0.000] | 0.045 | 1.0% | 100% |
 | Weighted events | 0.055 [0.045, 0.065] | +0.000 [0.000, 0.000] | 0.045 | 1.0% | 0% |
+| Used together (co-occurrence) | 0.051 [0.042, 0.061] | -0.004 [-0.012, 0.005] | 0.041 | 1.2% | 1% |
 | Sliding window | 0.030 [0.023, 0.037] | **-0.025 [-0.037, -0.013]** | 0.023 | 0.9% | 0% |
 | Time decay | 0.026 [0.019, 0.034] | **-0.029 [-0.040, -0.017]** | 0.019 | 0.7% | 0% |
 | Trending | 0.015 [0.011, 0.018] | **-0.040 [-0.050, -0.031]** | 0.013 | 1.0% | 0% |
@@ -166,6 +174,32 @@ algorithm is then measured on the test part: choosing there would make it look b
 | --- | --- | --- |
 | k 3 | 0.004 [0.002, 0.007] | **-0.050 [-0.061, -0.040]** |
 
+### Used together (co-occurrence)
+
+| Validation | NDCG@10 | Gain |
+| --- | --- | --- |
+| days 30 | 0.038 [0.031, 0.045] | **-0.037 [-0.050, -0.025]** |
+| days 90 | 0.050 [0.042, 0.058] | **-0.024 [-0.035, -0.013]** |
+| days 365 | 0.061 [0.052, 0.070] | **-0.014 [-0.024, -0.005]** |
+| days 3650 | 0.068 [0.058, 0.078] | -0.007 [-0.015, 0.001] |
+| days 10000 | 0.094 [0.082, 0.106] | **+0.020 [0.013, 0.026]** |
+
+| Best of them, on the test part | NDCG@10 | Gain |
+| --- | --- | --- |
+| days 10000 | 0.070 [0.059, 0.081] | **+0.016 [0.009, 0.021]** |
+
+### Same learners (cosine, Jaccard or lift)
+
+| Validation | NDCG@10 | Gain |
+| --- | --- | --- |
+| similarity cosine | 0.086 [0.075, 0.098] | +0.011 [-0.001, 0.026] |
+| similarity jaccard | 0.079 [0.068, 0.090] | +0.004 [-0.010, 0.019] |
+| similarity lift | 0.004 [0.002, 0.006] | **-0.071 [-0.083, -0.059]** |
+
+| Best of them, on the test part | NDCG@10 | Gain |
+| --- | --- | --- |
+| similarity cosine | 0.056 [0.047, 0.066] | +0.002 [-0.010, 0.014] |
+
 ## How to read it
 
 - The same lists, options and metrics as on the platform (`services/evaluation.py`), with the
@@ -176,8 +210,8 @@ algorithm is then measured on the test part: choosing there would make it look b
   knows nothing about them, and Popularity completes or makes their list.
   **Below 30 known people, these columns only give a hint.**
 - **Fallback** is the share of lists completed by Popularity. An algorithm marked \* gave no
-  suggestion at all, as MovieLens lacks what it needs (clicks, plays). Its line is Popularity's, and
-  says nothing about it.
+  suggestion at all: MovieLens lacks what it needs (clicks, plays), or too little happened in its
+  time window. Its line is Popularity's, and says nothing about it.
 - Relevant means rated 4 or more. A rating counts as opening the movie. Genres are the tags, and the
   first one is the category. There are no topics, dislikes, favorites nor watching time.
 - A movie is in the catalog from the year after its release, or from its first rating.

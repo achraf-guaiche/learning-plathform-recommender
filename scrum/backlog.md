@@ -65,8 +65,8 @@ Velocity was 31, 36, 33 and 38 points in sprints 1 to 4: sprints are planned at 
 
 | ID | Item | Priority | Points | Sprint | Status |
 | --- | --- | --- | --- | --- | --- |
-| FEAT-028 | User-KNN and Item-KNN | Must | 5 | 5 | Review |
-| FEAT-029 | Co-occurrence, binary cosine, Jaccard, Lift | Must | 3 | 5 | To do |
+| FEAT-028 | User-KNN and Item-KNN | Must | 5 | 5 | Done |
+| FEAT-029 | Co-occurrence, binary cosine, Jaccard, Lift | Must | 3 | 5 | Review |
 | FEAT-030 | Biases, truncated SVD, SGD factorization | Must | 8 | 5 | To do |
 | FEAT-031 | Explicit and implicit ALS | Must | 5 | 5 | To do |
 
