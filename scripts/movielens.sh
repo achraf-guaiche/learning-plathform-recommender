@@ -21,6 +21,8 @@ with u.urlopen(sys.argv[1], timeout=60) as answer:
     shutil.copyfileobj(answer, sys.stdout.buffer)' "$url" > "$file.part"
   mv "$file.part" "$file"
 fi
+# The text model is kept there. Downloaded the first time (about 130 MB).
+docker compose up -d --wait storage >&2
 run -v "$PWD/$folder:/data:ro" api python -m app.movielens /data/ml-latest-small.zip > reports/movielens.md.part
 mv reports/movielens.md.part reports/movielens.md
 echo "Written: reports/movielens.md" >&2

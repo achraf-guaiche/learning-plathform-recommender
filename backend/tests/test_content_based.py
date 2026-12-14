@@ -256,9 +256,14 @@ def test_a_tag_is_one_word() -> None:
 CONTENT_BASED = [a.name for a in registry.all_algorithms() if a.family == "content"]
 
 
-def test_the_six_algorithms() -> None:
+# The meaning of two contents is never entirely different: tests/test_embeddings.py.
+NOTHING_IN_COMMON = [name for name in CONTENT_BASED if name != "embeddings"]
+
+
+def test_the_seven_algorithms() -> None:
     assert CONTENT_BASED == [
         "block_combination",
+        "embeddings",
         "recency_profile",
         "rocchio",
         "tag_multi_hot",
@@ -267,7 +272,7 @@ def test_the_six_algorithms() -> None:
     ]
 
 
-@pytest.mark.parametrize("name", CONTENT_BASED)
+@pytest.mark.parametrize("name", NOTHING_IN_COMMON)
 def test_what_resembles_a_liked_content_comes_first(name: str) -> None:
     events = [
         (EventType.PLAY, "python", 3),
@@ -282,7 +287,7 @@ def test_what_resembles_a_liked_content_comes_first(name: str) -> None:
     assert all(0 < s.score <= 1.000001 for s in model.recommend("u", 10))
 
 
-@pytest.mark.parametrize("name", CONTENT_BASED)
+@pytest.mark.parametrize("name", NOTHING_IN_COMMON)
 def test_topics_speak_for_a_new_learner(name: str) -> None:
     data = world(new={"topics": ("history",)}, silent={}, web={"topics": ("web-development",)})
     model = fitted(name, data)

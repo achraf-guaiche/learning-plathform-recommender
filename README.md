@@ -1,7 +1,7 @@
 # Learning platform recommender
 
 A learning platform for videos and PDFs that suggests what to study next. Behind it, a team can train, publish and
-measure 25 recommendation algorithms on the same data, under the same rules.
+measure 26 recommendation algorithms on the same data, under the same rules.
 
 ## What it does
 
@@ -28,7 +28,7 @@ measure 25 recommendation algorithms on the same data, under the same rules.
 | --- | --- |
 | Baseline | Random |
 | Popularity | Unique learners, event count, weighted events, smoothed click rate, Bayesian average, sliding window, time decay, trending, segment blend |
-| Content | Tags, TF-IDF, recent interests, Rocchio, words + tags + category, video signals |
+| Content | Tags, TF-IDF, recent interests, Rocchio, words + tags + category, meaning (multilingual embeddings), video signals |
 | Neighborhood | User-KNN, Item-KNN, co-occurrence, implicit similarity (cosine, Jaccard or lift) |
 | Factorization | Biases only, truncated SVD, SGD factorization, explicit ALS, implicit ALS |
 
@@ -124,6 +124,9 @@ These routes are for developers, except publishing, which needs an admin. Try th
 | Compare versions offline | `POST /admin/evaluations`, then `GET /admin/evaluations/{id}` |
 | Give a version to learners | `POST /admin/configs/{id}/publish` |
 
+The first training of *Meaning (embeddings)* downloads its text model (130 MB) from Hugging Face, checks it and keeps it in
+the file storage. Nothing about the platform is sent, and no other algorithm needs internet.
+
 The `trainer` service trains again every night at 03:00 UTC, or as soon as the computer is on again. As long as no
 version is published, learners get what is popular.
 
@@ -145,7 +148,7 @@ Python and frontend changes reload by themselves, except in the workers. After a
 Create a migration after changing a model, with the next number, then review the file:
 
 ```bash
-docker compose run --rm --user "$(id -u):$(id -g)" -v ./backend:/work -w /work api alembic revision --autogenerate --rev-id 0019 -m "short name"
+docker compose run --rm --user "$(id -u):$(id -g)" -v ./backend:/work -w /work api alembic revision --autogenerate --rev-id 0020 -m "short name"
 ```
 
 ### Check

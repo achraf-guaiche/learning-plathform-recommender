@@ -133,6 +133,7 @@ def versions() -> dict[str, str]:
         "scipy": scipy.__version__,
         # Not imported here: only some algorithms need it.
         "scikit-learn": version("scikit-learn"),
+        "onnxruntime": version("onnxruntime"),
     }
 
 

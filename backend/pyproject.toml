@@ -9,6 +9,7 @@ dependencies = [
   "fastapi>=0.167,<0.168",
   "email-validator>=2.4,<3",
   "numpy>=2.3,<3",
+  "onnxruntime>=1.32,<2",
   "prometheus-client>=0.26,<0.27",
   "psycopg[binary]>=3.3,<4",
   "pydantic-settings>=2.16,<3",
@@ -17,6 +18,7 @@ dependencies = [
   "scikit-learn>=1.7,<2",
   "scipy>=1.16,<2",
   "sqlalchemy>=2.1,<2.2",
+  "tokenizers>=0.23,<0.24",
   "uvicorn[standard]>=0.56,<0.57",
 ]
 
@@ -25,6 +27,8 @@ dev = ["httpx2", "mypy", "pytest", "pytest-cov", "ruff"]
 
 [tool.uv]
 package = false
+# Only used by tokenizers to download files, which recommenders/encoder.py does and verifies itself.
+override-dependencies = ["huggingface-hub ; sys_platform == 'never'"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
@@ -49,5 +53,5 @@ plugins = ["pydantic.mypy"]
 files = ["app", "tests"]
 
 [[tool.mypy.overrides]]
-module = ["boto3.*", "botocore.*", "rq.*", "scipy.*", "sklearn.*"]
+module = ["boto3.*", "botocore.*", "onnxruntime.*", "rq.*", "scipy.*", "sklearn.*"]
 ignore_missing_imports = true
