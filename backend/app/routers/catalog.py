@@ -24,22 +24,24 @@ router = APIRouter(tags=["catalog"], dependencies=[Depends(no_store)])
 Many = Query(max_length=20)
 
 
+def with_own[T: ContentSummary](db: Db, user_id: uuid.UUID, contents: list[T]) -> list[T]:
+    """Add this learner's own progress and feedback to these contents."""
+    ids = [content.id for content in contents]
+    stopped = progress.of_user(db, user_id, ids)
+    opinions = feedback.of_user(db, user_id, ids)
+    for content in contents:
+        if content.id in stopped:
+            content.progress = ProgressOut.model_validate(stopped[content.id])
+        if content.id in opinions:
+            content.feedback = FeedbackOut.model_validate(opinions[content.id])
+    return contents
+
+
 def for_learner[T: ContentSummary](
     db: Db, schema: type[T], user_id: uuid.UUID, contents: Sequence[Content]
 ) -> list[T]:
     """Contents with this learner's own progress and feedback."""
-    ids = [content.id for content in contents]
-    stopped = progress.of_user(db, user_id, ids)
-    opinions = feedback.of_user(db, user_id, ids)
-    result = []
-    for content in contents:
-        out = schema.model_validate(content)
-        if content.id in stopped:
-            out.progress = ProgressOut.model_validate(stopped[content.id])
-        if content.id in opinions:
-            out.feedback = FeedbackOut.model_validate(opinions[content.id])
-        result.append(out)
-    return result
+    return with_own(db, user_id, [schema.model_validate(content) for content in contents])
 
 
 @router.get("/contents")

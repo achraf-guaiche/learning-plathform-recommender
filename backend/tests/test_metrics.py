@@ -1,4 +1,8 @@
+import os
+import subprocess
+import sys
 import time
+from pathlib import Path
 
 import pytest
 from fastapi import FastAPI
@@ -117,3 +121,28 @@ def test_job_duration_is_recorded() -> None:
 def test_metrics_stay_out_of_the_api(client: TestClient) -> None:
     assert "/metrics" not in client.get("/api/openapi.json").json()["paths"]
     assert client.get("/api/v1/metrics").status_code == 404
+
+
+def test_the_numbers_of_every_process_are_added(tmp_path: Path) -> None:
+    """In processes of their own: the choice is made when the module is imported."""
+    environment = {**os.environ, "PROMETHEUS_MULTIPROC_DIR": str(tmp_path)}
+
+    def run(code: str) -> str:
+        done = subprocess.run(  # noqa: S603 (our own code)
+            [sys.executable, "-c", "from app import metrics\n" + code],
+            env=environment,
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+        return done.stdout
+
+    for times in (2, 3):
+        run(f"for _ in range({times}): metrics.observe_request('GET', '/lists', 200, 0.31)")
+    text = run("from app.routers.metrics import metrics as route\nprint(route().body.decode())")
+    labels = 'method="GET",route="/lists",status="2xx"'
+    assert f"http_request_duration_seconds_count{{{labels}}} 5.0" in text
+    assert f'http_request_duration_seconds_bucket{{le="0.3",{labels}}} 0.0' in text
+    assert f'http_request_duration_seconds_bucket{{le="0.5",{labels}}} 5.0' in text
+    # Read from Redis, so reported once and not added.
+    assert text.count("\nrq_up 1.0") == 1

@@ -34,6 +34,10 @@ description: Project conventions for the FastAPI backend and RQ worker. Use when
 
 - `services/serving.py` keeps the published model in memory and never waits long for storage. `services/recommendations.py`
   makes the lists. Both keep state between requests: tests reset it in `conftest.py`.
+- `services/cards.py` keeps the card of each content in memory, and reads it again when `contents.updated_at` changed.
+  Whatever changes a content must change that date, its tags included.
+- The production image runs several API processes: keep nothing in memory that they must share, and report metrics
+  through `app/metrics.py`, which adds them up.
 - A list is logged only for learners who gave consent (`_tracked`).
 
 ## Jobs
