@@ -65,3 +65,4 @@ description: Project conventions for recommendation algorithms, training, evalua
 ## Cost
 
 Use sparse matrices. Record training time, memory and p95 latency. Target: 10,000 learners, 5,000 items, 1 million events.
+Measure with `scripts/load-test.sh`, over HTTP (add the algorithm to `ALGORITHMS` in `app/loadtest.py`), on mains power.

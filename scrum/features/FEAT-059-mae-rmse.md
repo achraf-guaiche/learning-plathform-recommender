@@ -1,6 +1,6 @@
 # FEAT-059: MAE and RMSE
 
-**Status:** Review · **Sprint:** 6 · **Points:** 2 · **Branch:** `feature/FEAT-059-mae-rmse`
+**Status:** Done · **Sprint:** 6 · **Points:** 2 · **Branch:** `feature/FEAT-059-mae-rmse`
 **Specification section:** "Offline evaluation" (MAE, RMSE: how close are predicted ratings?)
 
 ## User story
