@@ -1,6 +1,6 @@
 # FEAT-027: Multilingual embeddings
 
-**Status:** Review · **Sprint:** 5 · **Points:** 5 · **Branch:** `feature/FEAT-027-embeddings`
+**Status:** Done · **Sprint:** 5 · **Points:** 5 · **Branch:** `feature/FEAT-027-embeddings`
 **Specification section:** "Content-based"; course chapter 3
 
 ## User story

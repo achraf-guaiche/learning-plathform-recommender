@@ -59,7 +59,7 @@ Velocity was 31, 36, 33 and 38 points in sprints 1 to 4: sprints are planned at 
 | ID | Item | Priority | Points | Sprint | Status |
 | --- | --- | --- | --- | --- | --- |
 | FEAT-026 | Tag multi-hot, TF-IDF, recency, Rocchio, block combination, video signals | Must | 8 | 4 | Done |
-| FEAT-027 | Multilingual embeddings and MMR re-ranking | Must | 5 | 5 | Review |
+| FEAT-027 | Multilingual embeddings and MMR re-ranking | Must | 5 | 5 | Done |
 
 ## Epic 6: Collaborative and factorization (sprint 5)
 
@@ -74,7 +74,7 @@ Velocity was 31, 36, 33 and 38 points in sprints 1 to 4: sprints are planned at 
 
 | ID | Item | Priority | Points | Sprint | Status |
 | --- | --- | --- | --- | --- | --- |
-| FEAT-032 | Pointwise BCE, pairwise logistic and hinge | Must | 5 | 5 | To do |
+| FEAT-032 | Pointwise BCE, pairwise logistic and hinge | Must | 5 | 5 | Review |
 | FEAT-033 | BPR-MF with four negative samplers; WARP | Must | 8 | 6 | To do |
 | FEAT-034 | ListNet | Must | 3 | 7 | To do |
 | FEAT-035 | LambdaRank and LambdaMART **(gap: LightGBM)** | Must | 5 | 7 | To do |

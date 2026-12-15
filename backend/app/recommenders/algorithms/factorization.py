@@ -356,6 +356,11 @@ def waves(learner: Positions, content: Positions, shape: tuple[int, int]) -> lis
     return result
 
 
+def check_finite(found: Factors) -> None:
+    if not all(np.isfinite(getattr(found, f.name)).all() for f in fields(found)):
+        raise CannotLearn("The numbers grew without limit. Choose a lower rate.")
+
+
 def descend(found: Factors, data: Observed, rate: float, regularization: float) -> None:
     """One epoch: each rating corrects its learner and its content, in this order."""
     shape = len(found.learner_bias), len(found.content_bias)
@@ -378,8 +383,7 @@ def descend(found: Factors, data: Observed, rate: float, regularization: float) 
             found.learners[u] = p + rate * (error * q - regularization * p)
             found.contents[i] = q + rate * (error * p - regularization * q)
             start = end
-    if not all(np.isfinite(getattr(found, f.name)).all() for f in fields(found)):
-        raise CannotLearn("The numbers grew without limit. Choose a lower rate.")
+    check_finite(found)
 
 
 @register
@@ -486,6 +490,19 @@ def days_used(data: Dataset) -> csr_array:
     return csr_array((counts.astype(np.float64), (rows, columns)), shape=data.shape)
 
 
+def used_and_kept(data: Dataset) -> tuple[csr_array, Observed]:
+    """All that each learner used, and the same without what they rejected.
+
+    Used then rejected: like never used, but still not suggested again.
+    """
+    used = days_used(data)
+    observed = _rows(used)
+    if len(observed.rating):
+        bad = np.asarray(rejected(data)[observed.learner, observed.content]).ravel()
+        observed = observed.only(bad == 0)
+    return csr_array(used, dtype=np.float32), observed
+
+
 def solve_implicit(
     mine: Positions,
     other: Positions,
@@ -523,13 +540,7 @@ class ImplicitAls(RankingOnly):
     reason = "Matches the pattern of what you used"
 
     def _read(self, data: Dataset) -> tuple[csr_array, Observed]:
-        used = days_used(data)
-        observed = _rows(used)
-        if len(observed.rating):
-            # Used then rejected: like never used, but still not suggested again.
-            bad = np.asarray(rejected(data)[observed.learner, observed.content]).ravel()
-            observed = observed.only(bad == 0)
-        return csr_array(used, dtype=np.float32), observed
+        return used_and_kept(data)
 
     def _learn(self, data: Observed, shape: tuple[int, int], params: ImplicitAlsParams) -> Factors:
         rng = np.random.default_rng(params.seed)
