@@ -1,4 +1,5 @@
 import uuid
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
@@ -113,6 +114,27 @@ def test_learners_without_a_number_are_left_out() -> None:
     assert found["c"] == (1, None, None, 1)  # no interval from one learner
 
 
+def test_errors_of_predicted_ratings() -> None:
+    errors = np.array([1, -2, 0.5])
+    assert metrics.mae(errors) == pytest.approx(3.5 / 3)
+    assert metrics.mean_squared(errors) == pytest.approx((1 + 4 + 0.25) / 3)
+    assert metrics.rmse(errors) == pytest.approx(1.322876, abs=1e-6)  # root of 1.75
+    nothing = np.array([], dtype=np.float64)
+    assert np.isnan(metrics.mae(nothing))
+    assert np.isnan(metrics.rmse(nothing))
+
+
+def test_rmse_is_the_root_of_the_average_of_squares() -> None:
+    squares = np.random.default_rng(0).uniform(0, 4, 100)
+    averaged = metrics.estimate({"squares": squares}, seed=1)["squares"]
+    found = metrics.root(averaged)
+    assert found.value == pytest.approx(squares.mean() ** 0.5, abs=1e-6)
+    assert found.low == pytest.approx(averaged.low**0.5, abs=1e-6)  # type: ignore[operator]
+    assert found.high == pytest.approx(averaged.high**0.5, abs=1e-6)  # type: ignore[operator]
+    assert found.learners == 100
+    assert metrics.root(metrics.Estimate(4, None, None, 1)) == (2, None, None, 1)
+
+
 # The split
 
 
@@ -186,6 +208,7 @@ def test_what_there_is_to_find(session: Session) -> None:
     did(session, user, items["opened"], "open", at=DURING)
     opinion(session, user, items["rated"], DURING, rating=4)
     opinion(session, user, items["badly rated"], DURING, rating=3)
+    opinion(session, user, items["opened"], BEFORE, rating=2)  # known when the part starts
     # Kept before, finished now: not a discovery.
     did(session, user, items["known"], "favorite", True, at=BEFORE)
     did(session, user, items["known"], "complete", 1.0, at=DURING)
@@ -199,6 +222,9 @@ def test_what_there_is_to_find(session: Session) -> None:
 
     assert found("validation") == [{"finished", "kept", "rated"}]
     assert found("test") == [{"later"}]
+    ratings = prepare(session, "validation").ratings
+    assert ratings == {str(user.id): {str(items["rated"].id): 4, str(items["badly rated"].id): 3}}
+    assert prepare(session, "test").ratings == {}
 
     # Someone who withdraws disappears.
     user.consent_at = None
@@ -390,6 +416,56 @@ def test_the_fallback_is_counted(session: Session) -> None:
     assert coverage == [0.25, 1]
 
 
+GUESSES = {"a": 3.0, "b": 3.5}
+
+
+class Guessing(Random):
+    """Predicts the ratings of two contents, and of no other."""
+
+    def predict_rating(self, user_id: str, content_id: str) -> float | None:
+        return GUESSES.get(content_id)
+
+
+@pytest.mark.usefixtures("fixed_split")
+def test_predicted_ratings_are_compared_with_given_ones(session: Session) -> None:
+    item = old_content(session, "Item")
+    one, two = learner(session, LONG_AGO), learner(session, LONG_AGO)
+    did(session, one, item, "complete", 1.0, at=DURING)
+    problem = replace(
+        prepare(session),
+        ratings={str(one.id): {"a": 4, "b": 2, "c": 5}, str(two.id): {"a": 1}},
+    )
+    simulated = {**problem.simulated, str(two.id): True}
+    problem = replace(problem, simulated=simulated)
+    params, options = Random.params_model(), ListOptions()
+    guessing = evaluation.measure(problem, Guessing, params, options, [2])
+    # Errors -1 and 1.5, "c" cannot be predicted; then 2.
+    assert guessing.ratings["mae"] == pytest.approx([1.25, 2])
+    assert guessing.ratings["mean_squared"] == pytest.approx([1.625, 4])
+    assert guessing.ratings["predicted"] == pytest.approx([2 / 3, 1])
+    silent = evaluation.measure(problem, Random, params, options, [2])
+    assert silent.ratings == {}
+
+    contenders = [
+        evaluation.Contender("random", None, silent),
+        evaluation.Contender("guessing", None, guessing),
+    ]
+    rows = {
+        (row.algorithm, row.metric, row.learner_group): row
+        for row in evaluation.summarize(problem, contenders, [2], 1)
+        if row.metric in ("mae", "rmse", "predicted")
+    }
+    assert {key for key in rows if key[0] == "random"} == set()
+    assert rows["guessing", "mae", "all"].value == pytest.approx((1.25 + 2) / 2)
+    assert rows["guessing", "rmse", "all"].value == pytest.approx(((1.625 + 4) / 2) ** 0.5)
+    assert rows["guessing", "predicted", "all"].value == pytest.approx((2 / 3 + 1) / 2)
+    assert rows["guessing", "mae", "real"].value == 1.25
+    assert rows["guessing", "rmse", "simulated"].value == 2
+    assert {row.k for row in rows.values()} == {None}
+    assert rows["guessing", "mae", "all"].learners == 2
+    assert rows["guessing", "mae", "all"].gain is None
+
+
 # A whole evaluation
 
 
@@ -460,6 +536,9 @@ def test_the_same_settings_give_the_same_results(client: TestClient, session: Se
     assert ndcg["gain"] == pytest.approx(difference, abs=1e-5)
     assert rows["unique_learners", "ndcg", 10]["gain"] is None
     assert rows["random", "fit_s", None]["learners"] is None
+    # None of them predicts a rating.
+    assert not {metric for _, metric, _ in rows} & {"mae", "rmse", "predicted"}
+    assert data["ratings"] > 0
     assert {r["learner_group"] for r in shown["results"]} == {"all", "simulated"}
 
 

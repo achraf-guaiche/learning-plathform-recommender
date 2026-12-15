@@ -53,6 +53,19 @@ Algorithms learned from 70,585 ratings by 453 people, before 18 August 2013.
 | Time decay | 0.015 [0.008, 0.025] | **-0.245 [-0.289, -0.203]** | 0.015 [0.000, 0.051] | **-0.088 [-0.163, -0.004]** | 0.001 | 0.3% | 0% |
 | Random | 0.008 [0.002, 0.014] | **-0.253 [-0.295, -0.210]** | 0.000 [0.000, 0.000] | **-0.102 [-0.173, -0.038]** | 0.001 | 11.5% | 0% |
 
+#### Predicted ratings
+
+106 people gave 15,125 ratings in it. Lower is better.
+
+| Algorithm | MAE | Difference with Bayesian average | RMSE | Predicted |
+| --- | --- | --- | --- | --- |
+| Factorization (SGD) | 0.662 [0.554, 0.774] | **-0.107 [-0.225, -0.025]** | 0.919 [0.744, 1.082] | 9% |
+| Factorization (explicit ALS) | 0.664 [0.526, 0.795] | -0.104 [-0.235, 0.006] | 0.943 [0.747, 1.109] | 9% |
+| Biases only | 0.666 [0.544, 0.783] | -0.103 [-0.237, 0.010] | 0.933 [0.763, 1.092] | 9% |
+| Similar learners (User-KNN) | 0.710 [0.561, 0.828] | -0.059 [-0.233, 0.088] | 1.000 [0.839, 1.135] | 9% |
+| Contents rated alike (Item-KNN) | 0.717 [0.568, 0.846] | -0.052 [-0.218, 0.074] | 0.996 [0.810, 1.149] | 9% |
+| Bayesian average | 0.756 [0.707, 0.809] |  | 0.978 [0.910, 1.048] | 84% |
+
 ### Test: 19 November 2016 to 24 September 2018
 
 95 people rated something new 4 or more, of whom **9 known** and 86 new. The catalog had 9,388 movies.
@@ -87,6 +100,19 @@ Algorithms learned from 70,585 ratings by 453 people, before 18 August 2013.
 | Sliding window | 0.011 [0.005, 0.019] | **-0.210 [-0.258, -0.166]** | 0.000 [0.000, 0.000] | -0.059 [-0.176, 0.000] | 0.001 | 0.3% | 4% |
 | Time decay | 0.009 [0.003, 0.016] | **-0.212 [-0.259, -0.169]** | 0.000 [0.000, 0.000] | -0.059 [-0.176, 0.000] | 0.001 | 0.3% | 0% |
 | Random | 0.005 [0.001, 0.009] | **-0.217 [-0.266, -0.170]** | 0.000 [0.000, 0.000] | -0.059 [-0.176, 0.000] | 0.001 | 9.5% | 0% |
+
+#### Predicted ratings
+
+96 people gave 15,126 ratings in it. Lower is better.
+
+| Algorithm | MAE | Difference with Bayesian average | RMSE | Predicted |
+| --- | --- | --- | --- | --- |
+| Factorization (SGD) | 0.708 [0.529, 0.873] | +0.000 [-0.068, 0.063] | 0.936 [0.734, 1.122] | 3% |
+| Biases only | 0.713 [0.543, 0.864] | +0.006 [-0.144, 0.124] | 0.956 [0.774, 1.109] | 3% |
+| Similar learners (User-KNN) | 0.746 [0.560, 0.929] | +0.038 [-0.175, 0.199] | 0.981 [0.783, 1.141] | 3% |
+| Factorization (explicit ALS) | 0.751 [0.568, 0.932] | +0.044 [-0.125, 0.214] | 0.992 [0.783, 1.179] | 3% |
+| Bayesian average | 0.776 [0.719, 0.836] |  | 1.004 [0.920, 1.090] | 69% |
+| Contents rated alike (Item-KNN) | 0.871 [0.640, 1.140] | **+0.163 [0.053, 0.277]** | 1.182 [0.859, 1.554] | 3% |
 
 ## Split by person
 
@@ -135,6 +161,19 @@ Algorithms learned from 70,856 ratings by 610 people.
 | Factorization (explicit ALS) | 0.001 [0.000, 0.002] | **-0.074 [-0.086, -0.063]** | 0.000 | 1.1% | 0% |
 | Biases only | 0.000 [0.000, 0.001] | **-0.074 [-0.086, -0.063]** | 0.000 | 0.2% | 0% |
 
+#### Predicted ratings
+
+610 people gave 15,125 ratings in it. Lower is better.
+
+| Algorithm | MAE | Difference with Bayesian average | RMSE | Predicted |
+| --- | --- | --- | --- | --- |
+| Factorization (SGD) | 0.719 [0.694, 0.745] | **-0.077 [-0.095, -0.059]** | 0.946 [0.911, 0.982] | 97% |
+| Biases only | 0.724 [0.698, 0.750] | **-0.072 [-0.091, -0.053]** | 0.948 [0.914, 0.985] | 97% |
+| Factorization (explicit ALS) | 0.744 [0.718, 0.775] | **-0.051 [-0.072, -0.031]** | 0.986 [0.948, 1.028] | 97% |
+| Contents rated alike (Item-KNN) | 0.777 [0.751, 0.807] | -0.016 [-0.040, 0.007] | 1.039 [1.002, 1.077] | 93% |
+| Similar learners (User-KNN) | 0.786 [0.760, 0.814] | -0.008 [-0.030, 0.015] | 1.032 [0.998, 1.068] | 95% |
+| Bayesian average | 0.796 [0.769, 0.824] |  | 1.017 [0.980, 1.052] | 97% |
+
 ### Test: the last 15% of each person
 
 580 people rated something 4 or more in it. The catalog had 9,742 movies.
@@ -169,6 +208,19 @@ Algorithms learned from 70,856 ratings by 610 people.
 | Random | 0.001 [0.000, 0.002] | **-0.054 [-0.064, -0.044]** | 0.002 | 44.8% | 0% |
 | Biases only | 0.000 [0.000, 0.001] | **-0.054 [-0.064, -0.045]** | 0.000 | 0.2% | 0% |
 | Factorization (explicit ALS) | 0.000 [0.000, 0.000] | **-0.055 [-0.065, -0.045]** | 0.000 | 1.1% | 0% |
+
+#### Predicted ratings
+
+610 people gave 14,855 ratings in it. Lower is better.
+
+| Algorithm | MAE | Difference with Bayesian average | RMSE | Predicted |
+| --- | --- | --- | --- | --- |
+| Factorization (SGD) | 0.737 [0.710, 0.764] | **-0.074 [-0.094, -0.052]** | 0.968 [0.931, 1.004] | 96% |
+| Biases only | 0.741 [0.714, 0.769] | **-0.070 [-0.092, -0.047]** | 0.973 [0.939, 1.011] | 96% |
+| Factorization (explicit ALS) | 0.769 [0.742, 0.800] | **-0.042 [-0.063, -0.018]** | 1.014 [0.976, 1.055] | 96% |
+| Contents rated alike (Item-KNN) | 0.793 [0.763, 0.825] | -0.018 [-0.044, 0.009] | 1.059 [1.017, 1.107] | 91% |
+| Similar learners (User-KNN) | 0.800 [0.772, 0.829] | -0.010 [-0.034, 0.015] | 1.064 [1.025, 1.105] | 94% |
+| Bayesian average | 0.811 [0.784, 0.839] |  | 1.025 [0.987, 1.064] | 96% |
 
 ## Settings compared
 
@@ -328,6 +380,12 @@ algorithm is then measured on the test part: choosing there would make it look b
 - **Fallback** is the share of lists completed by Popularity. An algorithm marked \* gave no
   suggestion at all: MovieLens lacks what it needs (clicks, plays), or too little happened in its
   time window. Its line is Popularity's, and says nothing about it.
+- **Predicted ratings:** only the algorithms that predict a rating, compared with the ratings
+  given in the part. MAE is the average distance between the two, RMSE counts large mistakes
+  more. Both are calculated for each person, then averaged: each person counts the same. A rating
+  that cannot be predicted is left out; **Predicted** says how many were, on average for each
+  person. The difference is calculated on the people for whom both algorithms predicted
+  something. In bold: the interval excludes 0; below 0 is better.
 - Relevant means rated 4 or more. A rating counts as opening the movie. Genres are the tags, and the
   first one is the category. There are no topics, dislikes, favorites nor watching time.
 - A movie is in the catalog from the year after its release, or from its first rating.

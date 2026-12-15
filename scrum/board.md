@@ -2,8 +2,7 @@
 
 | To do | In progress | Review | Done |
 | --- | --- | --- | --- |
-| FEAT-059 MAE and RMSE | | | |
-| FEAT-050 Load test | | | |
+| FEAT-050 Load test | | FEAT-059 MAE and RMSE | |
 | FEAT-033 BPR samplers and WARP | | | |
 | FEAT-034 ListNet | | | |
 | FEAT-035 LambdaRank and LambdaMART | | | |

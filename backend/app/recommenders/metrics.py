@@ -1,4 +1,5 @@
-"""Numbers that say how good lists are. Relevance is yes or no, and lists are best first.
+"""Numbers that say how good lists, or predicted ratings, are. Relevance is yes or no, and lists
+are best first.
 
 NaN means that a number has no meaning for a learner, who is then left out of its average.
 """
@@ -49,6 +50,20 @@ def self_information(interested: int, learners: int) -> float:
     return -log2((interested + 1) / (learners + 1))
 
 
+def mae(errors: NDArray[np.float64]) -> float:
+    """Mean absolute error: how far predicted ratings are from the given ones, on average."""
+    return float(np.abs(errors).mean()) if len(errors) else np.nan
+
+
+def mean_squared(errors: NDArray[np.float64]) -> float:
+    return float(np.square(errors).mean()) if len(errors) else np.nan
+
+
+def rmse(errors: NDArray[np.float64]) -> float:
+    """Root mean squared error: like MAE, but a large error counts more than two small ones."""
+    return float(np.sqrt(mean_squared(errors)))
+
+
 class Estimate(NamedTuple):
     value: float
     low: float | None
@@ -92,3 +107,12 @@ def estimate[K](
             low, high = (round(float(limit), 6) for limit in limits)
         result[key] = Estimate(round(value, 6), low, high, count)
     return result
+
+
+def root(found: Estimate) -> Estimate:
+    """RMSE from an average of mean squared errors. The root keeps the order, so the limits of the
+    interval are the roots of its limits."""
+    low, high = (
+        None if limit is None else round(limit**0.5, 6) for limit in (found.low, found.high)
+    )
+    return Estimate(round(found.value**0.5, 6), low, high, found.learners)
