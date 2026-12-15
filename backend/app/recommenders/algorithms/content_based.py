@@ -12,7 +12,8 @@ there is no list, and the fallback answers.
 
 from abc import abstractmethod
 from bisect import bisect_left
-from typing import Any
+from threading import local
+from typing import Any, NamedTuple
 
 import numpy as np
 from numpy.typing import NDArray
@@ -66,6 +67,15 @@ def rejected(data: Dataset) -> csr_array:
     return csr_array((total > 0).astype(np.float64))
 
 
+class Profile(NamedTuple):
+    """What a list and its reasons need to know about one learner."""
+
+    past: NDArray[np.int32]
+    weights: Dense
+    liked: csr_array  # the contents of `past`, one row each
+    interests: Dense
+
+
 class ContentBased(Recommender):
     family = "content"
 
@@ -78,6 +88,7 @@ class ContentBased(Recommender):
     history: csr_array  # weight of each content in the profile of each learner
     chosen: csr_array  # 1 for each topic chosen by each learner
     topic_weight: Dense  # one per learner
+    _latest: local  # the profile of the learner being answered, one for each thread
 
     @abstractmethod
     def space(self, data: Dataset, topics: list[str], params: Any) -> tuple[csr_array, csr_array]:
@@ -92,6 +103,7 @@ class ContentBased(Recommender):
         return np.asarray((history > 0).sum(axis=1) == 0, dtype=np.float64).ravel()
 
     def fit(self, data: Dataset, params: Any) -> None:
+        self._latest = local()
         self.content_ids, self.user_ids = data.item_ids, data.user_ids
         self.titles = [item.title for item in data.items]
         names = sorted({topic for chosen in data.interests for topic in chosen})
@@ -127,12 +139,22 @@ class ContentBased(Recommender):
         length = float(np.linalg.norm(total))
         return total * (self.topic_weight[learner] / length) if length > 0 else total
 
+    def _profile(self, learner: int) -> Profile:
+        """Kept until the thread answers another learner: each reason of a list needs it again."""
+        if getattr(self._latest, "learner", None) == learner:
+            kept: Profile = self._latest.profile
+            return kept
+        past, weights = self._past(learner)
+        profile = Profile(past, weights, self.items[past], self._interests(learner))
+        self._latest.learner, self._latest.profile = learner, profile
+        return profile
+
     def recommend(self, user_id: str, n: int) -> list[Scored]:
         learner = self._learner(user_id)
         if learner is None or n <= 0:
             return []
-        past, weights = self._past(learner)
-        profile = self._interests(learner) + self.items[past].T @ weights
+        past, weights, liked, interests = self._profile(learner)
+        profile = interests + liked.T @ weights
         length = float(np.linalg.norm(profile))
         if length <= NOTHING:
             return []
@@ -146,9 +168,9 @@ class ContentBased(Recommender):
         if learner is not None:
             position = self.content_ids.index(content_id)
             content = self.items[[position]].toarray().ravel()
-            past, weights = self._past(learner)
-            parts = (self.items[past] @ content) * weights
-            from_topics = float(self._interests(learner) @ content)
+            past, weights, liked, interests = self._profile(learner)
+            parts = (liked @ content) * weights
+            from_topics = float(interests @ content)
             if len(parts) and parts.max() > max(from_topics, 0):
                 return f"Similar to “{self.titles[past[int(parts.argmax())]]}”"
             mine = self._topics_of(self.chosen, learner)
@@ -172,6 +194,7 @@ class ContentBased(Recommender):
         return state
 
     def set_state(self, state: State) -> None:
+        self._latest = local()
         self.content_ids = state["content_ids"].tolist()
         self.titles = state["titles"].tolist()
         self.user_ids = state["user_ids"].tolist()

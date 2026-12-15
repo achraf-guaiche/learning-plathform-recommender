@@ -12,11 +12,13 @@ when many learners ask at once.
 | 4 | FEAT-034 | ListNet (from sprint 7) | 3 | FEAT-032 |
 | 5 | FEAT-035 | LambdaRank and LambdaMART (from sprint 7) | 5 | FEAT-034 |
 | 6 | FEAT-036 | Weighted, adaptive, switching, fallback chain, RRF, cascade (from sprint 7) | 8 | FEAT-050 |
-| 7 | FEAT-037 | Learned stacking; switch off each source to measure its effect (from sprint 7) | 5 | FEAT-036 |
+| 7 | FEAT-060 | Faster lists with many learners at once (found by FEAT-050, done right after it) | 5 | FEAT-050 |
+
+**Change during the sprint:** FEAT-060 was added, and learned stacking (FEAT-037, 5 points) moved to sprint 7.
 
 **Total:** 34 points, against velocities of 31, 36, 33, 38 and 33. Sprint 6 had only 10 points left, as FEAT-031 and
-FEAT-032 were done in sprint 5, so the items of sprint 7 move up. If time is short, FEAT-037 goes back to sprint 7 first,
-then FEAT-035. Sprint 7 then starts the lab (the items of sprint 8).
+FEAT-032 were done in sprint 5, so the items of sprint 7 move up. If time is short, FEAT-035 goes back to
+sprint 7. Sprint 7 then starts the lab (the items of sprint 8).
 
 FEAT-050 comes before the hybrids: with 8 requests at once, nearly every algorithm is already above 300 ms (sprint 5
 review), and a hybrid asks several of them for each list.

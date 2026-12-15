@@ -5,7 +5,7 @@ import os
 import time
 from collections.abc import Iterator
 
-from prometheus_client import REGISTRY, Histogram
+from prometheus_client import REGISTRY, CollectorRegistry, Histogram, multiprocess
 from prometheus_client.core import GaugeMetricFamily
 from prometheus_client.registry import Collector
 from rq import Queue, Worker
@@ -78,3 +78,17 @@ def register_queue_collector() -> None:
     if not _registered and "PROMETHEUS_MULTIPROC_DIR" not in os.environ:
         REGISTRY.register(QueueCollector())
         _registered = True
+
+
+def registry() -> CollectorRegistry:
+    """Everything to report, whichever process of the API answers.
+
+    With PROMETHEUS_MULTIPROC_DIR, each process writes its numbers in this folder, and they are
+    added up here. Without it, there is only one process, and its own numbers are enough.
+    """
+    if "PROMETHEUS_MULTIPROC_DIR" not in os.environ:
+        return REGISTRY
+    everything = CollectorRegistry()
+    multiprocess.MultiProcessCollector(everything)  # type: ignore[no-untyped-call]
+    everything.register(QueueCollector())
+    return everything

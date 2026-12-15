@@ -26,6 +26,10 @@ CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--no-acc
 
 FROM base AS prod
 COPY --from=deps /opt/venv /opt/venv
+# Processes of the API, read by uvicorn. Python only uses one processor in each (FEAT-060).
+# /metrics adds up what each of them writes in this folder.
+ENV WEB_CONCURRENCY=4 PROMETHEUS_MULTIPROC_DIR=/tmp/metrics
+RUN install -d -o app /tmp/metrics
 COPY alembic.ini ./
 COPY app app
 USER app

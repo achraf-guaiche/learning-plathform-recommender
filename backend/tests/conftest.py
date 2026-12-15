@@ -25,6 +25,7 @@ from app.main import create_app  # noqa: E402
 from app.queueing import get_redis  # noqa: E402
 from app.recommenders import encoder  # noqa: E402
 from app.services import recommendations, serving, similar  # noqa: E402
+from app.services.cards import cards  # noqa: E402
 
 
 @pytest.fixture(scope="session")
@@ -74,6 +75,7 @@ def empty_redis() -> None:
 def empty_caches(monkeypatch: pytest.MonkeyPatch) -> None:
     """What the API keeps in memory between requests. No test depends on the speed of storage."""
     recommendations.popularity.clear()
+    cards.clear()
     monkeypatch.setattr(serving, "models", serving.ModelCache())
     monkeypatch.setattr(serving, "WAIT_S", 10)
     # Another connection cannot see the data of a test: an index made in the background would be

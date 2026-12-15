@@ -10,9 +10,9 @@ import threading
 import time
 import uuid
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
-from sqlalchemy import ARRAY, Text, Uuid, and_, any_, cast, func, or_, select
+from sqlalchemy import Text, and_, cast, func, or_, select
 from sqlalchemy.orm import Session
 
 from app.config import get_settings
@@ -33,7 +33,9 @@ from app.recommenders.base import Scored
 from app.recommenders.dataset import allowed_learners
 from app.recommenders.listing import LEVELS, Info, Listing, allowed_levels
 from app.recommenders.options import ListOptions, similarity
+from app.schemas.catalog import ContentSummary
 from app.services import serving, similar
+from app.services.cards import cards
 from app.services.watched import COMPLETE_AT
 
 logger = logging.getLogger(__name__)
@@ -48,6 +50,7 @@ class Item:
     content_id: str
     score: float
     reason: str
+    content: ContentSummary  # shared between requests: never change it
 
 
 @dataclass(frozen=True)
@@ -120,25 +123,12 @@ class _Published:
     """What learners may see, read now: a model can be older than the last change."""
 
     db: Session
+    shown: dict[str, ContentSummary] = field(default_factory=dict)  # all those described
 
     def describe(self, ids: Sequence[str]) -> dict[str, Info]:
-        rows = self.db.execute(
-            select(Content.id, Content.category_id, Content.level)
-            .add_columns(func.array_agg(content_tags.c.tag_id))
-            .outerjoin(content_tags, content_tags.c.content_id == Content.id)
-            .where(
-                # One array: thousands of separate values are slow to send.
-                Content.id == any_(cast([uuid.UUID(id_) for id_ in ids], ARRAY(Uuid))),
-                Content.status == Status.PUBLISHED,
-            )
-            .group_by(Content.id)
-        )
-        return {
-            str(id_): Info(
-                category, LEVELS.index(level), frozenset(tag for tag in tags if tag is not None)
-            )
-            for id_, category, level, tags in rows
-        }
+        found = cards.published(self.db, ids)
+        self.shown.update({id_: card.summary for id_, card in found.items()})
+        return {id_: card.info for id_, card in found.items()}
 
     def count_categories(self) -> int:
         categories = select(func.count(Content.category_id.distinct()))
@@ -191,14 +181,15 @@ def for_user(db: Session, user: User, limit: int | None = None) -> Found:
     published = serving.live(db)
     options = published.options if published else ListOptions()
     refused, finished, level = _history(db, user.id)
+    catalog = _Published(db)
     listing = Listing(
-        _Published(db),
+        catalog,
         limit or options.top_n,
         options,
         refused | finished if options.exclude_completed else refused,
     )
     if not _tracked(user):
-        return _from_topics(db, user, listing)
+        return _from_topics(db, user, catalog, listing)
 
     levels = allowed_levels(options, level)
     run_id, problem = None, None
@@ -222,7 +213,12 @@ def for_user(db: Session, user: User, limit: int | None = None) -> Found:
     if options.fallback == "popularity" or problem is not None:
         listing.complete(popularity.get(db), levels)
     items = [
-        Item(c.content_id, c.score, reasons.get(c.content_id) or _popular_reason(c.score))
+        Item(
+            c.content_id,
+            c.score,
+            reasons.get(c.content_id) or _popular_reason(c.score),
+            catalog.shown[c.content_id],
+        )
         for c in listing.chosen
     ]
     added = len(items) - from_model
@@ -243,7 +239,7 @@ def for_user(db: Session, user: User, limit: int | None = None) -> Found:
     return Found(log_id, published.algorithm, published.version, items)
 
 
-def _from_topics(db: Session, user: User, listing: Listing) -> Found:
+def _from_topics(db: Session, user: User, catalog: _Published, listing: Listing) -> Found:
     """Popular contents of the topics chosen, then the others. Nothing is recorded."""
     popular = popularity.get(db)
     tagged = select(content_tags.c.content_id).where(content_tags.c.tag_id.in_(user.interests))
@@ -260,13 +256,16 @@ def _from_topics(db: Session, user: User, listing: Listing) -> Found:
             else "Popular in your topics"
             if c.score > 0
             else "New in your topics",
+            catalog.shown[c.content_id],
         )
         for position, c in enumerate(listing.chosen)
     ]
     return Found(None, TOPICS if count else UniqueLearners.name, None, items)
 
 
-def _similar(db: Session, content: Content, hidden: set[str], n: int) -> tuple[str, list[Scored]]:
+def _similar(
+    db: Session, content: ContentSummary, hidden: set[str], n: int
+) -> tuple[str, list[Scored]]:
     """By words, tags and category when the index knows this content, else by shared tags."""
     if found := similar.index.get(db):
         ranked = found.closest(str(content.id), n, hidden)
@@ -286,19 +285,20 @@ def _similar(db: Session, content: Content, hidden: set[str], n: int) -> tuple[s
     own = frozenset(labels)
     ordered = sorted(
         # Among equals, the same category first.
-        (-similarity(own, frozenset(tags)), category != content.category_id, str(id_))
+        (-similarity(own, frozenset(tags)), category != content.category.id, str(id_))
         for id_, category, tags in rows
         if str(id_) not in hidden
     )
     return SHARED_TAGS, [Scored(id_, -negative) for negative, _, id_ in ordered[:n]]
 
 
-def similar_to(db: Session, user: User, content: Content, limit: int | None = None) -> Found:
+def similar_to(db: Session, user: User, content: ContentSummary, limit: int | None = None) -> Found:
     started = time.perf_counter()
     refused, finished, _ = _history(db, user.id)
     algorithm, ranked = _similar(db, content, refused | finished, limit or ListOptions().top_n)
     # Read now: the index can be older than the last change.
-    infos = _Published(db).describe([s.content_id for s in ranked])
+    catalog = _Published(db)
+    infos = catalog.describe([s.content_id for s in ranked])
     labels = {tag.id: tag.label for tag in content.tags}
     items = []
     for scored in ranked:
@@ -308,11 +308,12 @@ def similar_to(db: Session, user: User, content: Content, limit: int | None = No
         shared = sorted(labels[tag] for tag in info.tags if tag in labels)[:2]
         if shared:
             reason = "Also about " + " and ".join(shared)
-        elif info.category == content.category_id:
+        elif info.category == content.category.id:
             reason = "In the same category"
         else:
             reason = "Described with similar words"
-        items.append(Item(scored.content_id, scored.score, reason))
+        shown = catalog.shown[scored.content_id]
+        items.append(Item(scored.content_id, scored.score, reason, shown))
     log_id = None
     if _tracked(user):
         log_id = _record(db, user, items, started, source="similar", similar_to=content.id)

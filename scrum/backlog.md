@@ -79,12 +79,12 @@ Velocity was 31, 36, 33 and 38 points in sprints 1 to 4: sprints are planned at 
 | FEAT-034 | ListNet | Must | 3 | 6 | To do |
 | FEAT-035 | LambdaRank and LambdaMART **(gap: LightGBM)** | Must | 5 | 6 | To do |
 
-## Epic 8: Hybrids (sprint 6)
+## Epic 8: Hybrids (sprints 6 and 7)
 
 | ID | Item | Priority | Points | Sprint | Status |
 | --- | --- | --- | --- | --- | --- |
 | FEAT-036 | Weighted, adaptive, switching, fallback chain, RRF, cascade | Must | 8 | 6 | To do |
-| FEAT-037 | Learned stacking; switch off each source to measure its effect | Must | 5 | 6 | To do |
+| FEAT-037 | Learned stacking; switch off each source to measure its effect | Must | 5 | 7 | To do |
 
 ## Epic 9: Lab (sprint 8)
 
@@ -107,8 +107,8 @@ Velocity was 31, 36, 33 and 38 points in sprints 1 to 4: sprints are planned at 
 | FEAT-047 | Online metrics, Replay and IPS | Must | 5 | 9 | To do |
 | FEAT-048 | Pseudonymized CSV export | Must | 2 | 9 | To do |
 | FEAT-049 | Daily backups and restore test | Should | 3 | 9 | To do |
-| FEAT-050 | Load test: target dataset size, p95 under 300 ms | Must | 3 | 6 | Review |
-| FEAT-060 | Faster lists with many learners at once: find the cost of a list, several API processes with correct metrics **(found by FEAT-050)** | Must | 5 | 6 | To do |
+| FEAT-050 | Load test: target dataset size, p95 under 300 ms | Must | 3 | 6 | Done |
+| FEAT-060 | Faster lists with many learners at once: find the cost of a list, several API processes with correct metrics **(found by FEAT-050)** | Must | 5 | 6 | Review |
 | FEAT-051 | Lab mode for chosen learners | Could | 2 | 10 | To do |
 
 ## Epic 11: Extensions (sprints 10 to 12)

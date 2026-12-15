@@ -1,3 +1,4 @@
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import replace
 from datetime import UTC, datetime
 from typing import Any
@@ -12,7 +13,7 @@ from sqlalchemy.orm import Session
 from app.models import Content, EventType, Status, User
 from app.recommenders import artifact, registry
 from app.recommenders.algorithms import content_based
-from app.recommenders.base import Recommender
+from app.recommenders.base import Recommender, Scored
 from app.recommenders.dataset import EVENT_TYPES, Dataset, Events, Item
 from app.recommenders.features import (
     BlockParams,
@@ -298,6 +299,62 @@ def test_topics_speak_for_a_new_learner(name: str) -> None:
     assert ranked(model, "silent") == ranked(model, "unknown") == []
     restored = artifact.load(artifact.dump(model))
     assert restored.explain("new", "romans") == "Matches your topics"
+
+
+def test_requests_side_by_side_do_not_mix_learners() -> None:
+    """The profile of a learner is kept between the list and its reasons, for one thread."""
+    data = world(
+        one={"ratings": {"python": 5, "web": 4}},
+        two={"ratings": {"romans": 5}},
+        new={"topics": ("programming",)},
+    )
+    model = fitted("tf_idf", data)
+
+    def answer(learner: str) -> list[tuple[Scored, str]]:
+        return [(s, model.explain(learner, s.content_id)) for s in model.recommend(learner, 5)]
+
+    learners = ["one", "two", "new"]
+    alone = {learner: answer(learner) for learner in learners}
+    assert alone["one"] != alone["two"]
+    # Each reason in the middle of the list of another learner.
+    for scored, reason in alone["one"]:
+        model.recommend("two", 5)
+        assert model.explain("one", scored.content_id) == reason
+    with ThreadPoolExecutor(8) as pool:
+        # Another thread answers someone else: the profile kept by this one stays.
+        mine = model._profile(model.user_ids.index("one"))
+        pool.submit(model.recommend, "two", 5).result()
+        assert model._profile(model.user_ids.index("one")) is mine
+        asked = learners * 100
+        for learner, found in zip(asked, pool.map(answer, asked), strict=True):
+            assert found == alone[learner]
+
+
+def test_nothing_is_left_from_before_a_training() -> None:
+    before, after = world(one={"ratings": {"python": 5}}), world(one={"ratings": {"greece": 5}})
+    model = fitted("tf_idf", before)
+    assert ranked(model, "one")[0] == "functions"
+    expected = fitted("tf_idf", after)
+    model.fit(after, model.params_model())
+    assert model.recommend("one", 5) == expected.recommend("one", 5) != []
+    # The same when a saved model replaces this one.
+    model.fit(before, model.params_model())
+    model.recommend("one", 5)
+    model.set_state(expected.get_state())
+    assert model.recommend("one", 5) == expected.recommend("one", 5)
+
+
+def test_similar_contents_have_the_cosine_of_their_blocks() -> None:
+    items = world(one={}).items
+    rows, _ = blocks(items, BlockParams())
+    expected = cosines(rows)[IDS.index("python")]
+    found = similar.Index(items).closest("python", 10, {"web"})
+    assert found
+    assert {s.content_id: s.score for s in found} == {
+        id_: pytest.approx(expected[place])
+        for place, id_ in enumerate(IDS)
+        if id_ not in ("python", "web") and expected[place] >= similar.MIN_SCORE
+    }
 
 
 def test_a_word_in_common_is_not_the_topic() -> None:

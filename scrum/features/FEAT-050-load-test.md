@@ -1,6 +1,6 @@
 # FEAT-050: Load test
 
-**Status:** Review · **Sprint:** 6 · **Points:** 3 · **Branch:** `feature/FEAT-050-load-test`
+**Status:** Done · **Sprint:** 6 · **Points:** 3 · **Branch:** `feature/FEAT-050-load-test`
 **Specification section:** non-functional requirements (recommendation response under 300 ms, p95)
 
 ## User story

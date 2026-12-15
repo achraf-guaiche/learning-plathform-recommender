@@ -65,17 +65,23 @@ def pick(
         return result
     # Scores have any scale: bring them between 0 and 1.
     top, low = remaining[0].score, remaining[: WINDOW + 1][-1].score
-    closest = {c.content_id: 0.0 for c in remaining}
-    compared = dict.fromkeys(closest, 0)  # how many of `result` are in `closest`
+    weight = options.diversity_lambda
+    gained = {
+        c.content_id: weight * ((max(c.score, low) - low) / (top - low) if top > low else 1.0)
+        for c in remaining
+    }
+    closest = dict.fromkeys(gained, 0.0)
+    compared = dict.fromkeys(gained, 0)  # how many of `result` are in `closest`
 
     def value(candidate: Candidate) -> float:
         key = candidate.content_id
+        near = closest[key]
         for other in result[compared[key] :]:
-            closest[key] = max(closest[key], similarity(candidate.tags, other.tags))
-        compared[key] = len(result)
-        relevance = (max(candidate.score, low) - low) / (top - low) if top > low else 1.0
-        weight = options.diversity_lambda
-        return weight * relevance - (1 - weight) * closest[key]
+            alike = similarity(candidate.tags, other.tags)
+            if alike > near:
+                near = alike
+        closest[key], compared[key] = near, len(result)
+        return gained[key] - (1 - weight) * near
 
     while len(result) < n:
         window = []
