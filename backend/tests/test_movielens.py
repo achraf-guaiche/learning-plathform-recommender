@@ -164,7 +164,29 @@ def test_the_report(crowd: Path, capsys: pytest.CaptureFixture[str]) -> None:
     assert len(parts) == 4
     # Everyone is known in the split by person.
     assert ["known people" in part for part in parts] == [True, True, False, False]
+    predicting = {
+        registry.get(name).label
+        for name in (
+            "bayesian_average",
+            "bias_only",
+            "sgd_factorization",
+            "explicit_als",
+            "user_knn",
+            "item_knn",
+        )
+    }
     for section in parts:
+        section, ratings = section.split("\n#### Predicted ratings\n")
+        cells = [row.split(" | ") for row in ratings.splitlines() if row.startswith("| ")][2:]
+        assert {row[0][2:] for row in cells} == predicting
+        maes = [float(row[1].split()[0]) for row in cells]
+        assert maes == sorted(maes)
+        # People of one taste all give 4.5 or 2.0 here: neighbors can be exact.
+        assert all(0 <= mae < 4.5 for mae in maes)
+        bayesian = maes[[row[0][2:] for row in cells].index("Bayesian average")]
+        for row, mae in zip(cells, maes, strict=True):
+            if abs(mae - bayesian) > 0.1:  # the difference has the sign of the gap
+                assert (float(row[2].strip("*").split()[0]) > 0) == (mae > bayesian)
         rows = [row for row in section.splitlines() if row.startswith("| ")][2:]
         names = [row.split(" | ")[0][2:] for row in rows]
         assert sorted(name.removesuffix(" \\*") for name in names) == sorted(

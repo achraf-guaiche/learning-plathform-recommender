@@ -52,7 +52,7 @@ Velocity was 31, 36, 33 and 38 points in sprints 1 to 4: sprints are planned at 
 | FEAT-024 | "Recommended for you" and "Similar content" with reasons | Must | 3 | 4 | Done |
 | FEAT-025 | Offline evaluation: chronological split, metrics, bootstrap intervals | Must | 8 | 4 | Done |
 | FEAT-058 | MovieLens: a second split, by person, so that algorithms that follow tastes can be compared | Must | 2 | 5 | Done |
-| FEAT-059 | MAE and RMSE: how close predicted ratings are **(gap: in the specification, missing from this backlog)** | Must | 2 | 6 | To do |
+| FEAT-059 | MAE and RMSE: how close predicted ratings are **(gap: in the specification, missing from this backlog)** | Must | 2 | 6 | Review |
 
 ## Epic 5: Content-based (sprints 4 and 5)
 

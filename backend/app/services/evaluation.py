@@ -2,7 +2,8 @@
 
 The activity is cut in three parts, in the order of time. Algorithms learn from the first one only.
 Lists are made for the start of the part that is measured, with the code that makes real ones, and
-compared with what learners finished, kept or rated well during that part.
+compared with what learners finished, kept or rated well during that part. The algorithms that
+predict ratings are also compared with the ratings given during that part.
 
 Limits of what the database keeps: see recommenders/dataset.py. Also, a video skipped to its end is
 "finished" for the website, but not here: only its current state is known, not since when.
@@ -12,7 +13,7 @@ import logging
 import time
 import uuid
 from collections import defaultdict
-from collections.abc import Sequence
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from typing import Any
@@ -47,6 +48,8 @@ GOOD_RATING = 4
 REFERENCES: tuple[type[Recommender], ...] = (UniqueLearners, Random)
 # Compared with Popularity, learner by learner.
 GAINS = {"precision", "recall", "ndcg", "cold_item_recall", "cold_learner_recall"}
+# For each learner: absolute and squared errors, and the share of their ratings predicted.
+RATINGS = ("mae", "mean_squared", "predicted")
 
 
 class UnknownConfig(Exception):
@@ -182,6 +185,7 @@ class Problem:
     popular: list[Scored]
     surprise: dict[str, float]
     learners: dict[str, _Learner]  # only those with something to find
+    ratings: dict[str, dict[str, float]]  # given during the part, by learner, then content
     simulated: dict[str, bool]
     cold_items: set[str]
     cold_learners: set[str]
@@ -222,6 +226,19 @@ def _answers(period: Period) -> dict[str, _Learner]:
     for learner in learners.values():
         learner.relevant -= learner.known
     return learners
+
+
+def _ratings(period: Period) -> dict[str, dict[str, float]]:
+    """The ratings given during the part. There is one for each learner and content."""
+    given: dict[str, dict[str, float]] = defaultdict(dict)
+    for outcome in period.outcomes:
+        if (
+            outcome.kind == "rating"
+            and outcome.at >= period.start
+            and outcome.user_id in period.simulated
+        ):
+            given[outcome.user_id][outcome.content_id] = outcome.value
+    return dict(sorted(given.items()))
 
 
 def prepare(db: Session, run: EvaluationRun) -> Problem:
@@ -267,12 +284,14 @@ def pose(train: Dataset, period: Period) -> Problem:
     simulated = sum(period.simulated[id_] for id_ in learners)
     cold_items = {id_ for id_ in infos if not counts.get(id_)}
     cold_learners = {id_ for id_ in learners if id_ not in warm}
+    ratings = _ratings(period)
     return Problem(
         train=train,
         catalog=_Catalog(infos),
         popular=[Scored(item.id, float(counts.get(item.id, 0))) for item in newest],
         surprise={id_: metrics.self_information(counts.get(id_, 0), len(warm)) for id_ in infos},
         learners=learners,
+        ratings=ratings,
         simulated=period.simulated,
         cold_items=cold_items,
         cold_learners=cold_learners,
@@ -285,6 +304,8 @@ def pose(train: Dataset, period: Period) -> Problem:
             "cold_learners": len(cold_learners),
             "relevant": sum(len(learner.relevant) for learner in learners.values()),
             "unavailable": unavailable,
+            "raters": len(ratings),
+            "ratings": sum(len(given) for given in ratings.values()),
             "items": len(infos),
             "cold_items": len(cold_items),
             "train": train.summary(),
@@ -300,6 +321,8 @@ class Measured:
     """`columns` have one value for each learner, in the order of the problem."""
 
     columns: dict[tuple[str, int], NDArray[np.float64]]
+    # One value for each learner of `Problem.ratings`; empty when no rating was predicted.
+    ratings: dict[str, NDArray[np.float64]]
     lists: list[list[str]]
     costs: dict[str, float]
     own: int  # contents suggested by the algorithm itself, not by the fallback
@@ -358,6 +381,7 @@ def measure(
                 columns[name, k].append(value)
     return Measured(
         columns={key: np.array(values, dtype=np.float64) for key, values in columns.items()},
+        ratings=_rating_errors(problem, model),
         lists=lists,
         own=sum(added),
         costs={
@@ -369,6 +393,27 @@ def measure(
     )
 
 
+def _rating_errors(problem: Problem, model: Recommender) -> dict[str, NDArray[np.float64]]:
+    """A rating that cannot be predicted is left out, never counted as a guess."""
+    columns: dict[str, list[float]] = {name: [] for name in RATINGS}
+    for user_id, given in problem.ratings.items():
+        guesses = [model.predict_rating(user_id, id_) for id_ in given]
+        errors = np.array(
+            [
+                guess - rating
+                for guess, rating in zip(guesses, given.values(), strict=True)
+                if guess is not None
+            ],
+            dtype=np.float64,
+        )
+        columns["mae"].append(metrics.mae(errors))
+        columns["mean_squared"].append(metrics.mean_squared(errors))
+        columns["predicted"].append(len(errors) / len(given))
+    if not any(columns["predicted"]):
+        return {}
+    return {name: np.array(values, dtype=np.float64) for name, values in columns.items()}
+
+
 @dataclass(frozen=True)
 class Contender:
     algorithm: str
@@ -376,12 +421,16 @@ class Contender:
     measured: Measured
 
 
+def _groups(problem: Problem, learners: Iterable[str]) -> dict[str, NDArray[np.bool_]]:
+    simulated = np.array([problem.simulated[id_] for id_ in learners], dtype=np.bool_)
+    return {"all": np.ones_like(simulated), "real": ~simulated, "simulated": simulated}
+
+
 def summarize(
     problem: Problem, contenders: Sequence[Contender], lengths: Sequence[int], seed: int
 ) -> list[EvaluationResult]:
     """The first contender is Popularity, to which the others are compared."""
-    simulated = np.array([problem.simulated[id_] for id_ in problem.learners], dtype=np.bool_)
-    groups = {"all": np.ones_like(simulated), "real": ~simulated, "simulated": simulated}
+    groups = _groups(problem, problem.learners)
     reference = contenders[0].measured
     rows: list[EvaluationResult] = []
     for group, mask in groups.items():
@@ -443,6 +492,44 @@ def summarize(
             if group == "all":
                 for name, cost in contender.measured.costs.items():
                     rows.append(EvaluationResult(**who, metric=name, value=cost))
+    return rows + _rating_rows(problem, contenders, seed)
+
+
+def _rating_rows(
+    problem: Problem, contenders: Sequence[Contender], seed: int
+) -> list[EvaluationResult]:
+    """MAE, RMSE and the share predicted, for the learners who rated something during the part.
+
+    Each learner counts the same, as in the other metrics.
+    """
+    rows = []
+    for group, mask in _groups(problem, problem.ratings).items():
+        if not mask.any():
+            continue
+        estimates = metrics.estimate(
+            {
+                (i, name): column[mask]
+                for i, contender in enumerate(contenders)
+                for name, column in contender.measured.ratings.items()
+            },
+            seed,
+        )
+        for (i, name), found in estimates.items():
+            metric = name
+            if name == "mean_squared":
+                metric, found = "rmse", metrics.root(found)
+            rows.append(
+                EvaluationResult(
+                    algorithm=contenders[i].algorithm,
+                    config_id=contenders[i].config_id,
+                    learner_group=group,
+                    metric=metric,
+                    value=found.value,
+                    low=found.low,
+                    high=found.high,
+                    learners=found.learners,
+                )
+            )
     return rows
 
 

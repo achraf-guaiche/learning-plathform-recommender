@@ -30,6 +30,8 @@ from app.services.evaluation import (
 )
 
 K = 10
+# The simplest prediction of a rating: the others are compared with it.
+RATED = "bayesian_average"
 SPLIT = "70/15/15"
 SEED = 42
 
@@ -119,6 +121,12 @@ LIMITS = """## How to read it
 - **Fallback** is the share of lists completed by Popularity. An algorithm marked \\* gave no
   suggestion at all: MovieLens lacks what it needs (clicks, plays), or too little happened in its
   time window. Its line is Popularity's, and says nothing about it.
+- **Predicted ratings:** only the algorithms that predict a rating, compared with the ratings
+  given in the part. MAE is the average distance between the two, RMSE counts large mistakes
+  more. Both are calculated for each person, then averaged: each person counts the same. A rating
+  that cannot be predicted is left out; **Predicted** says how many were, on average for each
+  person. The difference is calculated on the people for whom both algorithms predicted
+  something. In bold: the interval excludes 0; below 0 is better.
 - Relevant means rated 4 or more. A rating counts as opening the movie. Genres are the tags, and the
   first one is the category. There are no topics, dislikes, favorites nor watching time.
 - A movie is in the catalog from the year after its release, or from its first rating.
@@ -199,13 +207,45 @@ def _table(problem: Problem, measured: dict[str, Measured]) -> list[str]:
     return lines
 
 
+def _ratings_table(problem: Problem, measured: dict[str, Measured]) -> list[str]:
+    predicting = {name: found.ratings for name, found in measured.items() if found.ratings}
+    if not predicting:
+        return []
+    reference = predicting[RATED]["mae"]
+    columns = {}
+    for name, found in predicting.items():
+        columns[name, "mae"], columns[name, "difference"] = found["mae"], found["mae"] - reference
+        columns[name, "squared"] = found["mean_squared"]
+        columns[name, "predicted"] = found["predicted"]
+    estimates = metrics.estimate(columns, SEED)
+    ratings = sum(len(given) for given in problem.ratings.values())
+    lines = [
+        "#### Predicted ratings",
+        "",
+        f"{len(problem.ratings)} people gave {ratings:,} ratings in it. Lower is better.",
+        "",
+        f"| Algorithm | MAE | Difference with {registry.get(RATED).label} | RMSE | Predicted |",
+        "| --- | --- | --- | --- | --- |",
+    ]
+    for name in sorted(predicting, key=lambda name: (estimates[name, "mae"].value, name)):
+        cells = [
+            registry.get(name).label,
+            _interval(estimates[name, "mae"]),
+            "" if name == RATED else _gain(estimates.get((name, "difference"))),
+            _interval(metrics.root(estimates[name, "squared"])),
+            f"{estimates[name, 'predicted'].value:.0%}",
+        ]
+        lines.append(f"| {' | '.join(cells)} |")
+    return [*lines, ""]
+
+
 def _measure_all(problem: Problem, title: str) -> list[str]:
     measured = {}
     for algorithm in (*REFERENCES, *(a for a in registry.all_algorithms() if a not in REFERENCES)):
         print(f"{title}: {algorithm.name}", file=sys.stderr)
         params, options = algorithm.params_model(), ListOptions()
         measured[algorithm.name] = measure(problem, algorithm, params, options, [K])
-    return [*_table(problem, measured), ""]
+    return [*_table(problem, measured), "", *_ratings_table(problem, measured)]
 
 
 def _learned_from(train: Dataset) -> str:
