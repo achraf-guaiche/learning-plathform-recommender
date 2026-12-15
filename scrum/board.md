@@ -2,7 +2,8 @@
 
 | To do | In progress | Review | Done |
 | --- | --- | --- | --- |
-| FEAT-032 First ranking losses | | FEAT-027 Embeddings | FEAT-031 ALS |
+| Sprint 5 review | | FEAT-032 First ranking losses | FEAT-027 Embeddings |
+| | | | FEAT-031 ALS |
 | | | | FEAT-030 Biases, SVD, SGD |
 | | | | FEAT-029 Co-occurrence and similar |
 | | | | FEAT-028 User-KNN and Item-KNN |

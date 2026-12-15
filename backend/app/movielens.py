@@ -66,7 +66,7 @@ the course. Here, other values are compared on the validation part. Only the bes
 algorithm is then measured on the test part: choosing there would make it look better than it is.
 """
 
-Settings = dict[str, str | int]
+Settings = dict[str, str | int | float]
 
 # What the specification asks to test.
 SETTINGS: dict[str, list[Settings]] = {
@@ -89,6 +89,21 @@ SETTINGS: dict[str, list[Settings]] = {
         {"factors": 32, "alpha": 1},
         {"factors": 64},
         {"factors": 128},
+    ],
+    "pointwise_bce": [
+        {"factors": 8},
+        {"factors": 32},
+        {"factors": 32, "contrasts": 4},
+        {"factors": 64},
+    ],
+    "pairwise": [
+        {"loss": "logistic", "factors": 8},
+        {"loss": "logistic", "factors": 32},
+        {"loss": "logistic", "factors": 64},
+        {"loss": "hinge", "factors": 8},
+        {"loss": "hinge", "factors": 32},
+        {"loss": "hinge", "factors": 64},
+        {"factors": 32, "regularization": 0.05},
     ],
 }
 
