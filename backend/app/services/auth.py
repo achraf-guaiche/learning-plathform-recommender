@@ -32,7 +32,7 @@ def _new_token() -> str:
     return secrets.token_urlsafe(32)
 
 
-def _hash_token(token: str) -> str:
+def hash_token(token: str) -> str:
     # A fast hash is enough: the token is random, so it cannot be guessed.
     return hashlib.sha256(token.encode()).hexdigest()
 
@@ -59,7 +59,7 @@ def _start_session(db: Session, user: User) -> str:
     token = _new_token()
     db.add(
         UserSession(
-            user_id=user.id, token_hash=_hash_token(token), expires_at=now + SESSION_LIFETIME
+            user_id=user.id, token_hash=hash_token(token), expires_at=now + SESSION_LIFETIME
         )
     )
     return token
@@ -101,14 +101,14 @@ def find_user_by_session(db: Session, token: str) -> User | None:
         select(User)
         .join(UserSession, UserSession.user_id == User.id)
         .where(
-            UserSession.token_hash == _hash_token(token),
+            UserSession.token_hash == hash_token(token),
             UserSession.expires_at > datetime.now(UTC),
         )
     )
 
 
 def log_out(db: Session, token: str, *, commit: bool = True) -> None:
-    db.execute(delete(UserSession).where(UserSession.token_hash == _hash_token(token)))
+    db.execute(delete(UserSession).where(UserSession.token_hash == hash_token(token)))
     if commit:
         db.commit()
 
@@ -141,7 +141,7 @@ def send_reset_link(db: Session, email: str) -> None:
     token = _new_token()
     db.add(
         PasswordResetToken(
-            user_id=user.id, token_hash=_hash_token(token), expires_at=now + RESET_LIFETIME
+            user_id=user.id, token_hash=hash_token(token), expires_at=now + RESET_LIFETIME
         )
     )
     db.commit()
@@ -161,7 +161,7 @@ def reset_password(db: Session, token: str, password: str) -> None:
     user_id = db.scalar(
         delete(PasswordResetToken)
         .where(
-            PasswordResetToken.token_hash == _hash_token(token),
+            PasswordResetToken.token_hash == hash_token(token),
             PasswordResetToken.expires_at > datetime.now(UTC),
         )
         .returning(PasswordResetToken.user_id)

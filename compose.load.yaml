@@ -1,0 +1,12 @@
+# Added to compose.yaml by scripts/load-test.sh: the API of the production image, as many processes
+# as WEB_CONCURRENCY says (read by uvicorn). Nothing is published on this machine.
+services:
+  api:
+    build:
+      target: prod
+    image: learning-recommender-backend:prod
+    command: [uvicorn, "app.main:app", --host, 0.0.0.0, --port, "8000", --no-access-log]
+    ports: !reset []
+    volumes: !reset []
+    environment:
+      WEB_CONCURRENCY: ${API_PROCESSES:-1}

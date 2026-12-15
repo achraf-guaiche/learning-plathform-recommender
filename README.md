@@ -78,7 +78,7 @@ flowchart LR
 | `frontend/` | Web application (React 19, Vite, TanStack Query, PDF.js) |
 | `e2e/` | Browser tests (Playwright) |
 | `infra/` | Monitoring (Grafana, Prometheus, Loki, Alloy) |
-| `scripts/` | Checks, demo catalog, simulated learners, MovieLens |
+| `scripts/` | Checks, demo catalog, simulated learners, MovieLens, load test |
 | `reports/` | Results of the algorithms |
 | `scrum/` | [How we work](scrum/README.md), [backlog](scrum/backlog.md), [board](scrum/board.md), features, bugs, decisions |
 
@@ -161,7 +161,10 @@ scripts/check.sh                 # everything, about 6 minutes
 scripts/check.sh backend         # or some of: backend, frontend, types, e2e, images
 ```
 
-They cover formatting, types, backend tests on a real PostgreSQL (at least 80% coverage), frontend tests, browser tests
+`scripts/load-test.sh` is separate, and not part of them: it times lists with 10,000 learners and 1 million events, in
+about 25 minutes. Results are in `reports/load-test.md`.
+
+The checks cover formatting, types, backend tests on a real PostgreSQL (at least 80% coverage), frontend tests, browser tests
 with accessibility rules at three widths and in two themes, and the production images. On GitHub, every push runs them
 (`.github/workflows/ci.yml`). To fix formatting:
 

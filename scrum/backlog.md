@@ -52,7 +52,7 @@ Velocity was 31, 36, 33 and 38 points in sprints 1 to 4: sprints are planned at 
 | FEAT-024 | "Recommended for you" and "Similar content" with reasons | Must | 3 | 4 | Done |
 | FEAT-025 | Offline evaluation: chronological split, metrics, bootstrap intervals | Must | 8 | 4 | Done |
 | FEAT-058 | MovieLens: a second split, by person, so that algorithms that follow tastes can be compared | Must | 2 | 5 | Done |
-| FEAT-059 | MAE and RMSE: how close predicted ratings are **(gap: in the specification, missing from this backlog)** | Must | 2 | 6 | Review |
+| FEAT-059 | MAE and RMSE: how close predicted ratings are **(gap: in the specification, missing from this backlog)** | Must | 2 | 6 | Done |
 
 ## Epic 5: Content-based (sprints 4 and 5)
 
@@ -107,7 +107,8 @@ Velocity was 31, 36, 33 and 38 points in sprints 1 to 4: sprints are planned at 
 | FEAT-047 | Online metrics, Replay and IPS | Must | 5 | 9 | To do |
 | FEAT-048 | Pseudonymized CSV export | Must | 2 | 9 | To do |
 | FEAT-049 | Daily backups and restore test | Should | 3 | 9 | To do |
-| FEAT-050 | Load test: target dataset size, p95 under 300 ms | Must | 3 | 6 | To do |
+| FEAT-050 | Load test: target dataset size, p95 under 300 ms | Must | 3 | 6 | Review |
+| FEAT-060 | Faster lists with many learners at once: find the cost of a list, several API processes with correct metrics **(found by FEAT-050)** | Must | 5 | 6 | To do |
 | FEAT-051 | Lab mode for chosen learners | Could | 2 | 10 | To do |
 
 ## Epic 11: Extensions (sprints 10 to 12)
