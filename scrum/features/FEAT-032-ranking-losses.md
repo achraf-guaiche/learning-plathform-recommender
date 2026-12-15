@@ -1,6 +1,6 @@
 # FEAT-032: Pointwise and pairwise ranking losses
 
-**Status:** Review · **Sprint:** 5 · **Points:** 5 · **Branch:** `feature/FEAT-032-ranking-losses`
+**Status:** Done · **Sprint:** 5 · **Points:** 5 · **Branch:** `feature/FEAT-032-ranking-losses`
 **Specification section:** "Learning to rank"; course chapter 6
 
 ## User story
