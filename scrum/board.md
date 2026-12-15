@@ -1,14 +1,15 @@
-# Board: sprint 5
+# Board: sprint 6
 
 | To do | In progress | Review | Done |
 | --- | --- | --- | --- |
-| Sprint 5 review | | FEAT-032 First ranking losses | FEAT-027 Embeddings |
-| | | | FEAT-031 ALS |
-| | | | FEAT-030 Biases, SVD, SGD |
-| | | | FEAT-029 Co-occurrence and similar |
-| | | | FEAT-028 User-KNN and Item-KNN |
-| | | | BUG-006 Similar content test |
-| | | | FEAT-058 MovieLens split by person |
+| FEAT-059 MAE and RMSE | | | |
+| FEAT-050 Load test | | | |
+| FEAT-033 BPR samplers and WARP | | | |
+| FEAT-034 ListNet | | | |
+| FEAT-035 LambdaRank and LambdaMART | | | |
+| FEAT-036 Hybrids | | | |
+| FEAT-037 Learned stacking | | | |
 
-**Goal:** algorithms learn from what similar people liked, and the team knows whether they beat Popularity on real people.
+**Goal:** algorithms learn the order of a list and can be combined, and the team knows whether lists stay under 300 ms
+when many learners ask at once.
 **Blocked:** nothing. **Open bugs:** none. Earlier sprints: see `sprints/`.

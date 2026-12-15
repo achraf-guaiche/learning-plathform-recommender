@@ -70,21 +70,21 @@ Velocity was 31, 36, 33 and 38 points in sprints 1 to 4: sprints are planned at 
 | FEAT-030 | Biases, truncated SVD, SGD factorization | Must | 8 | 5 | Done |
 | FEAT-031 | Explicit and implicit ALS | Must | 5 | 5 | Done |
 
-## Epic 7: Learning to rank (sprints 5 to 7)
+## Epic 7: Learning to rank (sprints 5 and 6)
 
 | ID | Item | Priority | Points | Sprint | Status |
 | --- | --- | --- | --- | --- | --- |
-| FEAT-032 | Pointwise BCE, pairwise logistic and hinge | Must | 5 | 5 | Review |
+| FEAT-032 | Pointwise BCE, pairwise logistic and hinge | Must | 5 | 5 | Done |
 | FEAT-033 | BPR-MF with four negative samplers; WARP | Must | 8 | 6 | To do |
-| FEAT-034 | ListNet | Must | 3 | 7 | To do |
-| FEAT-035 | LambdaRank and LambdaMART **(gap: LightGBM)** | Must | 5 | 7 | To do |
+| FEAT-034 | ListNet | Must | 3 | 6 | To do |
+| FEAT-035 | LambdaRank and LambdaMART **(gap: LightGBM)** | Must | 5 | 6 | To do |
 
-## Epic 8: Hybrids (sprint 7)
+## Epic 8: Hybrids (sprint 6)
 
 | ID | Item | Priority | Points | Sprint | Status |
 | --- | --- | --- | --- | --- | --- |
-| FEAT-036 | Weighted, adaptive, switching, fallback chain, RRF, cascade | Must | 8 | 7 | To do |
-| FEAT-037 | Learned stacking; switch off each source to measure its effect | Must | 5 | 7 | To do |
+| FEAT-036 | Weighted, adaptive, switching, fallback chain, RRF, cascade | Must | 8 | 6 | To do |
+| FEAT-037 | Learned stacking; switch off each source to measure its effect | Must | 5 | 6 | To do |
 
 ## Epic 9: Lab (sprint 8)
 
@@ -97,7 +97,7 @@ Velocity was 31, 36, 33 and 38 points in sprints 1 to 4: sprints are planned at 
 | FEAT-042 | Overview page, verdicts, editable thresholds | Must | 5 | 8 | To do |
 | FEAT-043 | Data health page | Should | 3 | 8 | To do |
 
-## Epic 10: Bandits, experiments and operations (sprint 9)
+## Epic 10: Bandits, experiments and operations (sprints 6 and 9)
 
 | ID | Item | Priority | Points | Sprint | Status |
 | --- | --- | --- | --- | --- | --- |
@@ -107,7 +107,7 @@ Velocity was 31, 36, 33 and 38 points in sprints 1 to 4: sprints are planned at 
 | FEAT-047 | Online metrics, Replay and IPS | Must | 5 | 9 | To do |
 | FEAT-048 | Pseudonymized CSV export | Must | 2 | 9 | To do |
 | FEAT-049 | Daily backups and restore test | Should | 3 | 9 | To do |
-| FEAT-050 | Load test: target dataset size, p95 under 300 ms | Must | 3 | 9 | To do |
+| FEAT-050 | Load test: target dataset size, p95 under 300 ms | Must | 3 | 6 | To do |
 | FEAT-051 | Lab mode for chosen learners | Could | 2 | 10 | To do |
 
 ## Epic 11: Extensions (sprints 10 to 12)
